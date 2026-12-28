@@ -1,9 +1,9 @@
 # 东软云医院挂号系统——正式工程（四人最终整合基线）
 
 > 依据：《东软云医院挂号系统-需求优先级与开发路线图》V1.1 第 9.1 节「胡开鑫（项目负责人 / 公共底座 / 挂号收费 / 公众端）」、《立项与分工表》V1.1、《命名与模型约定》V1.2、《角色权限矩阵》V1.2、《需求规格说明书》V1.1。
-> 本工程已完成 **R-01 工程基线确认 / D2-01 正式工程脚手架 / 公共底座 / 患者与号源 / 挂号收费主线 / 公众端 H5 / 收费-退费-凭据**，并在种子数据中提供医技、处方、退药样例。2026-12-28 张鹏飞正式药房三方整合包到达后，范天辰已将其正式药房实现与范天辰医生域共同并入本工程：医生工作台/接诊/病历/处方、收费域、李陈继医技/AI、张鹏飞新版五页签药房工作台均已落地，四人最终整合与实测结果见文末及个人工作区新版复验报告。
+> 本工程已完成 **R-01 工程基线确认 / D2-01 正式工程脚手架 / 公共底座 / 患者与号源 / 挂号收费主线 / 公众端 H5 / 收费-退费-凭据**，并在种子数据中提供医技、处方、退药样例。2026-12-28 张鹏飞正式药房三方整合包到达后，范天辰已将其正式药房实现与范天辰医生域共同并入本工程：医生工作台/接诊/病历/处方、收费域、李陈继医技/AI、张鹏飞新版六页签药房工作台（含药品目录维护）均已落地，四人最终整合与实测结果见文末及个人工作区新版复验报告。
 > 李陈继职责的 **医技域（FR-30/31、BR-07/18）与 P1 受控 AI 就医问答助手（FR-34）** 已在团队 2026-12-28 更新后的工程上重新合入：`tech-orders` / `tech-items` 接口、医技工作台、公开 AI 助手、`PortalLayout` 挂载与 `ai.*` 词条均已落地；开立/作废分别调用收费域 `SettlementAppService.createPendingSettlement` / `cancelPendingByVoidedSource`；详见 `docs/李陈继-医技域与AI助手交付说明.md`。
-> 张鹏飞职责的 **药房药库域（FR-32 发药 / BR-08 退药两阶段 / FR-33 入库与库存调整 / AP-01 药品目录只读）** 已在本工程落地：`/api/staff/pharmacy/**`、`/api/staff/drugs/**`、`/api/staff/stock-flows` 接口、新版五页签药房工作台（`pharmacy.workbench` 真实页面）、`pharmacy.*` 词条与药房表 CHECK 约束均已合入团队 2026-12-28 最新基线，详见 `docs/张鹏飞-药房药库域正式工程交付说明.md`。
+> 张鹏飞职责的 **药房药库域（FR-32 发药 / BR-08 退药两阶段 / FR-33 入库与库存调整 / AP-01 药品目录维护已确认归药房管理员）** 已在本工程落地：`/api/staff/pharmacy/**`、`/api/staff/drugs/**`、`/api/staff/stock-flows` 接口、新版六页签药房工作台（含药品目录维护）（`pharmacy.workbench` 真实页面）、`pharmacy.*` 词条与药房表 CHECK 约束均已合入团队 2026-12-28 最新基线，详见 `docs/张鹏飞-药房药库域正式工程交付说明.md`。
 > **范天辰职责的门诊医生域（FR-29/30）亦在最终整合中完整保留**：医生待诊/接诊工作台、六字段病历、处方开立/作废、嵌入官方医技开单；`OutpatientAppService`/`PrescriptionAppService`、Mapper与方法已适配新版团队基线及新版药房VO。张鹏飞原包不含此域，不能按其提示直接覆盖；本次合并后真实跨域15项、医生E2E6项及全部回归通过。
 
 ## 1. 工程结构（三模块 + 双端口）
@@ -129,7 +129,7 @@ shixun/
 - 挂号收费员：号源查询、患者建档查档、窗口挂号与退号（含到院缴费）、收费办理（明细/支付方式/改选留痕/凭据；现支持模拟现金、模拟线上、医保卡（演示）三种方式）、退费办理（医技告知/未发药处方/退药单联动）、凭据查询（电子版模拟发送）。
 - ROOT：员工账号管理、角色菜单维护、审计日志。
 - 医技角色（检查/检验/处置医生）：登录后直达 `/staff/tech/workbench`「医技工作台」（李陈继实现）。仅见本科室、本类型、已缴费待执行申请；可保存草稿、记录开始执行、提交正式结果、只读查看已完成记录与操作留痕；草稿不向门诊医生展示。
-- 药房管理员：登录后直达 `/staff/pharmacy/workbench`「药房工作台」（张鹏飞实现）。5 个页签：待发药（发药并扣减库存）、退药核收（核验并接收退回药品，必填原因）、退药单（待退费/已完成进度）、库存与入库调整（入库、盘盈/盘亏调整，库存不得为负）、库存流水（只追加、可按类型/关键字筛选）；卡片可展开操作留痕；药品目录只读（AP-01）。
+- 药房管理员：登录后直达 `/staff/pharmacy/workbench`「药房工作台」（张鹏飞实现）。6 个页签：待发药（发药并扣减库存）、退药核收（核验并接收退回药品，必填原因）、退药单（待退费/已完成进度）、库存与入库调整（入库、盘盈/盘亏调整，库存不得为负）、库存流水（只追加、可按类型/关键字筛选）；卡片可展开操作留痕；药品目录维护（AP-01 已确认归药房管理员，可新增/改价/启停，不改库存与历史价格快照）。
 - 门诊医生（范天辰实现）：登录后直达 `/staff/doctor/workbench`，可查看本人待诊、接诊、保存/修改六字段病历、开立或作废未缴处方；诊次页嵌入官方 `TechOrderEditor.vue` 可开立/作废医技申请、查看正式完成结果。医生菜单、默认登录跳转、中英词条与真实路由均已接入最终基线。
 
 ### 4.7 李陈继集成：医技域与 P1 AI 助手
@@ -150,7 +150,7 @@ shixun/
 - **发药（FR-32）**：`POST /api/staff/pharmacy/prescriptions/{id}/dispense`。仅 `WAIT_DISPENSE` 且收费单 `PAID`；发药前按药品汇总需求并全量校验库存，任一不足整单拒绝、不生成发药记录、不扣减任何库存；成功后生成 `DispenseRecord`（`DSP` 号）、按 `drugId` 升序行锁 + `compareAndSetStock` 扣减库存并写 `DISPENSE_OUT` 流水、处方 `WAIT_DISPENSE → DISPENSED`、写日志 `DISPENSE`。
 - **退药两阶段（BR-08）**：`POST /api/staff/pharmacy/prescriptions/{id}/return`（`{reason}` 必填 ≤200 字）为一阶段：仅 `DISPENSED` 且无退药单；核验原发药记录与已收费单后回补库存、写 `RETURN_IN` 流水、生成 `WAIT_REFUND` 退药单（`RO` 号）；**处方保持 `DISPENSED`、收费单保持 `PAID`，药房不退款**。二阶段由收费员调用既有 `POST /api/staff/return-orders/{id}/refund` 完成三单联动（收费单 `REFUNDED`、退药单 `COMPLETED`、处方 `RETURNED`）；药房管理员调用退费接口 403。
 - **入库与库存调整（FR-33）**：`POST /api/staff/drugs/{id}/inbound`（`{quantity, reason}`，1～99999 正整数、原因必填）、`POST /api/staff/drugs/{id}/adjust`（`{signedQuantityChange, reason}`，非零整数，调整后库存为负整笔拒绝）；行锁 + CAS 更新，写 `INBOUND`/`ADJUST_INCREASE`/`ADJUST_DECREASE` 流水与日志。
-- **查询**：`GET /api/staff/pharmacy/prescriptions`、`/{id}`、`/{id}/logs`、`/return-orders`、`/{id}`、`/{id}/logs`；`GET /api/staff/drugs`（只读，AP-01 无目录写接口）；`GET /api/staff/stock-flows?drugId=&flowType=&keyword=&limit=`。全部 `@RequireRole(RoleCode.PHARMACIST)`，其他角色 403、未登录 401。
+- **查询**：`GET /api/staff/pharmacy/prescriptions`、`/{id}`、`/{id}/logs`、`/return-orders`、`/{id}`、`/{id}/logs`；`GET /api/staff/drugs`、`POST /api/staff/drugs`（新增，初始库存 0）、`PUT /api/staff/drugs/{id}`（改价/启停，AP-01 已确认归药房管理员）；`GET /api/staff/stock-flows?drugId=&flowType=&keyword=&limit=`。全部 `@RequireRole(RoleCode.PHARMACIST)`，其他角色 403、未登录 401。
 - **数据库约束**：`schema.sql` 药房表补 `chk_drug_price`、`chk_prescription_item_quantity/amount`、`chk_return_item_quantity`、`chk_stock_flow_type`（5 类白名单）、`chk_stock_flow_change`、`chk_stock_flow_balance`，`stock_flow` 增 `remark` 列与 `idx_stock_flow_occurred`；**已有数据库必须重新执行 `his/init-db.bat`**。
 - **前端**：`pages/staff/PharmacyWorkbench.vue`、`api/pharmacy.ts`、路由 `/staff/pharmacy/workbench`（`meta.roles=['PHARMACIST']`）、`StaffLayout` 菜单、`auth.defaultStaffPath` 直达、`zh-CN.ts`/`en-US.ts` 新增药房与枚举/日志词条。
 
@@ -158,17 +158,17 @@ shixun/
 
 | 测试 | 命令/位置 | 结果 |
 |---|---|---|
-| 后端单元测试（最终66项） | `cd his && mvn -Djava.version=17 clean test`（本机JDK17覆盖POM的21）；团队/李陈继54项 + 范天辰医生域12项（OutpatientAppServiceTest 5、PrescriptionAppServiceTest 4、PrescriptionLifecycleTest 3） | **66/66通过，0失败0错误0跳过，14测试类**；干净重建后实测 |
+| 后端单元测试（最终66项） | `cd his && mvn clean test`（Java 21）；团队/李陈继54项 + 范天辰医生域12项（OutpatientAppServiceTest 5、PrescriptionAppServiceTest 4、PrescriptionLifecycleTest 3） | **66/66通过，0失败0错误0跳过，14测试类**；干净重建后实测 |
 | 团队范围接口冒烟（35 项） | 重置数据后 `python his/scripts/api-smoke.py`（脚本未改动） | **35 passed, 0 failed**（含改选保留原选定方式、未作废来源不可取消、已收费不可取消、医技退费边界、退药联动） |
 | 李陈继范围接口冒烟（91 项） | 重置数据并重启后端后 `HIS_MYSQL=<mysql.exe> python his/scripts/tech-ai-smoke.py`（不设 `HIS_MYSQL` 时跳过医生开立/作废与直连数据库检查） | 91 passed, 0 failed（含 AI 限流第 11 次 429、无写库、草稿/开始/只读、跨科室隔离、收费/退费闸门、作废关闭收费单及取消留痕） |
 | 并发抢最后 1 号 | 重置数据后 `python his/scripts/concurrency-test.py` | 50 并发成功 1、余号 1→0、1 张挂号单/1 个排队号；第二轮 0 成功；无 500 |
 | 浏览器 E2E（团队范围） | 重置数据后后端+前端已启动，`cd his/his-frontend && npm run e2e`（脚本未改动） | 13 步全部 PASS（快捷登录/表单登录/退出、公众预约/取消/凭据/偏好、员工收费改选、医技退费告知、退药单联动退费、ROOT 管理页、员工退出） |
-| 浏览器 E2E（李陈继范围） | 重置数据并重启后端后 `cd his/his-frontend && node e2e/lcj-flow.mjs` | 7 步全部 PASS（AI 游客问答/白名单跳转/仅内存会话、lab01 直达医技工作台、草稿不置 startedAt、开始执行、正式提交只读与操作留痕） |
+| 浏览器 E2E（李陈继范围） | 重置数据并重启后端后 `cd his/his-frontend && node e2e/lcj-flow.mjs` | 8 步全部 PASS（含 AP-01 新增药品 D-AP01-E2E）（AI 游客问答/白名单跳转/仅内存会话、lab01 直达医技工作台、草稿不置 startedAt、开始执行、正式提交只读与操作留痕） |
 | 截图 | `his/docs/screenshots/` | 原有 5 张 + `lcj-ai-zh-answer.png`、`lcj-tech-worklist-pending.png`、`lcj-tech-completed-readonly.png` |
-| 药房域接口冒烟（78 项） | 重置数据并重启后端后 `HIS_MYSQL=<mysql.exe> python his/scripts/pharmacy-smoke.py` | 78 passed, 0 failed（权限/职责分离、种子、发药负向与成功、退药核收+收费员联动退费、入库与调整、10 并发入库、DB 约束与审计） |
-| 药房域浏览器 E2E（7 步） | 重置数据并重启后端后 `cd his/his-frontend && node e2e/pharmacy-flow.mjs` | 7 步全部 PASS（登录直达、发药扣库存、退药核收生成待退费退药单、入库 100→102、流水 60→59/59→60/100→102、390px 无横向溢出、无页面错误） |
-| 药房截图 | `his/docs/screenshots/` | `zpf-pharmacy-dispense-pending.png`、`zpf-pharmacy-return-order.png`、`zpf-pharmacy-stock.png`、`zpf-pharmacy-flows.png`、`zpf-pharmacy-mobile.png` |
-| 最终四人合并回归 | 范天辰新版整合复验：医生E2E6项；新版药房五阶段50并发250请求（`scripts/pharmacy-concurrency-v2.py`）14/14；医生→收费→新版药房真实跨域（`scripts/doctor-pharmacy-integration.py`）15/15；前端生产构建exit0（1789模块） | **全部通过**；完整日志在个人工作区`05_交付与验收/新版整合包复验-20261228/`。官方`pharmacy-smoke.py`在隔离临时库副本78/78；原件硬编码共享库未直接运行 |
+| 药房域接口冒烟（96 项） | 重置数据并重启后端后 `HIS_MYSQL=<mysql.exe> python his/scripts/pharmacy-smoke.py` | 96 passed, 0 failed（含第 9 节 AP-01 药品目录维护 18 项）（权限/职责分离、种子、发药负向与成功、退药核收+收费员联动退费、入库与调整、10 并发入库、DB 约束与审计） |
+| 药房域浏览器 E2E（8 步） | 重置数据并重启后端后 `cd his/his-frontend && node e2e/pharmacy-flow.mjs` | 8 步全部 PASS（含 AP-01 新增药品 D-AP01-E2E）（登录直达、发药扣库存、退药核收生成待退费退药单、入库 100→102、流水 60→59/59→60/100→102、390px 无横向溢出、无页面错误） |
+| 药房截图 | `his/docs/screenshots/` | `zpf-pharmacy-dispense-pending.png`、`zpf-pharmacy-return-order.png`、`zpf-pharmacy-stock.png`、`zpf-pharmacy-flows.png`、`zpf-pharmacy-catalog.png`、`zpf-pharmacy-mobile.png` |
+| 最终四人合并回归 | 范天辰新版整合复验：医生E2E6项；新版药房五阶段50并发250请求（`scripts/pharmacy-concurrency-v2.py`）14/14；医生→收费→新版药房真实跨域（`scripts/doctor-pharmacy-integration.py`）15/15；前端生产构建exit0（1789模块） | **全部通过**；完整日志在个人工作区`05_交付与验收/新版整合包复验-20261228/`。最终以范天辰 17:10 四方整合包为基线迁入 AP-01 增量并固定 Java 21 后全量回归：66 单测 / 96 冒烟 / 8 药房 E2E；官方`pharmacy-smoke.py`在隔离临时库副本78/78；原件硬编码共享库未直接运行 |
 
 > 注意：接口冒烟、并发脚本、E2E 都会修改数据；每次运行前先执行 `his/init-db.bat` 重置种子数据（因 `tech_order` 增补留痕列，旧库必须重置）。`tech-ai-smoke.py` 与 `lcj-flow.mjs` 会消耗 AI 内存限流计数（默认 10 次/分钟），请在**重启后端后**运行，或等待 1 分钟窗口滑过。
 
@@ -189,14 +189,14 @@ shixun/
 
 - **四人最终整合状态**：门诊医生工作台/接诊/病历/处方（FR-29/30，范天辰）已保留并适配新基线，不再进入占位页；药房药库域（张鹏飞新版正式实现）已迁入；胡开鑫公共底座/收费与李陈继医技/AI同包回归。医技申请与处方开立仍严格要求诊次处于 `IN_CONSULTATION`，种子挂号单为 `WAIT_CONSULTATION`，由医生登录接诊后即可演示。
 - **本轮整合口径**：张鹏飞原新包只合并胡/李/张三人，不含范天辰医生域；范天辰已补合并并重跑。此最终基线由范天辰实施并自验，仍需张鹏飞/负责人确认；未做长时压力、故障注入与完整正式Vue多端主题/字号/英文矩阵。
-- **张鹏飞范围内未做/边界**：药品目录维护写界面按 AP-01 未确认，只读（无新增/改价/停用接口）；退药按 V1 口径整张处方退药；库存并发控制依赖数据库行锁 + CAS，未引入 Redis/MQ。
+- **张鹏飞范围内未做/边界**：AP-01 已确认归药房管理员，`POST/PUT /api/staff/drugs` 已落地（仅改目录不改库存与历史价格快照）；退药按 V1 口径整张处方退药；库存并发控制依赖数据库行锁 + CAS，未引入 Redis/MQ。
 - **李陈继范围内未做/边界**：
   - FR-28 医技字典维护写界面（P1-B）按 AP-02 暂缓：`GET /api/staff/tech-items` 只读，无 POST/PUT/DELETE；P2 仅保留字段/接口说明。
   - AI 在线模型 `LLM_RAG` 默认关闭，自动化仅以本地假 Provider/本机 loopback 验证超时、非法输出与降级，未配置真实密钥或调用真实第三方模型。
   - AI 限流为单实例内存滑动窗口（默认 10 次/分钟/客户端），未引入 Redis/MQ；超限沿用本工程“HTTP 200 + `RestBean.status=429`”约定。
   - 无真实接诊接口前，`tech-ai-smoke.py` 通过数据库直连临时将种子挂号单置为 `IN_CONSULTATION` 验证开立/作废，并在结束时恢复；生产页面联调应以范天辰接诊后状态为准。
 - **P1 其他项**（FR-13 完整倒计时交互、FR-35 身份证读卡演示、FR-36 医保卡读卡演示、FR-37 表单草稿、FR-19 模拟短信、FR-17 退费进度、FR-16 位置指引等）：按路线图在 P0 通过后由各主责推进；本工程已实现 FR-34 AI 问答，`MEDICAL_INSURANCE_CARD_DEMO` 供医技开单与收费选择。
-- **P1-B / P2**（FR-14/15/10/18/28/33 及 FR-22～25 等）：按路线图不排本期开发；`P-08/P-09/P-13/P-23/AP-01/AP-02` 未确认事项未硬编码规则。
+- **P1-B / P2**（FR-14/15/10/18/28/33 及 FR-22～25 等）：按路线图不排本期开发；`P-08/P-09/P-13/P-23/AP-02` 未确认事项未硬编码规则（AP-01 已确认归药房管理员）。
 - **排班/价格维护界面**：AP-02 未确认前不授权任何角色维护，种子数据提供排班；`GET /api/staff/schedules` 为只读查询。
 
 ## 8. 文档索引

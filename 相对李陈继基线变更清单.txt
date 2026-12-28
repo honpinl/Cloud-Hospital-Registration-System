@@ -63,3 +63,12 @@ M  his-server/src/main/resources/mapper/ReturnOrderMapper.xml
 
 ===== 统计 =====
 新增 39 个文件，修改 16 个文件
+
+===== 相对范天辰 17:10 整合基线追加的 AP-01 增量 =====
+A  his-server/src/main/java/com/neusoft/his/dto/DrugCatalogCommand.java
+A  docs/screenshots/zpf-pharmacy-catalog.png
+M  DrugStockAppService / DrugStockController / DrugMapper.java/.xml / MessageService.java
+M  api/pharmacy.ts / PharmacyWorkbench.vue / locales zh-CN.ts+en-US.ts
+M  pharmacy-smoke.py (78→96) / pharmacy-flow.mjs (7→8) / README.md / 公共接口清单.md
+M  张鹏飞-药房药库域正式工程交付说明.md / pom.xml (Java 21)
++  保留范天辰医生域 27 项新增文件与团队 12-28 全部更新，未覆盖。

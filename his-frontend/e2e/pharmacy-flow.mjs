@@ -104,7 +104,32 @@ try {
   ok('stock flows show DISPENSE_OUT 60->59, RETURN_IN 59->60 and INBOUND 100->102')
   await page.screenshot({ path: path.join(shotsDir, 'zpf-pharmacy-flows.png'), fullPage: true })
 
-  // 6. 移动端视口不横向溢出
+  // 6. 药品目录维护（AP-01 已确认归药房管理员）
+  await page.getByRole('tab', { name: /药品目录维护/ }).click()
+  await page.getByRole('button', { name: /新增药品/ }).click()
+  const catDialog = page.locator('.el-dialog', { hasText: '新增演示药品' })
+  await catDialog.waitFor({ state: 'visible', timeout: 5000 })
+  const field = (label) => catDialog.locator('.field').filter({ hasText: label }).locator('input').first()
+  await field('药品编码').fill('D-AP01-E2E')
+  await field('中文名').fill('AP-01 确认演示药')
+  await field('英文名').fill('AP01 Demo Drug')
+  await field('规格').fill('0.1g×10片')
+  await field('单位').fill('盒')
+  await field('单价').fill('12.50')
+  await catDialog.getByRole('button', { name: '保存目录' }).click()
+  await waitMessage('新增成功')
+  const newRow = page.locator('tbody tr', { hasText: 'D-AP01-E2E' })
+  await newRow.waitFor({ state: 'visible', timeout: 10000 })
+  const newRowText = await newRow.innerText()
+  if (!newRowText.includes('AP-01 确认演示药') || !newRowText.includes('¥12.50') || !newRowText.includes('0 盒')) {
+    fail('new drug catalog row missing expected content: ' + newRowText)
+  }
+  ok('AP-01 confirmed: pharmacist adds drug D-AP01-E2E with stock 0 and price 12.50')
+  await catDialog.waitFor({ state: 'hidden', timeout: 5000 })
+  await page.waitForTimeout(1800)
+  await page.screenshot({ path: path.join(shotsDir, 'zpf-pharmacy-catalog.png'), fullPage: true })
+
+  // 7. 移动端视口不横向溢出
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('tab', { name: /待发药/ }).click()
   await page.waitForTimeout(300)

@@ -40,6 +40,21 @@
     <select id="selectByIdForUpdate" resultType="com.neusoft.his.domain.Drug">
         SELECT <include refid="drugColumns"/> FROM drug d WHERE d.id = #{id} FOR UPDATE
     </select>
+    <select id="selectByCode" resultType="com.neusoft.his.domain.Drug">
+        SELECT <include refid="drugColumns"/> FROM drug d WHERE d.drug_code = #{drugCode}
+    </select>
+    <insert id="insert" parameterType="com.neusoft.his.domain.Drug" useGeneratedKeys="true" keyProperty="drug.id">
+        INSERT INTO drug (drug_code, name_zh, name_en, spec, unit, unit_price, stock_quantity, enabled)
+        VALUES (#{drug.drugCode}, #{drug.nameZh}, #{drug.nameEn}, #{drug.spec}, #{drug.unit},
+                #{drug.unitPrice}, 0, #{drug.enabled})
+    </insert>
+    <update id="updateCatalog" parameterType="com.neusoft.his.domain.Drug">
+        UPDATE drug
+        SET name_zh = #{drug.nameZh}, name_en = #{drug.nameEn}, spec = #{drug.spec},
+            unit = #{drug.unit}, unit_price = #{drug.unitPrice}, enabled = #{drug.enabled},
+            updated_at = NOW()
+        WHERE id = #{drug.id}
+    </update>
     <select id="findVoById" resultType="com.neusoft.his.vo.DrugVO">
         SELECT d.id, d.drug_code, d.name_zh, d.name_en, d.spec, d.unit, d.unit_price, d.stock_quantity,
                d.enabled,
