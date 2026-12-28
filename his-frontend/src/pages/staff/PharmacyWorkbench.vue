@@ -6,6 +6,7 @@ import BusinessLogTimeline from '../../components/BusinessLogTimeline.vue'
 import {
   acceptReturn,
   adjustStock,
+  createDrug,
   dispensePrescription,
   getPrescriptionLogs,
   getReturnOrderLogs,
@@ -14,7 +15,9 @@ import {
   listPrescriptions,
   listReturnOrders,
   listStockFlows,
+  updateDrug,
   type BusinessLogVO,
+  type DrugCatalogCommand,
   type DrugVO,
   type PaymentMethod,
   type PrescriptionVO,
@@ -29,7 +32,7 @@ import { formatDateTime, formatMoney } from '../../utils/format'
 const { t } = useI18n()
 const auth = useAuthStore()
 
-type TabKey = 'dispense' | 'returns' | 'orders' | 'stock' | 'flows'
+type TabKey = 'dispense' | 'returns' | 'orders' | 'stock' | 'catalog' | 'flows'
 
 const activeTab = ref<TabKey>('dispense')
 const loading = ref(false)
@@ -59,6 +62,27 @@ const adjustDialog = reactive<{ visible: boolean; drug: DrugVO | null; delta: nu
   drug: null,
   delta: 1,
   reason: '',
+})
+const catalogDialog = reactive<{
+  visible: boolean
+  drug: DrugVO | null
+  drugCode: string
+  nameZh: string
+  nameEn: string
+  spec: string
+  unit: string
+  unitPrice: number
+  enabled: boolean
+}>({
+  visible: false,
+  drug: null,
+  drugCode: '',
+  nameZh: '',
+  nameEn: '',
+  spec: '',
+  unit: '',
+  unitPrice: 0,
+  enabled: true,
 })
 
 const kpi = computed(() => ({
@@ -301,6 +325,105 @@ async function submitAdjust(): Promise<void> {
   }
 }
 
+function suggestDrugCode(): string {
+  const used = new Set(drugs.value.map((d) => d.drugCode))
+  let seq = 1
+  while (used.has('D-DEMO-' + String(seq).padStart(2, '0'))) {
+    seq++
+  }
+  return 'D-DEMO-' + String(seq).padStart(2, '0')
+}
+
+function openCreateDrug(): void {
+  catalogDialog.drug = null
+  catalogDialog.drugCode = suggestDrugCode()
+  catalogDialog.nameZh = ''
+  catalogDialog.nameEn = ''
+  catalogDialog.spec = ''
+  catalogDialog.unit = ''
+  catalogDialog.unitPrice = 0
+  catalogDialog.enabled = true
+  catalogDialog.visible = true
+}
+
+function openEditDrug(drug: DrugVO): void {
+  catalogDialog.drug = drug
+  catalogDialog.drugCode = drug.drugCode
+  catalogDialog.nameZh = drug.nameZh
+  catalogDialog.nameEn = drug.nameEn
+  catalogDialog.spec = drug.spec
+  catalogDialog.unit = drug.unit
+  catalogDialog.unitPrice = drug.unitPrice
+  catalogDialog.enabled = drug.enabled
+  catalogDialog.visible = true
+}
+
+async function submitCatalog(): Promise<void> {
+  const isEdit = catalogDialog.drug !== null
+  const nameZh = catalogDialog.nameZh.trim()
+  const spec = catalogDialog.spec.trim()
+  const unit = catalogDialog.unit.trim()
+  const price = Number(catalogDialog.unitPrice)
+  const code = catalogDialog.drugCode.trim()
+  if ((!isEdit && !code) || !nameZh || !spec || !unit || !Number.isFinite(price) || price < 0) {
+    ElMessage.warning(t('pharmacy.catalog.requiredInvalid'))
+    return
+  }
+  const command: DrugCatalogCommand = {
+    nameZh,
+    nameEn: catalogDialog.nameEn.trim() || nameZh,
+    spec,
+    unit,
+    unitPrice: price,
+    enabled: catalogDialog.enabled,
+  }
+  if (!isEdit) {
+    command.drugCode = code
+  }
+  busyKey.value = isEdit ? `drug-${catalogDialog.drug?.id}` : 'drug-create'
+  try {
+    const saved = isEdit
+      ? await updateDrug(catalogDialog.drug!.id, command)
+      : await createDrug(command)
+    ElMessage.success(t(isEdit ? 'pharmacy.catalogUpdateSuccess' : 'pharmacy.catalogCreateSuccess', { code: saved.drugCode }))
+    catalogDialog.visible = false
+    await refreshStock()
+  } catch (error) {
+    ElMessage.error(t('common.actionFailed', { msg: errorMessage(error) }))
+  } finally {
+    busyKey.value = ''
+  }
+}
+
+async function toggleDrugEnabled(drug: DrugVO): Promise<void> {
+  try {
+    await ElMessageBox.confirm(
+      t(drug.enabled ? 'pharmacy.catalog.disableConfirm' : 'pharmacy.catalog.enableConfirm', { code: drug.drugCode, name: drug.nameZh }),
+      t('pharmacy.catalog.toggleTitle'),
+      { type: 'warning', confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel') }
+    )
+  } catch {
+    return
+  }
+  busyKey.value = `drug-${drug.id}`
+  try {
+    const saved = await updateDrug(drug.id, {
+      nameZh: drug.nameZh,
+      nameEn: drug.nameEn,
+      spec: drug.spec,
+      unit: drug.unit,
+      unitPrice: drug.unitPrice,
+      enabled: !drug.enabled,
+    })
+    ElMessage.success(t('pharmacy.catalogUpdateSuccess', { code: saved.drugCode }))
+    await refreshStock()
+  } catch (error) {
+    ElMessage.error(t('common.actionFailed', { msg: errorMessage(error) }))
+  } finally {
+    busyKey.value = ''
+  }
+}
+
 async function toggleLogs(key: string, loader: () => Promise<BusinessLogVO[]>): Promise<void> {
   if (logsOpen[key]) {
     logsOpen[key] = false
@@ -382,6 +505,9 @@ onMounted(() => {
       </button>
       <button type="button" role="tab" class="tab-btn" :class="{ active: activeTab === 'stock' }" :aria-selected="activeTab === 'stock'" @click="activeTab = 'stock'">
         {{ t('pharmacy.tabStock') }} ({{ drugs.length }})
+      </button>
+      <button type="button" role="tab" class="tab-btn" :class="{ active: activeTab === 'catalog' }" :aria-selected="activeTab === 'catalog'" @click="activeTab = 'catalog'">
+        {{ t('pharmacy.tabCatalog') }} ({{ drugs.length }})
       </button>
       <button type="button" role="tab" class="tab-btn" :class="{ active: activeTab === 'flows' }" :aria-selected="activeTab === 'flows'" @click="activeTab = 'flows'">
         {{ t('pharmacy.tabFlows') }} ({{ flows.length }})
@@ -584,7 +710,58 @@ onMounted(() => {
         <p class="hint">{{ t('pharmacy.catalogReadOnlyHint') }}</p>
       </section>
 
-      <!-- 5. 库存流水 -->
+      <!-- 5. 药品目录维护（AP-01 已确认归药房管理员） -->
+      <section v-if="activeTab === 'catalog'" class="tab-panel">
+        <div class="notice blue">{{ t('pharmacy.catalogRuleHint') }}</div>
+        <div class="filter-row">
+          <span class="hint grow">{{ t('pharmacy.catalogAp01Hint') }}</span>
+          <button class="btn btn-sm btn-primary" type="button" :disabled="busyKey === 'drug-create'" @click="openCreateDrug">
+            {{ t('pharmacy.btnCreateDrug') }}
+          </button>
+        </div>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>{{ t('pharmacy.colCode') }}</th>
+                  <th>{{ t('pharmacy.colDrug') }}</th>
+                  <th>{{ t('pharmacy.colSpec') }}</th>
+                  <th class="num">{{ t('pharmacy.colPrice') }}</th>
+                  <th class="num">{{ t('pharmacy.colStock') }}</th>
+                  <th>{{ t('pharmacy.colStatus') }}</th>
+                  <th>{{ t('pharmacy.colActions') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="drug in drugs" :key="drug.id">
+                  <td><code>{{ drug.drugCode }}</code></td>
+                  <td>
+                    <strong>{{ drug.nameZh }}</strong>
+                    <div class="sub">{{ drug.nameEn }}</div>
+                  </td>
+                  <td>{{ drug.spec }} / {{ drug.unit }}</td>
+                  <td class="num">{{ formatMoney(drug.unitPrice) }}</td>
+                  <td class="num">{{ drug.stockQuantity }} {{ drug.unit }}</td>
+                  <td>
+                    <span class="pill" :class="drug.enabled ? 'green' : 'red'">{{ drug.enabled ? t('pharmacy.drugEnabled') : t('pharmacy.drugDisabled') }}</span>
+                  </td>
+                  <td class="actions-cell">
+                    <button class="btn btn-sm btn-outline" type="button" :disabled="busyKey === `drug-${drug.id}`" @click="openEditDrug(drug)">
+                      {{ t('pharmacy.btnEditDrug') }}
+                    </button>
+                    <button class="btn btn-sm" :class="drug.enabled ? 'btn-danger' : 'btn-primary'" type="button" :disabled="busyKey === `drug-${drug.id}`" @click="toggleDrugEnabled(drug)">
+                      {{ drug.enabled ? t('pharmacy.btnDisableDrug') : t('pharmacy.btnEnableDrug') }}
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. 库存流水 -->
       <section v-if="activeTab === 'flows'" class="tab-panel">
         <div class="notice blue">{{ t('pharmacy.flowRuleHint') }}</div>
         <div class="filter-row">
@@ -686,6 +863,48 @@ onMounted(() => {
       <template #footer>
         <button class="btn btn-sm btn-outline" type="button" @click="adjustDialog.visible = false">{{ t('common.cancel') }}</button>
         <button class="btn btn-sm btn-primary" type="button" :disabled="busyKey === `drug-${adjustDialog.drug?.id}`" @click="submitAdjust">{{ t('pharmacy.btnConfirmAdjust') }}</button>
+      </template>
+    </el-dialog>
+
+    <!-- 药品目录新增 / 编辑弹窗（AP-01 已确认归药房管理员） -->
+    <el-dialog v-model="catalogDialog.visible" :title="t(catalogDialog.drug ? 'pharmacy.catalogEditTitle' : 'pharmacy.catalogCreateTitle')" width="520px" append-to-body>
+      <div class="dialog-body">
+        <p class="hint">{{ t('pharmacy.catalogDialogHint') }}</p>
+        <div class="field">
+          <label>{{ t('pharmacy.colCode') }} *</label>
+          <input v-model="catalogDialog.drugCode" class="input" type="text" maxlength="30" :disabled="catalogDialog.drug !== null" />
+          <small v-if="catalogDialog.drug" class="hint">{{ t('pharmacy.catalogCodeImmutable') }}</small>
+        </div>
+        <div class="field">
+          <label>{{ t('pharmacy.catalogNameZh') }}</label>
+          <input v-model="catalogDialog.nameZh" class="input" type="text" maxlength="100" />
+        </div>
+        <div class="field">
+          <label>{{ t('pharmacy.catalogNameEn') }}</label>
+          <input v-model="catalogDialog.nameEn" class="input" type="text" maxlength="150" />
+        </div>
+        <div class="field">
+          <label>{{ t('pharmacy.catalogSpec') }}</label>
+          <input v-model="catalogDialog.spec" class="input" type="text" maxlength="80" />
+        </div>
+        <div class="field">
+          <label>{{ t('pharmacy.catalogUnit') }}</label>
+          <input v-model="catalogDialog.unit" class="input" type="text" maxlength="20" />
+        </div>
+        <div class="field">
+          <label>{{ t('pharmacy.catalogPrice') }}</label>
+          <input v-model.number="catalogDialog.unitPrice" class="input" type="number" min="0" max="99999999.99" step="0.01" />
+        </div>
+        <label class="field-inline">
+          <input v-model="catalogDialog.enabled" type="checkbox" />
+          <span>{{ t('pharmacy.catalogEnabled') }}</span>
+        </label>
+      </div>
+      <template #footer>
+        <button class="btn btn-sm btn-outline" type="button" @click="catalogDialog.visible = false">{{ t('common.cancel') }}</button>
+        <button class="btn btn-sm btn-primary" type="button" :disabled="busyKey === 'drug-create' || (catalogDialog.drug !== null && busyKey === `drug-${catalogDialog.drug.id}`)" @click="submitCatalog">
+          {{ t('pharmacy.catalogSubmit') }}
+        </button>
       </template>
     </el-dialog>
   </div>

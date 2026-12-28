@@ -5,9 +5,11 @@ import com.neusoft.his.auth.AuthPrincipal;
 import com.neusoft.his.common.BusinessException;
 import com.neusoft.his.common.enums.BusinessObjectType;
 import com.neusoft.his.common.enums.OperatorType;
+import com.neusoft.his.common.enums.RoleCode;
 import com.neusoft.his.common.enums.StockFlowType;
 import com.neusoft.his.domain.Drug;
 import com.neusoft.his.domain.StockFlow;
+import com.neusoft.his.dto.DrugCatalogCommand;
 import com.neusoft.his.dto.StockAdjustCommand;
 import com.neusoft.his.dto.StockInboundCommand;
 import com.neusoft.his.mapper.DrugMapper;
@@ -22,8 +24,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 药库与库存应用服务（张鹏飞主责，FR-33）：
- *  - 药品目录只读查询（AP-01 未确认前不提供新增/改价/停用写接口）；
+ * 药库与库存应用服务（张鹏飞主责，FR-33 / AP-01）：
+ *  - 药品目录查询；AP-01 已确认归药房管理员，新增/改价/启停仅 PHARMACIST 可写，只改目录不改库存与历史价格快照；
  *  - 入库：数量为正整数、原因必填；库存增加并写 INBOUND 流水与审计日志；
  *  - 库存调整：数量为非零整数（盘盈为正、盘亏为负）、原因必填；调整后库存不得为负，拒绝整笔调整；
  *  - 库存流水只追加、可追溯：INBOUND / DISPENSE_OUT / RETURN_IN / ADJUST_INCREASE / ADJUST_DECREASE；
@@ -68,6 +70,127 @@ public class DrugStockAppService {
         String kw = normalizeKeyword(keyword);
         int safeLimit = limit == null ? DEFAULT_FLOW_LIMIT : Math.max(1, Math.min(limit, MAX_FLOW_LIMIT));
         return stockFlowMapper.listVo(drugId, normalizedType, kw, safeLimit);
+    }
+
+    // ====================== 药品目录维护（AP-01 已确认归 PHARMACIST） ======================
+
+    @Transactional
+    public DrugVO createDrug(DrugCatalogCommand command) {
+        AuthPrincipal operator = requireCatalogOperator();
+        DrugCatalogCommand cmd = command == null ? new DrugCatalogCommand(null, null, null, null, null, null, null) : command;
+        String code = requiredField(cmd.drugCode(), 30, "pharmacy.catalog.codeRequired", "pharmacy.catalog.codeTooLong");
+        String nameZh = requiredField(cmd.nameZh(), 100, "pharmacy.catalog.nameZhRequired", "pharmacy.catalog.nameZhTooLong");
+        String nameEn = optionalField(cmd.nameEn(), 150, "pharmacy.catalog.nameEnTooLong", nameZh);
+        String spec = requiredField(cmd.spec(), 80, "pharmacy.catalog.specRequired", "pharmacy.catalog.specTooLong");
+        String unit = requiredField(cmd.unit(), 20, "pharmacy.catalog.unitRequired", "pharmacy.catalog.unitTooLong");
+        BigDecimal price = validPrice(cmd.unitPrice());
+        if (drugMapper.selectByCode(code) != null) {
+            throw BusinessException.badRequest("pharmacy.catalog.codeDuplicate", code);
+        }
+        Drug drug = new Drug();
+        drug.setDrugCode(code);
+        drug.setNameZh(nameZh);
+        drug.setNameEn(nameEn);
+        drug.setSpec(spec);
+        drug.setUnit(unit);
+        drug.setUnitPrice(price);
+        drug.setStockQuantity(0);
+        drug.setEnabled(Boolean.TRUE.equals(cmd.enabled()) || cmd.enabled() == null);
+        drugMapper.insert(drug);
+        businessLogService.log(BusinessObjectType.DRUG, drug.getId(), "DRUG_CREATE",
+                null, drug.getEnabled() ? "ENABLED" : "DISABLED", OperatorType.STAFF, operator.getId(),
+                operator.getDisplayName(), null, null, null, null,
+                drug.getDrugCode() + " · " + drug.getNameZh() + " · ¥" + price.toPlainString()
+                        + "；初始库存 0，不改动库存流水");
+        return drugMapper.findVoById(drug.getId());
+    }
+
+    @Transactional
+    public DrugVO updateDrug(Long drugId, DrugCatalogCommand command) {
+        AuthPrincipal operator = requireCatalogOperator();
+        DrugCatalogCommand cmd = command == null ? new DrugCatalogCommand(null, null, null, null, null, null, null) : command;
+        if (cmd.drugCode() != null && !cmd.drugCode().trim().isEmpty()) {
+            throw BusinessException.badRequest("pharmacy.catalog.codeImmutable");
+        }
+        Drug drug = drugMapper.selectByIdForUpdate(drugId);
+        if (drug == null) {
+            throw BusinessException.badRequest("pharmacy.drug.notFound");
+        }
+        String nameZh = requiredField(cmd.nameZh(), 100, "pharmacy.catalog.nameZhRequired", "pharmacy.catalog.nameZhTooLong");
+        String nameEn = optionalField(cmd.nameEn(), 150, "pharmacy.catalog.nameEnTooLong", nameZh);
+        String spec = requiredField(cmd.spec(), 80, "pharmacy.catalog.specRequired", "pharmacy.catalog.specTooLong");
+        String unit = requiredField(cmd.unit(), 20, "pharmacy.catalog.unitRequired", "pharmacy.catalog.unitTooLong");
+        BigDecimal price = validPrice(cmd.unitPrice());
+        boolean beforeEnabled = Boolean.TRUE.equals(drug.getEnabled());
+        boolean afterEnabled = cmd.enabled() == null ? beforeEnabled : Boolean.TRUE.equals(cmd.enabled());
+        if (beforeEnabled && !afterEnabled && drug.getStockQuantity() != null && drug.getStockQuantity() > 0) {
+            throw BusinessException.badRequest("pharmacy.catalog.disableWithStock", drug.getStockQuantity());
+        }
+        String before = drug.getNameZh() + " / " + drug.getSpec() + " / " + drug.getUnit() + " / ¥" + drug.getUnitPrice().toPlainString()
+                + (beforeEnabled ? " / 启用" : " / 停用");
+
+        drug.setNameZh(nameZh);
+        drug.setNameEn(nameEn);
+        drug.setSpec(spec);
+        drug.setUnit(unit);
+        drug.setUnitPrice(price);
+        drug.setEnabled(afterEnabled);
+        drugMapper.updateCatalog(drug);
+
+        String action = beforeEnabled && !afterEnabled ? "DRUG_DISABLE"
+                : !beforeEnabled && afterEnabled ? "DRUG_ENABLE" : "DRUG_UPDATE";
+        String after = nameZh + " / " + spec + " / " + unit + " / ¥" + price.toPlainString()
+                + (afterEnabled ? " / 启用" : " / 停用");
+        businessLogService.log(BusinessObjectType.DRUG, drugId, action,
+                beforeEnabled ? "ENABLED" : "DISABLED", afterEnabled ? "ENABLED" : "DISABLED",
+                OperatorType.STAFF, operator.getId(), operator.getDisplayName(), null, null, null, null,
+                drug.getDrugCode() + " 目录修改：" + before + " → " + after + "；仅改目录，不改库存与历史价格快照");
+        return drugMapper.findVoById(drugId);
+    }
+
+    private AuthPrincipal requireCatalogOperator() {
+        AuthPrincipal operator = AuthContext.requireStaff();
+        if (!operator.hasRole(RoleCode.PHARMACIST)) {
+            throw BusinessException.badRequest("pharmacy.catalog.forbidden");
+        }
+        return operator;
+    }
+
+    private String requiredField(String raw, int maxLen, String requiredKey, String tooLongKey) {
+        String value = raw == null ? null : raw.trim();
+        if (value == null || value.isEmpty()) {
+            throw BusinessException.badRequest(requiredKey);
+        }
+        if (value.length() > maxLen) {
+            throw BusinessException.badRequest(tooLongKey, maxLen);
+        }
+        return value;
+    }
+
+    private String optionalField(String raw, int maxLen, String tooLongKey, String fallback) {
+        String value = raw == null ? "" : raw.trim();
+        if (value.length() > maxLen) {
+            throw BusinessException.badRequest(tooLongKey, maxLen);
+        }
+        return value.isEmpty() ? fallback : value;
+    }
+
+    private BigDecimal validPrice(BigDecimal price) {
+        if (price == null || price.compareTo(BigDecimal.ZERO) < 0) {
+            throw BusinessException.badRequest("pharmacy.catalog.priceInvalid");
+        }
+        if (price.scale() > 2) {
+            throw BusinessException.badRequest("pharmacy.catalog.priceScaleInvalid");
+        }
+        try {
+            BigDecimal normalized = price.setScale(2, java.math.RoundingMode.UNNECESSARY);
+            if (normalized.compareTo(new BigDecimal("99999999.99")) > 0) {
+                throw BusinessException.badRequest("pharmacy.catalog.priceInvalid");
+            }
+            return normalized;
+        } catch (ArithmeticException e) {
+            throw BusinessException.badRequest("pharmacy.catalog.priceScaleInvalid");
+        }
     }
 
     // ====================== 入库（FR-33） ======================

@@ -416,6 +416,54 @@ def main():
     else:
         print("  [SKIP] 未找到 mysql 客户端（可设置 HIS_MYSQL 后重跑第 8 节）")
 
+    # =================================================================
+    print("\n== 9. 药品目录维护（AP-01 已确认归药房管理员） ==")
+    flows_before = len(flows_of(T))
+    payload = {"drugCode": "D-AP01-TEST", "nameZh": "AP-01 确认测试药", "nameEn": "AP01 Test Drug",
+               "spec": "0.1g×10片", "unit": "盒", "unitPrice": 12.5, "enabled": True}
+    check("未登录新增药品被拒（401）", call("POST", "/api/staff/drugs", payload).get("status") == 401)
+    for role_label, token in [("收费员", cashier["token"]), ("门诊医生", doctor["token"]), ("ROOT", root["token"])]:
+        check("%s 新增药品被拒（403）" % role_label,
+              call("POST", "/api/staff/drugs", payload, token=token).get("status") == 403)
+    res = call("POST", "/api/staff/drugs", payload, token=T)
+    check("药房管理员新增药品成功（初始库存 0、启用）",
+          res.get("status") == 200 and res.get("list") and res["list"][0]["drugCode"] == "D-AP01-TEST"
+          and res["list"][0]["stockQuantity"] == 0 and res["list"][0]["enabled"] is True, res)
+    new_id = res["list"][0]["id"] if res.get("list") else None
+    check("重复药品编码被拒（400，uk_drug_code）",
+          call("POST", "/api/staff/drugs", payload, token=T).get("status") == 400)
+    check("中文名为空被拒（400）",
+          call("POST", "/api/staff/drugs", dict(payload, drugCode="D-AP01-BAD1", nameZh=""), token=T).get("status") == 400)
+    check("负单价被拒（400）",
+          call("POST", "/api/staff/drugs", dict(payload, drugCode="D-AP01-BAD2", unitPrice=-1), token=T).get("status") == 400)
+    check("超过两位小数单价被拒（400）",
+          call("POST", "/api/staff/drugs", dict(payload, drugCode="D-AP01-BAD3", unitPrice=1.234), token=T).get("status") == 400)
+    check("ROOT 修改药品目录被拒（403）",
+          call("PUT", "/api/staff/drugs/%s" % new_id, payload, token=root["token"]).get("status") == 403)
+    upd = {"nameZh": "AP-01 确认测试药（改）", "nameEn": "AP01 Test Drug Updated",
+           "spec": "0.2g×20片", "unit": "瓶", "unitPrice": 18.8, "enabled": True}
+    res = call("PUT", "/api/staff/drugs/%s" % new_id, upd, token=T)
+    check("药房管理员改价/改规格成功且库存仍为 0",
+          res.get("status") == 200 and res.get("list") and res["list"][0]["unitPrice"] == 18.8
+          and res["list"][0]["stockQuantity"] == 0 and res["list"][0]["spec"] == "0.2g×20片", res)
+    check("尝试修改药品编码被拒（400）",
+          call("PUT", "/api/staff/drugs/%s" % new_id, dict(upd, drugCode="D-OTHER"), token=T).get("status") == 400)
+    check("目录维护不写库存流水（流水总数不变）", len(flows_of(T)) == flows_before)
+    check("有库存药品停用被拒（400，D-AMOX 库存 102）",
+          call("PUT", "/api/staff/drugs/1", {"nameZh": "阿莫西林胶囊（演示）", "nameEn": "Amoxicillin Capsules (Demo)",
+                                             "spec": "0.25g×24粒", "unit": "盒", "unitPrice": 18.6, "enabled": False},
+               token=T).get("status") == 400)
+    check("有库存药品停用被拒后仍为启用且库存不变",
+          drugs_of(T)["D-AMOX"]["enabled"] is True and drugs_of(T)["D-AMOX"]["stockQuantity"] == 102)
+    res = call("PUT", "/api/staff/drugs/%s" % new_id, dict(upd, enabled=False), token=T)
+    check("零库存新药可停用（400 不应出现）", res.get("status") == 200 and res["list"][0]["enabled"] is False, res)
+    res = call("PUT", "/api/staff/drugs/%s" % new_id, dict(upd, enabled=True), token=T)
+    check("停用药品可重新启用", res.get("status") == 200 and res["list"][0]["enabled"] is True, res)
+    if mysql_ready():
+        catalog_logs = mysql_scalar("SELECT COUNT(*) FROM business_log WHERE action IN ('DRUG_CREATE','DRUG_UPDATE','DRUG_DISABLE','DRUG_ENABLE');")
+        check("药品目录写入审计留痕齐全（DRUG_CREATE/UPDATE/DISABLE/ENABLE ≥ 4 条）",
+              catalog_logs is not None and int(catalog_logs) >= 4, catalog_logs)
+
     print("\nPharmacy smoke: %d passed, %d failed" % (passed, failed))
     return 0 if failed == 0 else 1
 

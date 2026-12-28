@@ -153,6 +153,21 @@ async function postSingle<T>(url: string, data?: any): Promise<T> {
   return res?.list?.[0] as T
 }
 
+async function putSingle<T>(url: string, data?: any): Promise<T> {
+  const res: any = await http.put(url, data ?? {})
+  return res?.list?.[0] as T
+}
+
+export interface DrugCatalogCommand {
+  drugCode?: string
+  nameZh: string
+  nameEn?: string
+  spec: string
+  unit: string
+  unitPrice: number
+  enabled?: boolean
+}
+
 // ---------- 药房处方 / 发药 / 退药核收 ----------
 
 export function listPrescriptions(status?: PrescriptionStatus, keyword?: string): Promise<PrescriptionVO[]> {
@@ -193,6 +208,14 @@ export function getReturnOrderLogs(returnOrderId: number): Promise<BusinessLogVO
 
 export function listDrugs(keyword?: string): Promise<DrugVO[]> {
   return getList<DrugVO>('/staff/drugs', { keyword })
+}
+
+export function createDrug(command: DrugCatalogCommand): Promise<DrugVO> {
+  return postSingle<DrugVO>('/staff/drugs', command)
+}
+
+export function updateDrug(drugId: number, command: DrugCatalogCommand): Promise<DrugVO> {
+  return putSingle<DrugVO>(`/staff/drugs/${drugId}`, command)
 }
 
 export function inboundStock(drugId: number, quantity: number, reason: string): Promise<DrugVO> {

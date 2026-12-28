@@ -264,6 +264,27 @@ public class MessageService {
         add("pharmacy.stock.inboundSuccess", "入库成功，库存已增加", "Inbound recorded; stock increased");
         add("pharmacy.stock.adjustSuccess", "库存调整成功", "Stock adjusted successfully");
         add("pharmacy.flow.typeInvalid", "流水类型不合法：{0}", "Invalid stock flow type: {0}");
+        add("pharmacy.catalog.forbidden", "AP-01 已确认仅药房管理员可维护药品目录",
+                "AP-01 is confirmed: only the pharmacist may maintain the drug catalog");
+        add("pharmacy.catalog.codeRequired", "请填写药品编码", "Drug code is required");
+        add("pharmacy.catalog.codeTooLong", "药品编码不能超过 {0} 字符", "Drug code must not exceed {0} characters");
+        add("pharmacy.catalog.codeDuplicate", "药品编码已存在（uk_drug_code）：{0}", "Drug code already exists (uk_drug_code): {0}");
+        add("pharmacy.catalog.codeImmutable", "药品编码不可修改", "Drug code is immutable");
+        add("pharmacy.catalog.nameZhRequired", "请填写药品中文名", "Chinese drug name is required");
+        add("pharmacy.catalog.nameZhTooLong", "药品中文名不能超过 {0} 字符", "Chinese drug name must not exceed {0} characters");
+        add("pharmacy.catalog.nameEnTooLong", "药品英文名不能超过 {0} 字符", "English drug name must not exceed {0} characters");
+        add("pharmacy.catalog.specRequired", "请填写药品规格", "Drug specification is required");
+        add("pharmacy.catalog.specTooLong", "药品规格不能超过 {0} 字符", "Drug specification must not exceed {0} characters");
+        add("pharmacy.catalog.unitRequired", "请填写药品单位", "Drug unit is required");
+        add("pharmacy.catalog.unitTooLong", "药品单位不能超过 {0} 字符", "Drug unit must not exceed {0} characters");
+        add("pharmacy.catalog.priceInvalid", "药品单价须为非负数字（最多两位小数）", "Unit price must be a non-negative number with at most 2 decimals");
+        add("pharmacy.catalog.priceScaleInvalid", "药品单价最多保留两位小数", "Unit price may have at most 2 decimal places");
+        add("pharmacy.catalog.disableWithStock", "该药品当前库存为 {0}，不能停用（须先清空库存）",
+                "Drug still has stock {0}; it cannot be disabled until stock is cleared");
+        add("pharmacy.catalog.createSuccess", "药品目录新增成功（初始库存 0，不改动库存流水）",
+                "Drug catalog entry created (initial stock 0; no stock flow written)");
+        add("pharmacy.catalog.updateSuccess", "药品目录维护成功（不改库存与历史价格快照）",
+                "Drug catalog updated (stock and historical price snapshots unchanged)");
 
         // ---------- P1 受控 AI 就医问答（FR-34） ----------
         add("ai.rate_limited", "提问过于频繁，请稍后再试（每分钟最多 {0} 次）",
