@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.PatientAccountMapper">
+    <select id="selectByLoginName" resultType="com.neusoft.his.domain.PatientAccount">
+        SELECT * FROM patient_account WHERE login_name = #{loginName}
+    </select>
+    <select id="selectById" resultType="com.neusoft.his.domain.PatientAccount">
+        SELECT * FROM patient_account WHERE id = #{id}
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO patient_account (login_name, password_hash, name, phone, email, status)
+        VALUES (#{loginName}, #{passwordHash}, #{name}, #{phone}, #{email}, #{status})
+    </insert>
+    <update id="updateProfile">
+        UPDATE patient_account SET name = #{name}, phone = #{phone}, email = #{email}, updated_at = NOW() WHERE id = #{id}
+    </update>
+    <update id="updatePassword">
+        UPDATE patient_account SET password_hash = #{passwordHash}, updated_at = NOW() WHERE id = #{id}
+    </update>
+    <update id="updateLastLogin">
+        UPDATE patient_account SET last_login_at = #{lastLoginAt} WHERE id = #{id}
+    </update>
+</mapper>

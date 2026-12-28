@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.MedicalRecordMapper">
+    <select id="selectByRegistrationId" resultType="com.neusoft.his.domain.MedicalRecord">
+        SELECT * FROM medical_record WHERE registration_id = #{registrationId}
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO medical_record
+        (registration_id, doctor_id, chief_complaint, present_illness, past_history,
+         preliminary_diagnosis, final_diagnosis, doctor_advice, created_at, updated_at)
+        VALUES
+        (#{registrationId}, #{doctorId}, #{chiefComplaint}, #{presentIllness}, #{pastHistory},
+         #{preliminaryDiagnosis}, #{finalDiagnosis}, #{doctorAdvice}, #{createdAt}, #{updatedAt})
+    </insert>
+    <update id="updateContent">
+        UPDATE medical_record
+        SET chief_complaint = #{chiefComplaint}, present_illness = #{presentIllness},
+            past_history = #{pastHistory}, preliminary_diagnosis = #{preliminaryDiagnosis},
+            final_diagnosis = #{finalDiagnosis}, doctor_advice = #{doctorAdvice}, updated_at = NOW()
+        WHERE id = #{id} AND registration_id = #{registrationId} AND doctor_id = #{doctorId}
+    </update>
+</mapper>

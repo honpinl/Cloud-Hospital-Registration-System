@@ -1,0 +1,43 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: his-server
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/his_cloud?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: root
+    password: "123456"
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 60
+      minimum-idle: 10
+      connection-timeout: 30000
+  jackson:
+    time-zone: Asia/Shanghai
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    default-enum-type-handler: org.apache.ibatis.type.EnumTypeHandler
+
+app:
+  ai:
+    # 在线模型为可选增强，默认关闭；未配置密钥/断网时仍完整提供离线知识库直答与安全拒答
+    llm-enabled: ${APP_AI_LLM_ENABLED:false}
+    base-url: ${APP_AI_BASE_URL:}
+    api-key: ${APP_AI_API_KEY:}
+    model: ${APP_AI_MODEL:}
+    timeout-ms: ${APP_AI_TIMEOUT_MS:8000}
+    rate-limit-per-minute: 10
+    max-question-length: 300
+    top-k: 3
+    max-answer-length: 2000
+    trust-forwarded-for: false
+    allow-insecure-loopback: false
+
+logging:
+  level:
+    root: INFO
+    com.neusoft.his: INFO

@@ -1,0 +1,289 @@
+/* 医技工作台与公开 AI 助手共享的样式补充（李陈继交付部分）。
+   仅补充现有 tokens.css 未覆盖的语义变量与通用控件类，不改变既有页面样式。 */
+:root,
+html[data-theme="light"] {
+  --color-brand-gradient: linear-gradient(135deg, #0c7c76, #0d9488);
+  --color-ai-gradient: linear-gradient(135deg, #17507c, #0c7c76);
+  --color-ai-head: linear-gradient(135deg, #164e78, #0e6f6b);
+  --color-backdrop: rgba(8, 24, 32, 0.45);
+  --shadow-modal: 0 24px 60px rgba(7, 31, 40, 0.24);
+  --color-warn-bg: var(--color-warning-soft);
+  --color-danger-bg: var(--color-danger-soft);
+  --color-success-bg: var(--color-success-soft);
+  --color-info-bg: var(--color-status-info-soft);
+  --focus-ring: rgba(13, 148, 136, 0.45);
+  --font-sans: "Microsoft YaHei", "PingFang SC", "Segoe UI", Arial, sans-serif;
+}
+
+html[data-theme="dark"] {
+  --color-brand-gradient: linear-gradient(135deg, #0f8e86, #13a59a);
+  --color-ai-gradient: linear-gradient(135deg, #1b5f8e, #0f8f86);
+  --color-ai-head: linear-gradient(135deg, #164e78, #0e6f6b);
+  --color-backdrop: rgba(0, 0, 0, 0.58);
+  --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.5);
+  --color-warn-bg: var(--color-warning-soft);
+  --color-danger-bg: var(--color-danger-soft);
+  --color-success-bg: var(--color-success-soft);
+  --color-info-bg: var(--color-status-info-soft);
+  --focus-ring: rgba(64, 201, 184, 0.55);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.muted {
+  color: var(--color-text-2);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 0.68em 1.05em;
+  font-weight: 700;
+  line-height: 1.25;
+  background: var(--color-surface);
+  color: var(--color-text);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+  text-decoration: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn-primary {
+  background: var(--color-brand-gradient);
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(11, 124, 118, 0.24);
+}
+
+.btn-soft {
+  background: var(--color-bg-soft);
+  color: var(--color-brand-ink);
+  border-color: var(--color-border);
+}
+
+.btn-outline {
+  background: transparent;
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--color-text-2);
+}
+
+.btn-amber {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.btn-danger {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  border-color: var(--color-border);
+}
+
+.btn-sm {
+  padding: 0.48em 0.8em;
+  min-height: 2.25em;
+  border-radius: 10px;
+  font-size: 0.9em;
+}
+
+.btn[disabled],
+.btn.is-disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38em;
+  padding: 0.28em 0.7em;
+  border-radius: 999px;
+  font-size: 0.8em;
+  font-weight: 800;
+  line-height: 1.35;
+  background: var(--color-bg-soft);
+  color: var(--color-text-2);
+  white-space: nowrap;
+}
+
+.pill.teal {
+  background: var(--color-info-bg);
+  color: var(--color-brand-ink);
+}
+
+.pill.blue {
+  background: var(--color-bg-soft);
+  color: var(--color-link);
+}
+
+.pill.amber {
+  background: var(--color-warn-bg);
+  color: var(--color-warn);
+}
+
+.pill.red {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.pill.green {
+  background: var(--color-success-bg);
+  color: var(--color-ok);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38em;
+  margin-bottom: 0.9em;
+}
+
+.field > label,
+.field-label {
+  font-size: 0.86em;
+  font-weight: 700;
+  color: var(--color-text-2);
+  letter-spacing: 0.02em;
+}
+
+.input,
+.select,
+.textarea {
+  width: 100%;
+  border: 1.5px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: 0.7em 0.85em;
+  outline: none;
+  transition: border 0.15s, box-shadow 0.15s;
+  font-family: inherit;
+  font-size: 1em;
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  border-color: var(--color-brand-2);
+  box-shadow: 0 0 0 3px rgba(26, 168, 157, 0.15);
+}
+
+.textarea {
+  resize: vertical;
+  min-height: 86px;
+  line-height: 1.65;
+}
+
+.notice {
+  padding: 0.85em 1em;
+  border-radius: 13px;
+  border: 1px solid var(--color-border);
+  background: var(--color-info-bg);
+  color: var(--color-text);
+  font-size: 0.9em;
+  line-height: 1.65;
+}
+
+.notice.warn {
+  background: var(--color-warn-bg);
+  color: var(--color-warn);
+}
+
+.notice.danger {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.notice.blue {
+  background: var(--color-bg-soft);
+  color: var(--color-text);
+}
+
+.tag-demo {
+  background: var(--color-warn-bg);
+  color: var(--color-warn);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 0.2em 0.65em;
+  font-size: 0.75em;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.empty {
+  padding: 2.2em 1.2em;
+  text-align: center;
+  color: var(--color-text-2);
+  border: 1.5px dashed var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface-2);
+}
+
+.empty strong {
+  display: block;
+  color: var(--color-text);
+  margin-bottom: 0.3em;
+  font-size: 1.05em;
+}
+
+.pre-wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+html.elder-mode .btn {
+  min-height: 3em;
+  padding: 0.78em 1.15em;
+}
+
+html.elder-mode .btn-sm {
+  min-height: 2.75em;
+  padding: 0.6em 0.95em;
+}
+
+html.elder-mode .card {
+  line-height: 1.7;
+}
+
+html.elder-mode .notice {
+  line-height: 1.8;
+}

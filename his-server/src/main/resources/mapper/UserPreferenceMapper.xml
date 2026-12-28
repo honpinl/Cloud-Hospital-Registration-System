@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.UserPreferenceMapper">
+    <select id="selectByAccountId" resultType="com.neusoft.his.domain.UserPreference">
+        SELECT * FROM user_preference WHERE patient_account_id = #{patientAccountId}
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO user_preference (patient_account_id, language, theme, font_size, elderly_mode)
+        VALUES (#{patientAccountId}, #{language}, #{theme}, #{fontSize}, #{elderlyMode})
+    </insert>
+    <update id="update">
+        UPDATE user_preference
+        SET language = #{language}, theme = #{theme}, font_size = #{fontSize},
+            elderly_mode = #{elderlyMode}, updated_at = NOW()
+        WHERE patient_account_id = #{patientAccountId}
+    </update>
+</mapper>

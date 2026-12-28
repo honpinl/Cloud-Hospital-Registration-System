@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.BusinessLogMapper">
+    <sql id="whereClause">
+        <where>
+            <if test="businessType != null and businessType != ''"> AND business_type = #{businessType}</if>
+            <if test="businessId != null"> AND business_id = #{businessId}</if>
+            <if test="registrationId != null"> AND registration_id = #{registrationId}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (action LIKE CONCAT('%', #{keyword}, '%')
+                  OR remark LIKE CONCAT('%', #{keyword}, '%')
+                  OR reason LIKE CONCAT('%', #{keyword}, '%')
+                  OR operator_name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </sql>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO business_log
+        (business_type, business_id, action, from_status, to_status, operator_type, operator_id, operator_name,
+         patient_id, registration_id, amount, reason, remark, occurred_at)
+        VALUES
+        (#{businessType}, #{businessId}, #{action}, #{fromStatus}, #{toStatus}, #{operatorType}, #{operatorId}, #{operatorName},
+         #{patientId}, #{registrationId}, #{amount}, #{reason}, #{remark}, #{occurredAt})
+    </insert>
+    <select id="list" resultType="com.neusoft.his.domain.BusinessLog">
+        SELECT * FROM business_log
+        <include refid="whereClause"/>
+        ORDER BY occurred_at DESC, id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM business_log
+        <include refid="whereClause"/>
+    </select>
+</mapper>

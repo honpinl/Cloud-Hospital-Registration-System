@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.ChargeItemMapper">
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO charge_item (settlement_id, category, item_name_snapshot, unit_price_snapshot, quantity, amount)
+        VALUES (#{settlementId}, #{category}, #{itemNameSnapshot}, #{unitPriceSnapshot}, #{quantity}, #{amount})
+    </insert>
+    <select id="listBySettlementId" resultType="com.neusoft.his.domain.ChargeItem">
+        SELECT * FROM charge_item WHERE settlement_id = #{settlementId} ORDER BY id
+    </select>
+</mapper>

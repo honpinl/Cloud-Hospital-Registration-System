@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.ReceiptMapper">
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO receipt (receipt_no, settlement_id, receipt_type, recipient_email, send_status, sent_at)
+        VALUES (#{receiptNo}, #{settlementId}, #{receiptType}, #{recipientEmail}, #{sendStatus}, #{sentAt})
+    </insert>
+    <select id="selectById" resultType="com.neusoft.his.domain.Receipt">
+        SELECT * FROM receipt WHERE id = #{id}
+    </select>
+    <select id="listBySettlementId" resultType="com.neusoft.his.domain.Receipt">
+        SELECT * FROM receipt WHERE settlement_id = #{settlementId} ORDER BY id
+    </select>
+    <update id="update">
+        UPDATE receipt SET recipient_email = #{recipientEmail}, send_status = #{sendStatus}, sent_at = #{sentAt}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+</mapper>

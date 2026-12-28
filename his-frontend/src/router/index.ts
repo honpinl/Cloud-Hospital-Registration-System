@@ -1,0 +1,71 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore, defaultStaffPath } from '../stores/auth'
+
+const routes = [
+  { path: '/login', name: 'portal-login', component: () => import('../pages/portal/PortalLogin.vue') },
+  {
+    path: '/',
+    component: () => import('../layouts/PortalLayout.vue'),
+    children: [
+      { path: '', name: 'portal-home', component: () => import('../pages/portal/PortalHome.vue') },
+      { path: 'my-registrations', name: 'portal-registrations', component: () => import('../pages/portal/PortalMyRegistrations.vue'), meta: { requiresPublic: true } },
+      { path: 'my-settlements', name: 'portal-settlements', component: () => import('../pages/portal/PortalMySettlements.vue'), meta: { requiresPublic: true } },
+      { path: 'patients', name: 'portal-patients', component: () => import('../pages/portal/PortalPatients.vue'), meta: { requiresPublic: true } },
+      { path: 'account', name: 'portal-account', component: () => import('../pages/portal/PortalAccount.vue'), meta: { requiresPublic: true } },
+      { path: 'preferences', name: 'portal-preferences', component: () => import('../pages/portal/PortalPreferences.vue') }
+    ]
+  },
+  {
+    path: '/staff/login',
+    redirect: (to) => ({ path: '/login', query: { ...to.query, mode: 'staff' } })
+  },
+  {
+    path: '/staff',
+    component: () => import('../layouts/StaffLayout.vue'),
+    meta: { requiresStaff: true },
+    redirect: () => defaultStaffPath(useAuthStore().menus),
+    children: [
+      { path: 'cashier/schedules', name: 'cashier-schedules', component: () => import('../pages/staff/CashierSchedules.vue'), meta: { requiresStaff: true, roles: ['REGISTRATION_CASHIER'] } },
+      { path: 'cashier/patients', name: 'cashier-patients', component: () => import('../pages/staff/CashierPatients.vue'), meta: { requiresStaff: true, roles: ['REGISTRATION_CASHIER'] } },
+      { path: 'cashier/registration', name: 'cashier-registration', component: () => import('../pages/staff/CashierRegistration.vue'), meta: { requiresStaff: true, roles: ['REGISTRATION_CASHIER'] } },
+      { path: 'cashier/settlements', name: 'cashier-settlements', component: () => import('../pages/staff/CashierSettlements.vue'), meta: { requiresStaff: true, roles: ['REGISTRATION_CASHIER'] } },
+      { path: 'cashier/refunds', name: 'cashier-refunds', component: () => import('../pages/staff/CashierRefunds.vue'), meta: { requiresStaff: true, roles: ['REGISTRATION_CASHIER'] } },
+      { path: 'cashier/receipts', name: 'cashier-receipts', component: () => import('../pages/staff/CashierReceipts.vue'), meta: { requiresStaff: true, roles: ['REGISTRATION_CASHIER'] } },
+      { path: 'admin/staff', name: 'admin-staff', component: () => import('../pages/staff/AdminStaff.vue'), meta: { requiresStaff: true, roles: ['ROOT'] } },
+      { path: 'admin/roles', name: 'admin-roles', component: () => import('../pages/staff/AdminRoles.vue'), meta: { requiresStaff: true, roles: ['ROOT'] } },
+      { path: 'admin/logs', name: 'admin-logs', component: () => import('../pages/staff/AdminLogs.vue'), meta: { requiresStaff: true, roles: ['ROOT'] } },
+      { path: 'tech/workbench', name: 'tech-workbench', component: () => import('../pages/staff/TechWorklist.vue'), meta: { requiresStaff: true, roles: ['CHECK_DOCTOR', 'LAB_DOCTOR', 'TREATMENT_DOCTOR'] } },
+      { path: 'doctor/workbench', name: 'outpatient-workbench', component: () => import('../pages/staff/OutpatientWaiting.vue'), meta: { requiresStaff: true, roles: ['OUTPATIENT_DOCTOR'] } },
+      { path: 'doctor/consultation/:registrationId', name: 'outpatient-consultation', component: () => import('../pages/staff/OutpatientConsultation.vue'), meta: { requiresStaff: true, roles: ['OUTPATIENT_DOCTOR'] } },
+      { path: 'pharmacy/workbench', name: 'pharmacy-workbench', component: () => import('../pages/staff/PharmacyWorkbench.vue'), meta: { requiresStaff: true, roles: ['PHARMACIST'] } },
+      { path: 'placeholder', name: 'staff-placeholder', component: () => import('../pages/staff/StaffPlaceholder.vue'), meta: { requiresStaff: true } }
+    ]
+  },
+  { path: '/:pathMatch(.*)*', redirect: '/' }
+]
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes,
+  scrollBehavior: () => ({ top: 0 })
+})
+
+router.beforeEach((to) => {
+  const auth = useAuthStore()
+  if (to.meta.requiresPublic && !auth.isPublic) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+  if (to.meta.requiresStaff) {
+    if (!auth.isStaff) {
+      return { path: '/staff/login', query: { redirect: to.fullPath } }
+    }
+    const roles = to.meta.roles as string[] | undefined
+    if (roles && roles.length && !roles.includes(auth.roleCode)) {
+      const fallback = defaultStaffPath(auth.menus)
+      if (fallback !== to.path) return { path: fallback }
+    }
+  }
+  return true
+})
+
+export default router

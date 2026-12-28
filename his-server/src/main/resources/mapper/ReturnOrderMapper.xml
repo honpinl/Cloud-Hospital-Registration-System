@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.ReturnOrderMapper">
+    <insert id="insert" parameterType="com.neusoft.his.domain.ReturnOrder" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO return_order (return_no, dispense_record_id, prescription_id, settlement_id, pharmacist_id,
+                                  status, reason, accepted_at, refunded_at, created_at, updated_at)
+        VALUES (#{returnNo}, #{dispenseRecordId}, #{prescriptionId}, #{settlementId}, #{pharmacistId},
+                #{status}, #{reason}, #{acceptedAt}, #{refundedAt}, #{createdAt}, #{updatedAt})
+    </insert>
+    <select id="selectById" resultType="com.neusoft.his.domain.ReturnOrder">
+        SELECT * FROM return_order WHERE id = #{id}
+    </select>
+    <select id="selectByIdForUpdate" resultType="com.neusoft.his.domain.ReturnOrder">
+        SELECT * FROM return_order WHERE id = #{id} FOR UPDATE
+    </select>
+    <select id="selectByPrescriptionId" resultType="com.neusoft.his.domain.ReturnOrder">
+        SELECT * FROM return_order WHERE prescription_id = #{prescriptionId}
+    </select>
+    <update id="update">
+        UPDATE return_order
+        SET status = #{status}, reason = #{reason}, accepted_at = #{acceptedAt}, refunded_at = #{refundedAt}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <sql id="returnVoSelect">
+        SELECT ro.id, ro.return_no, ro.dispense_record_id, d.dispense_no,
+               ro.prescription_id, p.prescription_no,
+               ro.settlement_id, s.settlement_no, s.status AS settlement_status, s.paid_amount,
+               r.id AS registration_id, r.registration_no,
+               pt.id AS patient_id, pt.name AS patient_name,
+               ro.pharmacist_id, sa.name_zh AS pharmacist_name,
+               ro.status, ro.reason,
+               DATE_FORMAT(ro.accepted_at, '%Y-%m-%d %H:%i:%s') AS accepted_at,
+               DATE_FORMAT(ro.refunded_at, '%Y-%m-%d %H:%i:%s') AS refunded_at,
+               rb.name_zh AS refunded_by_name,
+               DATE_FORMAT(ro.created_at, '%Y-%m-%d %H:%i:%s') AS created_at,
+               DATE_FORMAT(ro.updated_at, '%Y-%m-%d %H:%i:%s') AS updated_at
+        FROM return_order ro
+        JOIN dispense_record d ON d.id = ro.dispense_record_id
+        JOIN prescription p ON p.id = ro.prescription_id
+        JOIN settlement s ON s.id = ro.settlement_id
+        JOIN registration r ON r.id = p.registration_id
+        JOIN patient pt ON pt.id = r.patient_id
+        LEFT JOIN staff_account sa ON sa.id = ro.pharmacist_id
+        LEFT JOIN staff_account rb ON rb.id = s.refunded_by
+    </sql>
+    <select id="listVo" resultType="com.neusoft.his.vo.ReturnOrderVO">
+        <include refid="returnVoSelect"/>
+        <where>
+            <if test="status != null and status != ''"> AND ro.status = #{status}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (ro.return_no LIKE CONCAT('%', #{keyword}, '%')
+                  OR p.prescription_no LIKE CONCAT('%', #{keyword}, '%')
+                  OR d.dispense_no LIKE CONCAT('%', #{keyword}, '%')
+                  OR pt.name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY FIELD(ro.status, 'WAIT_REFUND', 'COMPLETED'), ro.accepted_at DESC, ro.id DESC
+    </select>
+    <select id="findVoById" resultType="com.neusoft.his.vo.ReturnOrderVO">
+        <include refid="returnVoSelect"/>
+        WHERE ro.id = #{id}
+    </select>
+</mapper>

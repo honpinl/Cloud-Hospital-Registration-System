@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.SettlementMapper">
+    <sql id="joinedSelect">
+        SELECT s.*, p.name AS patient_name, r.registration_no AS registration_no,
+               CASE s.source_type
+                   WHEN 'REGISTRATION_FEE' THEN r.registration_no
+                   WHEN 'TECH_ORDER' THEN (SELECT t.order_no FROM tech_order t WHERE t.id = s.source_id)
+                   WHEN 'PRESCRIPTION' THEN (SELECT pr.prescription_no FROM prescription pr WHERE pr.id = s.source_id)
+               END AS source_no,
+               CASE s.source_type
+                   WHEN 'REGISTRATION_FEE' THEN r.status
+                   WHEN 'TECH_ORDER' THEN (SELECT t.status FROM tech_order t WHERE t.id = s.source_id)
+                   WHEN 'PRESCRIPTION' THEN (SELECT pr.status FROM prescription pr WHERE pr.id = s.source_id)
+               END AS source_status,
+               (SELECT rc.receipt_no FROM receipt rc WHERE rc.settlement_id = s.id AND rc.receipt_type = 'PAPER' ORDER BY rc.id DESC LIMIT 1) AS receipt_no,
+               (SELECT rc.receipt_type FROM receipt rc WHERE rc.settlement_id = s.id ORDER BY rc.id DESC LIMIT 1) AS receipt_type,
+               (SELECT rc.send_status FROM receipt rc WHERE rc.settlement_id = s.id ORDER BY rc.id DESC LIMIT 1) AS receipt_status
+        FROM settlement s
+        JOIN registration r ON s.registration_id = r.id
+        JOIN patient p ON r.patient_id = p.id
+    </sql>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO settlement
+        (settlement_no, registration_id, source_type, source_id, receivable_amount, paid_amount, refunded_amount, status,
+         selected_payment_method, selected_by, selected_at, payment_method, payment_method_changed_reason,
+         paid_by, paid_at, refund_reason, refunded_by, refunded_at, cancel_reason, cancelled_by, cancelled_at,
+         created_at, updated_at)
+        VALUES
+        (#{settlementNo}, #{registrationId}, #{sourceType}, #{sourceId}, #{receivableAmount}, #{paidAmount}, #{refundedAmount}, #{status},
+         #{selectedPaymentMethod}, #{selectedBy}, #{selectedAt}, #{paymentMethod}, #{paymentMethodChangedReason},
+         #{paidBy}, #{paidAt}, #{refundReason}, #{refundedBy}, #{refundedAt}, #{cancelReason}, #{cancelledBy}, #{cancelledAt},
+         #{createdAt}, #{updatedAt})
+    </insert>
+    <select id="selectById" resultType="com.neusoft.his.domain.Settlement">
+        <include refid="joinedSelect"/> WHERE s.id = #{id}
+    </select>
+    <select id="selectByIdForUpdate" resultType="com.neusoft.his.domain.Settlement">
+        SELECT * FROM settlement WHERE id = #{id} FOR UPDATE
+    </select>
+    <select id="selectBySource" resultType="com.neusoft.his.domain.Settlement">
+        SELECT * FROM settlement WHERE source_type = #{sourceType} AND source_id = #{sourceId}
+    </select>
+    <select id="list" resultType="com.neusoft.his.domain.Settlement">
+        <include refid="joinedSelect"/>
+        <where>
+            <if test="status != null and status != ''"> AND s.status = #{status}</if>
+            <if test="sourceType != null and sourceType != ''"> AND s.source_type = #{sourceType}</if>
+            <if test="registrationId != null"> AND s.registration_id = #{registrationId}</if>
+            <if test="patientAccountId != null"> AND p.patient_account_id = #{patientAccountId}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (s.settlement_no LIKE CONCAT('%', #{keyword}, '%')
+                  OR r.registration_no LIKE CONCAT('%', #{keyword}, '%')
+                  OR p.name LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY s.created_at DESC, s.id DESC
+    </select>
+    <update id="update">
+        UPDATE settlement
+        SET status = #{status}, selected_payment_method = #{selectedPaymentMethod}, selected_by = #{selectedBy},
+            selected_at = #{selectedAt}, payment_method = #{paymentMethod},
+            payment_method_changed_reason = #{paymentMethodChangedReason}, paid_amount = #{paidAmount},
+            paid_by = #{paidBy}, paid_at = #{paidAt}, refunded_amount = #{refundedAmount},
+            refund_reason = #{refundReason}, refunded_by = #{refundedBy}, refunded_at = #{refundedAt},
+            cancel_reason = #{cancelReason}, cancelled_by = #{cancelledBy}, cancelled_at = #{cancelledAt}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+</mapper>

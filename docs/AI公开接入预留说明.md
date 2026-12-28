@@ -1,0 +1,40 @@
+# P1 受控 AI 就医问答助手——公众端公开接入预留说明
+
+> 依据：《需求优先级与开发路线图》V1.1 第 9.1 节（胡开鑫“配合李陈继的 `FR-34` 路由挂载”）、《命名与模型约定》V1.2 第 4.4/7.5/8.2 节、《AI 就医问答助手方案》V1.0。  
+> 主责：李陈继（后端 `AiQaAppService`、`AiKnowledgeBase`、可选模型适配与 `PortalAiAssistant.vue`）；范天辰（问答范围/拒答口径/双语内容审校）；胡开鑫（公众端挂载位置、公开路由与白名单映射）；张鹏飞（安全/无写库/降级回归）。  
+> 当前状态：**已按本说明完成集成**——后端 `com.neusoft.his.ai.**` + `PublicAiQaController`、前端 `PortalLayout.vue` 挂载 `PortalAiAssistant.vue`、`src/api/public/ai.ts`、`ai.*` 中英文词条、`app.ai.*` 配置与 19 条知识库均已落地；详见 `docs/李陈继-医技域与AI助手交付说明.md`。在线模型仍默认关闭，不将 AI 作为 P0 主链依赖。
+
+## 1. 后端接口约定（由李陈继实现）
+
+- 唯一入口：`POST /api/public/ai/qa`，游客与公众账号均可调用；不经过员工通道，不携带/读取账号、病历、患者或业务 Id。
+- 入参 `AskAiQuestionCommand`：`{ question: string(1~300 字符), language: 'zh-CN' | 'en-US' }`。
+- 出参沿用 `RestBean` 四字段：`list=[AiAnswerVO]`、`totalCount=1`、`msg` 本地化提示、`status` 沿用约定（200/400；同客户端超出限流为 429，HTTP 仍 200，与其他接口失败语义一致）。
+- `AiAnswerVO`：`answerText`、`language`、`answerMode`（`KNOWLEDGE_BASE` / `LLM_RAG`）、`citedKnowledgeKeys[]`、`suggestedActions[]`、`disclaimer`。
+- `AiSuggestedActionVO`：`{ routeKey, label }`，`routeKey` 只允许 `AiRouteKey` 白名单。
+- 不新增业务表、不写 `business_log`、不持久化问答原文、不调用任何业务写服务或业务 Mapper。
+
+## 2. 公众端挂载位置（已按此接入）
+
+1. 组件位置：`PortalAiAssistant.vue` 放在 `his-frontend/src/layouts/PortalLayout.vue` 的 `<main>` 之后作为可折叠悬浮入口（仅公众端布局，不进入 `StaffLayout.vue`）。
+2. API 模块：`his-frontend/src/api/public/ai.ts` 导出 `askAiQuestion(command)`，使用现有 `src/api/http.ts`（自动带 `Accept-Language`，请求另带 `X-Language` 以优先于全局语言偏好拦截器；不要求登录令牌）。
+3. 语言与显示偏好：直接使用现有 `usePreferenceStore()`（`language`、`theme`、`fontSize`、`elderlyMode`）与 CSS 变量；组件不新建 Pinia 存储、不写 `localStorage`，当前会话消息仅保存在组件内存。
+4. 页面提示白名单映射（前端唯一映射表，禁止任意 URL / 自动跳转 / 自动提交）：
+
+| `AiRouteKey` | 前端路由 | 说明 |
+|---|---|---|
+| `SCHEDULE_SEARCH` | `/` | 查号源/预约挂号入口 |
+| `MY_REGISTRATIONS` | `/my-registrations` | 我的挂号/退号入口（需登录，守卫会引导登录） |
+| `PREFERENCES` | `/preferences` | 语言、主题、字号、老年模式偏好设置 |
+
+5. 交互边界：悬浮入口不得遮挡“预约/退号/登录”等主操作；窄屏与大字号下可折叠；点击建议只做路由跳转提示，不执行任何业务写动作；回答固定展示 `disclaimer` 与 `answerMode` 标识。
+6. i18n：使用 `ai.*` 词条（`ai.title`、`ai.disclaimer`、`ai.mode.KNOWLEDGE_BASE`、`ai.action.MY_REGISTRATIONS` 等），中英文同时补齐，不按语言复制页面。
+
+## 3. 接入验收清单（已完成并留有验证证据）
+
+- [x] `PortalLayout.vue` 仅挂载一次 `PortalAiAssistant`，员工端布局不出现。
+- [x] `src/api/public/ai.ts` 只调用 `POST /api/public/ai/qa`，不调用任何 `/api/staff/**` 或业务写接口。
+- [x] `routeKey → 路由` 映射与上表一致，未知 `routeKey` 忽略且不报错（映射表 `PORTAL_ROUTE_BY_KEY` 只读取固定三键）。
+- [x] 断网/后端 AI 未配置/返回降级时，组件仍展示 `KNOWLEDGE_BASE` 或安全拒答，不阻塞公众端挂号、退号、凭据等主链（`tech-ai-smoke.py` 91 项含拒答/兜底/限流/无写库；`lcj-flow.mjs` 验证游客问答与白名单跳转）。
+- [x] 主题切换、三档字号、老年模式、中英文切换下入口与面板沿用既有 `--color-*`/字号/主题变量（`tech-ai.css` 补充 AI 渐变/遮罩变量，`html.elder-mode` 下放大控件）；中英文词条与来源标签均已本地化。
+- [x] 不把问答原文写入 `localStorage`/`sessionStorage`，不把模型密钥放入前端产物（`lcj-flow.mjs` 对比打开/关闭前后浏览器存储一致；`AiQaAppServiceTest` 断言服务无业务/Mapper 依赖）。
+- [x] 回归：`npm run build`、`npm run e2e`（原有 13 步）、`node e2e/lcj-flow.mjs`（新增 7 步）、`scripts/api-smoke.py`（按更新后的脚本实测 35 项通过）、`scripts/tech-ai-smoke.py`（91 项）、`mvn test`（54 项）均通过。

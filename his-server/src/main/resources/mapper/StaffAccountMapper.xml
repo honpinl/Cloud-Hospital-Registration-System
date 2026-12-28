@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.StaffAccountMapper">
+    <sql id="joinedSelect">
+        SELECT s.*, r.role_code, r.name_zh AS role_name_zh, r.name_en AS role_name_en, r.menu_codes,
+               d.name_zh AS department_name_zh, d.name_en AS department_name_en
+        FROM staff_account s
+        JOIN staff_role r ON s.role_id = r.id
+        LEFT JOIN department d ON s.department_id = d.id
+    </sql>
+    <select id="selectByLoginName" resultType="com.neusoft.his.domain.StaffAccount">
+        <include refid="joinedSelect"/> WHERE s.login_name = #{loginName}
+    </select>
+    <select id="selectById" resultType="com.neusoft.his.domain.StaffAccount">
+        <include refid="joinedSelect"/> WHERE s.id = #{id}
+    </select>
+    <select id="list" resultType="com.neusoft.his.domain.StaffAccount">
+        <include refid="joinedSelect"/>
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (s.login_name LIKE CONCAT('%', #{keyword}, '%')
+                  OR s.name_zh LIKE CONCAT('%', #{keyword}, '%')
+                  OR s.staff_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="roleCode != null and roleCode != ''">
+                AND r.role_code = #{roleCode}
+            </if>
+        </where>
+        ORDER BY s.id
+    </select>
+    <select id="countByLoginNameOrStaffNo" resultType="int">
+        SELECT COUNT(*) FROM staff_account WHERE login_name = #{loginName} OR staff_no = #{staffNo}
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO staff_account (staff_no, login_name, password_hash, name_zh, name_en, role_id, department_id, enabled)
+        VALUES (#{staffNo}, #{loginName}, #{passwordHash}, #{nameZh}, #{nameEn}, #{roleId}, #{departmentId}, #{enabled})
+    </insert>
+    <update id="update">
+        UPDATE staff_account
+        SET login_name = #{loginName}, name_zh = #{nameZh}, name_en = #{nameEn}, role_id = #{roleId},
+            department_id = #{departmentId}, enabled = #{enabled}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+    <update id="updatePassword">
+        UPDATE staff_account SET password_hash = #{passwordHash}, updated_at = NOW() WHERE id = #{id}
+    </update>
+    <update id="updateEnabled">
+        UPDATE staff_account SET enabled = #{enabled}, updated_at = NOW() WHERE id = #{id}
+    </update>
+</mapper>

@@ -1,0 +1,65 @@
+# 相对团队最新基线（李陈继 2026-12-28 14:34 交付包1.zip）的变更清单 —— 张鹏飞 · 药房药库域
+# 基线已含：胡开鑫 12-28 收费域更新 + 李陈继医技域/P1 AI 重新合入
+# A = 本次新增；M = 本次追加/修改（均为追加式改动，未删除或改写团队接口）
+
+===== A 新增文件 =====
+A  docs/screenshots/zpf-pharmacy-dispense-pending.png
+A  docs/screenshots/zpf-pharmacy-flows.png
+A  docs/screenshots/zpf-pharmacy-mobile.png
+A  docs/screenshots/zpf-pharmacy-return-order.png
+A  docs/screenshots/zpf-pharmacy-stock.png
+A  docs/张鹏飞-药房药库域正式工程交付说明.md
+A  his-frontend/e2e/pharmacy-flow.mjs
+A  his-frontend/src/api/pharmacy.ts
+A  his-frontend/src/pages/staff/PharmacyWorkbench.vue
+A  his-server/src/main/java/com/neusoft/his/app/DrugStockAppService.java
+A  his-server/src/main/java/com/neusoft/his/app/PharmacyAppService.java
+A  his-server/src/main/java/com/neusoft/his/controller/DrugStockController.java
+A  his-server/src/main/java/com/neusoft/his/controller/PharmacyController.java
+A  his-server/src/main/java/com/neusoft/his/domain/DispenseRecord.java
+A  his-server/src/main/java/com/neusoft/his/domain/Drug.java
+A  his-server/src/main/java/com/neusoft/his/domain/PrescriptionItem.java
+A  his-server/src/main/java/com/neusoft/his/domain/ReturnOrderItem.java
+A  his-server/src/main/java/com/neusoft/his/domain/StockFlow.java
+A  his-server/src/main/java/com/neusoft/his/dto/AcceptReturnCommand.java
+A  his-server/src/main/java/com/neusoft/his/dto/StockAdjustCommand.java
+A  his-server/src/main/java/com/neusoft/his/dto/StockInboundCommand.java
+A  his-server/src/main/java/com/neusoft/his/mapper/DispenseRecordMapper.java
+A  his-server/src/main/java/com/neusoft/his/mapper/DrugMapper.java
+A  his-server/src/main/java/com/neusoft/his/mapper/PrescriptionItemMapper.java
+A  his-server/src/main/java/com/neusoft/his/mapper/ReturnOrderItemMapper.java
+A  his-server/src/main/java/com/neusoft/his/mapper/StockFlowMapper.java
+A  his-server/src/main/java/com/neusoft/his/vo/DrugVO.java
+A  his-server/src/main/java/com/neusoft/his/vo/PrescriptionItemVO.java
+A  his-server/src/main/java/com/neusoft/his/vo/PrescriptionVO.java
+A  his-server/src/main/java/com/neusoft/his/vo/ReturnOrderItemVO.java
+A  his-server/src/main/java/com/neusoft/his/vo/ReturnOrderVO.java
+A  his-server/src/main/java/com/neusoft/his/vo/StockFlowVO.java
+A  his-server/src/main/resources/mapper/DispenseRecordMapper.xml
+A  his-server/src/main/resources/mapper/DrugMapper.xml
+A  his-server/src/main/resources/mapper/PrescriptionItemMapper.xml
+A  his-server/src/main/resources/mapper/ReturnOrderItemMapper.xml
+A  his-server/src/main/resources/mapper/StockFlowMapper.xml
+A  scripts/pharmacy-smoke.py
+A  相对李陈继基线变更清单.txt
+
+===== M 修改文件 =====
+M  README.md
+M  docs/公共接口清单.md
+M  his-frontend/src/layouts/StaffLayout.vue
+M  his-frontend/src/locales/en-US.ts
+M  his-frontend/src/locales/zh-CN.ts
+M  his-frontend/src/router/index.ts
+M  his-frontend/src/stores/auth.ts
+M  his-server/src/main/java/com/neusoft/his/domain/Prescription.java
+M  his-server/src/main/java/com/neusoft/his/domain/ReturnOrder.java
+M  his-server/src/main/java/com/neusoft/his/mapper/PrescriptionMapper.java
+M  his-server/src/main/java/com/neusoft/his/mapper/ReturnOrderMapper.java
+M  his-server/src/main/java/com/neusoft/his/support/MessageService.java
+M  his-server/src/main/java/com/neusoft/his/support/NoGenerator.java
+M  his-server/src/main/resources/db/schema.sql
+M  his-server/src/main/resources/mapper/PrescriptionMapper.xml
+M  his-server/src/main/resources/mapper/ReturnOrderMapper.xml
+
+===== 统计 =====
+新增 39 个文件，修改 16 个文件

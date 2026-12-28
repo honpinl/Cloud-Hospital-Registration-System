@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.ScheduleMapper">
+    <sql id="joinedSelect">
+        SELECT sch.*, doc.name_zh AS doctor_name_zh, doc.name_en AS doctor_name_en,
+               dep.name_zh AS department_name_zh, dep.name_en AS department_name_en, dep.dept_code AS department_code
+        FROM schedule sch
+        JOIN staff_account doc ON sch.doctor_id = doc.id
+        JOIN department dep ON sch.department_id = dep.id
+    </sql>
+    <select id="listAvailable" resultType="com.neusoft.his.domain.Schedule">
+        <include refid="joinedSelect"/>
+        WHERE sch.enabled = 1 AND sch.work_date &gt;= CURDATE() AND doc.enabled = 1 AND dep.enabled = 1
+        <if test="departmentId != null"> AND sch.department_id = #{departmentId}</if>
+        <if test="doctorId != null"> AND sch.doctor_id = #{doctorId}</if>
+        <if test="workDate != null"> AND sch.work_date = #{workDate}</if>
+        <if test="period != null and period != ''"> AND sch.period = #{period}</if>
+        ORDER BY sch.work_date, sch.period, sch.department_id, sch.id
+    </select>
+    <select id="selectById" resultType="com.neusoft.his.domain.Schedule">
+        <include refid="joinedSelect"/> WHERE sch.id = #{id}
+    </select>
+    <select id="selectByIdForUpdate" resultType="com.neusoft.his.domain.Schedule">
+        SELECT * FROM schedule WHERE id = #{id} FOR UPDATE
+    </select>
+    <update id="decrementSlot">
+        UPDATE schedule SET remaining_slots = remaining_slots - 1, updated_at = NOW()
+        WHERE id = #{id} AND enabled = 1 AND remaining_slots &gt; 0
+    </update>
+    <update id="incrementSlot">
+        UPDATE schedule SET remaining_slots = remaining_slots + 1, updated_at = NOW()
+        WHERE id = #{id} AND remaining_slots &lt; total_slots
+    </update>
+</mapper>

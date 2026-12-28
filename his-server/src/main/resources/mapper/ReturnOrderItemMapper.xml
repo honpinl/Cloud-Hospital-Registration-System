@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.ReturnOrderItemMapper">
+    <insert id="insert" parameterType="com.neusoft.his.domain.ReturnOrderItem" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO return_order_item (return_order_id, drug_id, drug_name_snapshot, quantity)
+        VALUES (#{returnOrderId}, #{drugId}, #{drugNameSnapshot}, #{quantity})
+    </insert>
+    <select id="listVoByReturnOrderId" resultType="com.neusoft.his.vo.ReturnOrderItemVO">
+        SELECT ri.id, ri.return_order_id, ri.drug_id, ri.drug_name_snapshot, ri.quantity,
+               d.spec AS drug_spec, d.unit AS drug_unit
+        FROM return_order_item ri
+        JOIN drug d ON d.id = ri.drug_id
+        WHERE ri.return_order_id = #{returnOrderId}
+        ORDER BY ri.id ASC
+    </select>
+</mapper>

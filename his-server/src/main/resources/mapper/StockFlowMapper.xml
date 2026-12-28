@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.StockFlowMapper">
+    <insert id="insert" parameterType="com.neusoft.his.domain.StockFlow" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO stock_flow (drug_id, flow_type, quantity_change, before_quantity, after_quantity,
+                                business_type, business_id, operator_id, occurred_at, remark, created_at)
+        VALUES (#{drugId}, #{flowType}, #{quantityChange}, #{beforeQuantity}, #{afterQuantity},
+                #{businessType}, #{businessId}, #{operatorId}, #{occurredAt}, #{remark}, NOW())
+    </insert>
+    <select id="listVo" resultType="com.neusoft.his.vo.StockFlowVO">
+        SELECT f.id, f.drug_id, d.drug_code, d.name_zh AS drug_name, d.spec AS drug_spec, d.unit AS drug_unit,
+               f.flow_type, f.quantity_change, f.before_quantity, f.after_quantity,
+               f.business_type, f.business_id, f.operator_id, sa.name_zh AS operator_name,
+               DATE_FORMAT(f.occurred_at, '%Y-%m-%d %H:%i:%s') AS occurred_at, f.remark
+        FROM stock_flow f
+        JOIN drug d ON d.id = f.drug_id
+        LEFT JOIN staff_account sa ON sa.id = f.operator_id
+        <where>
+            <if test="drugId != null"> AND f.drug_id = #{drugId}</if>
+            <if test="flowType != null and flowType != ''"> AND f.flow_type = #{flowType}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (d.name_zh LIKE CONCAT('%', #{keyword}, '%')
+                  OR d.drug_code LIKE CONCAT('%', #{keyword}, '%')
+                  OR f.remark LIKE CONCAT('%', #{keyword}, '%')
+                  OR f.business_type LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY f.occurred_at DESC, f.id DESC
+        <if test="limit != null"> LIMIT #{limit}</if>
+    </select>
+</mapper>

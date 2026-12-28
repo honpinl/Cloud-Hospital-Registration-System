@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.TechItemMapper">
+    <select id="listEnabledVo" resultType="com.neusoft.his.vo.TechItemVO">
+        SELECT i.id, i.item_code, i.tech_type, i.department_id,
+               d.name_zh AS department_name_zh, d.name_en AS department_name_en,
+               i.name_zh, i.name_en, i.unit_price, i.enabled
+        FROM tech_item i
+        JOIN department d ON d.id = i.department_id
+        WHERE i.enabled = 1
+        <if test="techType != null and techType != ''">
+            AND i.tech_type = #{techType}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (i.item_code LIKE CONCAT('%', #{keyword}, '%')
+              OR i.name_zh LIKE CONCAT('%', #{keyword}, '%')
+              OR i.name_en LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY CASE i.tech_type WHEN 'CHECK' THEN 1 WHEN 'LAB' THEN 2 WHEN 'TREATMENT' THEN 3 ELSE 9 END, i.id ASC
+    </select>
+    <select id="findByIds" resultType="com.neusoft.his.domain.TechItem">
+        SELECT id, item_code, tech_type, department_id, name_zh, name_en, unit_price, enabled, created_at, updated_at
+        FROM tech_item
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+    <select id="findAll" resultType="com.neusoft.his.domain.TechItem">
+        SELECT id, item_code, tech_type, department_id, name_zh, name_en, unit_price, enabled, created_at, updated_at
+        FROM tech_item
+        ORDER BY id ASC
+    </select>
+</mapper>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.PrescriptionItemMapper">
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO prescription_item
+        (prescription_id, drug_id, drug_name_snapshot, spec_snapshot, unit_price_snapshot,
+         quantity, usage_method, dosage, frequency, days, amount, created_at, updated_at)
+        VALUES
+        (#{prescriptionId}, #{drugId}, #{drugNameSnapshot}, #{specSnapshot}, #{unitPriceSnapshot},
+         #{quantity}, #{usageMethod}, #{dosage}, #{frequency}, #{days}, #{amount}, #{createdAt}, #{updatedAt})
+    </insert>
+    <select id="listByPrescriptionId" resultType="com.neusoft.his.domain.PrescriptionItem">
+        SELECT * FROM prescription_item WHERE prescription_id = #{prescriptionId} ORDER BY id ASC
+    </select>
+    <select id="listVoByPrescriptionId" resultType="com.neusoft.his.vo.PrescriptionItemVO">
+        SELECT pi.id, pi.prescription_id, pi.drug_id,
+               d.drug_code, d.name_zh AS drug_name, d.unit AS drug_unit,
+               d.stock_quantity AS current_stock, d.enabled AS drug_enabled,
+               pi.drug_name_snapshot, pi.spec_snapshot, pi.unit_price_snapshot, pi.quantity,
+               pi.usage_method, pi.dosage, pi.frequency, pi.days, pi.amount
+        FROM prescription_item pi
+        JOIN drug d ON d.id = pi.drug_id
+        WHERE pi.prescription_id = #{prescriptionId}
+        ORDER BY pi.id ASC
+    </select>
+</mapper>

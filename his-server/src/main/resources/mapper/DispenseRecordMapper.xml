@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.DispenseRecordMapper">
+    <insert id="insert" parameterType="com.neusoft.his.domain.DispenseRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO dispense_record (dispense_no, prescription_id, pharmacist_id, dispensed_at, created_at, updated_at)
+        VALUES (#{dispenseNo}, #{prescriptionId}, #{pharmacistId}, #{dispensedAt}, #{createdAt}, #{updatedAt})
+    </insert>
+    <select id="selectById" resultType="com.neusoft.his.domain.DispenseRecord">
+        SELECT * FROM dispense_record WHERE id = #{id}
+    </select>
+    <select id="selectByPrescriptionId" resultType="com.neusoft.his.domain.DispenseRecord">
+        SELECT * FROM dispense_record WHERE prescription_id = #{prescriptionId}
+    </select>
+</mapper>

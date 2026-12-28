@@ -1,0 +1,596 @@
+{
+  "knowledgeVersion": "1.0.1",
+  "updatedAt": "2026-12-28",
+  "entries": [
+    {
+      "key": "assistant.greeting",
+      "category": "AI_BOUNDARY",
+      "questionZh": "你能做什么？",
+      "questionEn": "What can you help with?",
+      "answerZh": "我是东软云医院的 AI 就医问答助手，只做系统操作与就医流程指引。\n你可以问我：怎么预约挂号、到院后如何取号签到、退号/退费/退药规则、支付方式和凭据、医技结果与取药流程，以及老年友好版、字号、主题和中英文切换。\n我不做病情专业诊断，不解读个人检查结果，不推荐药物或剂量，也不能替你挂号、缴费、退号、退费或修改任何记录。",
+      "answerEn": "I am the AI visit assistant of Dongruan Cloud Hospital. I only explain how to use the system and navigate care processes.\nYou can ask about appointment booking, arrival ticket collection and check-in, cancellation/refund/return rules, payment and receipts, results and medicine pick-up, or elder-friendly mode, font size, theme and language.\nI do not provide professional medical diagnosis, interpret personal test results, recommend medicines or doses, or book, pay, cancel, refund or change any record for you.",
+      "keywordsZh": [
+        "你能做什么",
+        "你会什么",
+        "怎么用你",
+        "帮助",
+        "功能"
+      ],
+      "keywordsEn": [
+        "what can you do",
+        "help me",
+        "how do you work",
+        "capabilities"
+      ],
+      "routeKeys": [],
+      "enabled": true
+    },
+    {
+      "key": "schedule.search",
+      "category": "REGISTRATION",
+      "questionZh": "怎么查询号源？",
+      "questionEn": "How do I search for an appointment?",
+      "answerZh": "在公众端点击“查号源 / 预约”，可按科室、日期筛选已启用的排班。每张排班卡会显示医生、日期、时段、剩余号源、挂号费和诊室位置。\n窗口与公众端看到的是同一个号源池；余号为 0 时不能挂号。游客可以查询号源，真正提交预约需要先登录公众账号并选择实际就诊人。",
+      "answerEn": "Open “Search schedules / Book” on the public portal and filter enabled schedules by department and date. Each card shows the doctor, date, time period, remaining slots, registration fee and room location.\nThe public portal and the cashier window share one slot pool. Booking is unavailable when no slots remain. Guests can search, but must sign in and choose the actual patient before submitting a booking.",
+      "keywordsZh": [
+        "查号源",
+        "查排班",
+        "还有号吗",
+        "剩余号源",
+        "怎么预约",
+        "怎么挂号",
+        "预约挂号",
+        "选科室",
+        "约满"
+      ],
+      "keywordsEn": [
+        "find appointment",
+        "search schedule",
+        "available slots",
+        "how to book",
+        "book appointment",
+        "registration"
+      ],
+      "routeKeys": [
+        "SCHEDULE_SEARCH"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "account.patients",
+      "category": "PRIVACY",
+      "questionZh": "账号可以添加哪些就诊人？",
+      "questionEn": "Can I add family members to my account?",
+      "answerZh": "一个公众账号可以管理多名实际就诊人，例如本人、子女或父母。请在登录后进入“就诊人”页面新增，并选择实际就诊人后再预约。\n挂号冲突、退号时间窗等按实际就诊人分别判断，不会因为同一账号的其他成员有号就被误判。公众账号只能查看和维护自己名下的就诊人、预约和凭据，不能访问任何院内员工功能。",
+      "answerEn": "One patient account can manage multiple actual patients, such as yourself, your children or parents. After signing in, add them on the “Patients” page and choose the actual patient before booking.\nSame-day conflicts and cancellation windows are evaluated per actual patient, not per account. A patient account can only view and manage its own patients, bookings and receipts, and can never access staff functions.",
+      "keywordsZh": [
+        "添加就诊人",
+        "家属",
+        "孩子",
+        "父母",
+        "就诊人管理",
+        "公众账号能",
+        "账号权限"
+      ],
+      "keywordsEn": [
+        "family member",
+        "add patient",
+        "dependents",
+        "account permission"
+      ],
+      "routeKeys": [
+        "PREFERENCES",
+        "MY_REGISTRATIONS"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "registration.online",
+      "category": "REGISTRATION",
+      "questionZh": "线上预约要预先付款吗？",
+      "questionEn": "Do I pay in advance when booking online?",
+      "answerZh": "不用。线上预约成功只占用 1 个号源并生成预约/挂号记录，不生成线上应付款、不扣费，也不会跳到支付页面。\n请到就诊当日来院完成“取号”和“签到”，两项都完成后，按现场流程缴纳挂号费；未缴挂号费不能进入待诊（免费号除外）。后续做检查或取药时，也分别在对应环节现场缴费。",
+      "answerEn": "No. An online booking only reserves one slot and creates a booking record. It does not create an online payable, does not charge you and does not open a payment page.\nCome to the hospital on the appointment day and complete both “ticket collection” and “check-in”. After both are done, pay the registration fee onsite as instructed. You cannot enter the waiting list before paying it, unless the visit is free. Diagnostic services and medicines are also paid onsite at their respective stages.",
+      "keywordsZh": [
+        "线上预约",
+        "预约要付",
+        "预约要交钱",
+        "预付费",
+        "先付款",
+        "预约缴费",
+        "预约成功",
+        "预约后怎么付",
+        "网上挂号收钱"
+      ],
+      "keywordsEn": [
+        "pay in advance",
+        "prepay",
+        "prepay online",
+        "online appointment pay",
+        "booking fee"
+      ],
+      "routeKeys": [
+        "SCHEDULE_SEARCH",
+        "MY_REGISTRATIONS"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "arrival.checkin",
+      "category": "REGISTRATION",
+      "questionZh": "预约后到院要做什么？",
+      "questionEn": "What should I do when I arrive?",
+      "answerZh": "在预约就诊当天，登录公众账号进入“我的挂号”，对当日预约依次点击“到院取号”和“到院签到”（两个动作都要完成）。两项记录完成后：\n• 有挂号费：生成现场挂号费待收费单，请到门诊收费处缴费，缴费后状态变为“待诊”；\n• 免费号：直接进入“待诊”。\n候诊请前往排班卡标示的诊室。若只是完成了其中一项，还不算完成到院签到。预约日之前或非预约当天不能提前签到。\n（到院后先缴费还是先取号的细节仍以 P-14 最终确认口径为准。）",
+      "answerEn": "On the appointment day, sign in and open “My Registrations”. For your same-day booking, complete both “Collect ticket” and “Check in”.\n• If a registration fee applies, an onsite registration-fee payable is created. Pay at the Outpatient Cashier; your visit then becomes “Waiting for consultation”.\n• Free visits go directly to “Waiting for consultation”.\nGo to the room shown on the schedule card. Completing only one of the arrival actions is not enough, and you cannot check in before the appointment day.\n(The exact order of payment and ticket collection on arrival remains subject to P-14 confirmation.)",
+      "keywordsZh": [
+        "到院",
+        "取号",
+        "签到",
+        "到现场",
+        "预约当天",
+        "怎么签到",
+        "怎么取号",
+        "到院取号",
+        "到院签到",
+        "迟到"
+      ],
+      "keywordsEn": [
+        "arrive",
+        "ticket collection",
+        "check in",
+        "check-in",
+        "on arrival",
+        "appointment day"
+      ],
+      "routeKeys": [
+        "MY_REGISTRATIONS"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "cancel.registration",
+      "category": "REFUND",
+      "questionZh": "什么情况下可以退号？",
+      "questionEn": "When can I cancel an appointment?",
+      "answerZh": "尚未接诊，且不属于“已生成挂号费待缴单但未缴费”的挂号或预约，在以下任一时间内可退号：\n① 退号时早于预约日期；或\n② 自预约/挂号成功时刻起 5 分钟以内（含 5 分钟）。\n只过了 5 分钟但预约日还没到，仍满足①，可以退；预约当日超过 5 分钟通常已不可退。已接诊、已完成、已退号均不能退。已生成挂号费待缴单且未缴费的不能退号。\n退号成功：释放 1 个号源、原排队号作废且不可恢复。已缴挂号费按原收费单原路退回（模拟），线上预约未预付费则无费可退。可在“我的挂号”的详情里看到当前是否可退及原因。",
+      "answerEn": "If the visit has not been accepted and it is not an unpaid registration-fee-pending record, you may cancel when either condition holds:\n① It is before the appointment date; or\n② It is within 5 minutes (inclusive) after successful booking.\nIf 5 minutes have passed but the appointment day is still in the future, condition ① still applies. Same-day bookings past 5 minutes are normally not cancellable. Accepted, completed and already cancelled visits cannot be cancelled. An unpaid registration-fee-pending visit cannot be cancelled either.\nOn success: one slot is released, the old queue number becomes invalid and cannot be restored. Any paid registration fee is refunded to the original simulated payment path; an unpaid online booking has no fee to refund. “My Registrations” shows whether your record is currently eligible and why.",
+      "keywordsZh": [
+        "退号",
+        "取消预约",
+        "怎么取消",
+        "能取消吗",
+        "5分钟",
+        "五分钟",
+        "退号规则",
+        "退号时间",
+        "释放号源"
+      ],
+      "keywordsEn": [
+        "cancel appointment",
+        "cancel an appointment",
+        "cancel my appointment",
+        "cancellation",
+        "cancel booking",
+        "5 minutes",
+        "five minutes",
+        "refund booking"
+      ],
+      "routeKeys": [
+        "MY_REGISTRATIONS"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "refund.tech",
+      "category": "REFUND",
+      "questionZh": "检查/检验/处置费用什么情况可以退？",
+      "questionEn": "When can a diagnostic service fee be refunded?",
+      "answerZh": "只有“已收费、待执行、尚未实际开始执行”的医技申请才可能退费。是否已经开始执行看医疗端的执行事实，不以是否保存草稿或是否提交结果为准。\n已开始执行（例如已做检查、已采样、处置已开始）或已完成的，即使结果还没出来或未正式提交，也不能退费。\n尚未开始的，由收费员先向患者说明后果：退费后项目取消，后续医生不能依据该项结果判断；完成告知确认后才可整单退费，并原路退回（模拟）。已退费申请不能继续执行。",
+      "answerEn": "Only a paid diagnostic-service order that is waiting and has not actually started can be refunded. Eligibility depends on the recorded execution fact, not on whether a draft was saved or a result submitted.\nOnce execution has started (for example, imaging performed, sample collected or treatment begun) or the order is completed, no refund is available even if the result is not yet out or submitted.\nFor a not-yet-started order, the cashier must explain that a refund cancels the service and the doctor can no longer rely on that result. The whole order can be refunded only after acknowledgement, to the original simulated payment path. A refunded order cannot be executed.",
+      "keywordsZh": [
+        "医技退费",
+        "检查费能退",
+        "检验退费",
+        "处置退费",
+        "检查还没做",
+        "已经开始了",
+        "草稿能退",
+        "为什么不能退",
+        "项目取消",
+        "重复检查"
+      ],
+      "keywordsEn": [
+        "refund diagnostic",
+        "refund exam",
+        "refund lab",
+        "refund treatment",
+        "started service",
+        "refund imaging"
+      ],
+      "routeKeys": [
+        "MY_REGISTRATIONS"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "refund.prescription",
+      "category": "REFUND",
+      "questionZh": "处方缴费后还没取药，可以退吗？",
+      "questionEn": "Can I get a prescription refund before picking up medicine?",
+      "answerZh": "可以分情况看：\n• 未缴费处方：由门诊医生作废，不产生收费或退费记录，也不进入药房待办。\n• 已缴费但未发药：收费员可按原收费单整张处方全额退费并关闭，库存没有发生变化，药房不再看到该待发药处方。\n• 已发药：不能直接退费，必须走“药房核验退回药品并回补库存 → 生成待退费退药单 → 收费员完成退药退费”。\n每张收费单只退一次，整单退、不部分退，沿用实际支付方式原路退回（模拟）。",
+      "answerEn": "It depends on the stage:\n• Unpaid prescription: the outpatient doctor can void it. No charge or refund is generated and it never reaches the pharmacy worklist.\n• Paid but not dispensed: the cashier can refund the entire prescription against its original settlement and close it. Stock is unchanged and the prescription disappears from the pharmacy waiting list.\n• Already dispensed: direct refund is blocked. The pharmacy must verify and take back the medicines and replenish stock, then the cashier completes the refund against that return order.\nEach settlement can be refunded in full only once; no partial refund. The original actual simulated payment path is used.",
+      "keywordsZh": [
+        "处方退费",
+        "药费退吗",
+        "药没取能退",
+        "没拿药",
+        "未发药",
+        "已发药能直接退吗",
+        "未缴费处方",
+        "药太贵能退吗"
+      ],
+      "keywordsEn": [
+        "prescription refund",
+        "refund medicine before pickup",
+        "medicine not collected",
+        "undispensed prescription"
+      ],
+      "routeKeys": [
+        "MY_REGISTRATIONS"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "return.drugs",
+      "category": "PHARMACY",
+      "questionZh": "已经拿到药了，怎么退药退费？",
+      "questionEn": "I already received my medicine. How do I return it for a refund?",
+      "answerZh": "已发药处方不能直接点退费，需分两段办理：\n① 药房退药核收：药房管理员核验原发药记录并接收退回药品，回补库存并生成“待退费”退药单。此时处方仍显示“已发药”，尚未完成退费。\n② 收费员退费：收费员凭该退药单和原收费单完成退费；收费单变为“已退费”、退药单变为“已完成”、处方变为“已退药”。\n首版按整张处方退药，不部分退药、不拆分退费，退款沿用原实际支付方式退回（模拟）。",
+      "answerEn": "A dispensed prescription cannot be refunded directly. There are two separate stages:\n① Pharmacy acceptance: the pharmacist verifies the original dispensing record, takes back the medicines, replenishes stock and creates a return order in “Awaiting refund”. The prescription still appears as “Dispensed” and the refund is not yet complete.\n② Cashier refund: using the return order and original settlement, the cashier completes the refund. The settlement becomes “Refunded”, the return order “Completed”, and the prescription “Returned”.\nThe first version returns the whole prescription only, with no partial returns or split refunds, to the original actual simulated payment path.",
+      "keywordsZh": [
+        "退药",
+        "药退了",
+        "退药费",
+        "退药怎么",
+        "已经发药",
+        "药已经拿了",
+        "核收",
+        "回补库存",
+        "退药单",
+        "退药流程"
+      ],
+      "keywordsEn": [
+        "return medicine",
+        "return drug",
+        "drug return",
+        "refund after pickup",
+        "returned medicines"
+      ],
+      "routeKeys": [
+        "MY_REGISTRATIONS"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "payment.methods",
+      "category": "PAYMENT",
+      "questionZh": "支持哪些支付方式？由谁选择？",
+      "questionEn": "Which payment methods are supported? Who chooses?",
+      "answerZh": "P0当前仅开放两种教学模拟支付方式：模拟现金、模拟线上。它们只是教学模拟，不连接真实支付、医保网络或读卡设备，不发生真实扣款或医保结算。医保卡（演示）暂未开放，相关入口已隐藏，后端也不受理；待后续实现完整的模拟读卡成功/失败反馈并由负责人确认后再启用。\n医生开立需要缴费的检查、检验、处置申请或处方前，会先询问患者希望使用哪种方式，再由医生在系统中选择并记录；医生只选择方式，不实际收款。到收费处后，收费员按医生已选方式实际收款，不能擅自改选；若支付失败或患者要求变更，须重新征询患者并记录。\n挂号费发生在接诊前，暂由挂号收费员询问并选择（P-23 仍待最终确认）。支付前、支付后和凭据都会显示“所选方式”和“实际方式”。",
+      "answerEn": "P0 currently offers only two simulated teaching payment methods: simulated cash and simulated online. They are teaching simulations only; no real payment, insurance network or card reader is connected, and no real charge or insurance settlement occurs. The medical insurance card (demo) is not yet available: its UI entry is hidden and the backend rejects it. It may be enabled later only after complete simulated card-read success/failure feedback is delivered and approved by the project owner.\nBefore prescribing a paid diagnostic service or medicine, the doctor asks which method the patient prefers and records that choice in the system. Choosing a method is not collecting money. At the cashier, the actual payment must follow the doctor-recorded choice; the cashier cannot change it without re-asking the patient and recording why.\nThe registration fee occurs before consultation and is provisionally chosen by the registration cashier after asking the patient (P-23 still pending). Before payment, after payment and on receipts, both “selected method” and “actual method” are shown.",
+      "keywordsZh": [
+        "支付方式",
+        "怎么付",
+        "医保卡",
+        "现金",
+        "线上支付",
+        "谁选择支付",
+        "收费员能改",
+        "支付失败",
+        "模拟支付",
+        "可以刷医保"
+      ],
+      "keywordsEn": [
+        "payment method",
+        "how to pay",
+        "insurance card",
+        "cash",
+        "online payment",
+        "who chooses payment",
+        "payment failed"
+      ],
+      "routeKeys": [
+        "MY_REGISTRATIONS"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "receipt.lookup",
+      "category": "PAYMENT",
+      "questionZh": "怎么查看收费凭据？会打印吗？",
+      "questionEn": "How do I view my receipt? Is a paper receipt issued?",
+      "answerZh": "收费成功后会默认生成纸质收费凭据，并生成唯一凭据号。凭据会列出项目、单价、数量、小计、应付/实收金额、所选支付方式与实际支付方式、收费员和时间。\n如果患者需要电子版并提供有效电子邮箱，可在缴费时填写邮箱，系统会模拟发送电子凭据；未提供邮箱就不发送。历史凭据保存开单时的名称与价格快照，之后调价不会改写旧凭据。公众账号可以在“费用与凭据”里查看自己及名下就诊人的记录。",
+      "answerEn": "After successful payment, a paper receipt is generated by default with a unique receipt number. It lists items, unit price, quantity, subtotals, amount due and paid, selected and actual payment methods, cashier and time.\nIf you want an electronic copy and provide a valid email address at payment, the system simulates sending it; without an email, none is sent. Historic receipts keep name and price snapshots from the time of order, so later price changes do not rewrite old receipts. A public account can view records for itself and its managed patients under “Fees & Receipts”.",
+      "keywordsZh": [
+        "凭据",
+        "票据",
+        "发票",
+        "打印",
+        "电子凭据",
+        "邮箱",
+        "收费单",
+        "收费明细",
+        "查看费用",
+        "价格变了"
+      ],
+      "keywordsEn": [
+        "receipt",
+        "invoice",
+        "paper receipt",
+        "email receipt",
+        "fee details",
+        "price change"
+      ],
+      "routeKeys": [
+        "MY_REGISTRATIONS"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "results.tech",
+      "category": "VISIT",
+      "questionZh": "医技结果什么时候医生能看到？",
+      "questionEn": "When can the doctor see diagnostic results?",
+      "answerZh": "流程是：门诊医生开立申请 → 到收费处缴费 → 申请进入对应科室“待执行” → 医技医生开始执行并录入结果。\n医技医生可以“保存结果草稿”，但草稿不改变待执行状态，也不作为正式结果向门诊医生展示。只有医技医生正式提交结果并完成申请后，门诊医生才能只读查看正式结果；提交后结果只读，不能修改。\n草稿不代表已开始执行，也不能单凭草稿判断能否退费；能否退费看是否已经实际开始执行。",
+      "answerEn": "The flow is: the outpatient doctor orders a service → you pay at the cashier → the order becomes “Waiting for execution” in the relevant department → the diagnostic clinician starts it and enters a result.\nThe clinician may save a draft, but a draft does not change the waiting state and is never shown to the outpatient doctor as an official result. Only after formal submission and completion can the outpatient doctor view the result read-only; submitted results cannot be edited.\nSaving a draft does not mean execution started, and refund eligibility depends on whether the service actually started, not on the draft.",
+      "keywordsZh": [
+        "检查结果",
+        "检验结果",
+        "医技结果",
+        "结果什么时候",
+        "医生能看到",
+        "报告什么时候",
+        "结果医生看",
+        "草稿",
+        "正式结果",
+        "为什么看不到结果",
+        "提交结果",
+        "开始执行",
+        "能改结果吗"
+      ],
+      "keywordsEn": [
+        "result ready",
+        "diagnostic result",
+        "draft",
+        "formal result",
+        "doctor see result",
+        "when report",
+        "started execution"
+      ],
+      "routeKeys": [
+        "MY_REGISTRATIONS"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "pickup.medicine",
+      "category": "PHARMACY",
+      "questionZh": "缴费后怎么取药？库存不足怎么办？",
+      "questionEn": "How do I pick up medicine after paying? What if stock is short?",
+      "answerZh": "处方缴费成功后状态变为“待发药”，请到门诊楼 1 层门诊药房取药窗口。药房管理员会核对处方明细并校验全部药品库存充足后发药，同时扣减库存、记录发药人和时间并生成发药记录。\n未缴费处方不能发药；如果任一药品库存不足，本次发药会被拒绝，不部分发药，也不扣减任何库存。实际取药以药房发药记录和窗口为准。",
+      "answerEn": "After the prescription fee is paid, the prescription becomes “Waiting to be dispensed”. Go to the Outpatient Pharmacy pick-up window on the 1st floor of the Outpatient Building. The pharmacist verifies the prescription items and checks that stock is sufficient for every medicine, then dispenses, deducts stock, records the pharmacist and time and creates a dispensing record.\nAn unpaid prescription cannot be dispensed. If any medicine is short of stock, the whole dispensing action is refused; there is no partial dispensing or stock deduction. Actual collection is based on pharmacy records and the pick-up window.",
+      "keywordsZh": [
+        "取药",
+        "拿药",
+        "在哪取药",
+        "药房在哪",
+        "库存不足",
+        "发药",
+        "未缴费发药",
+        "药能代取吗",
+        "怎么取药"
+      ],
+      "keywordsEn": [
+        "pick up medicine",
+        "where pharmacy",
+        "collect drugs",
+        "out of stock",
+        "dispense",
+        "pharmacy window"
+      ],
+      "routeKeys": [
+        "MY_REGISTRATIONS"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "accessibility.preferences",
+      "category": "ACCESSIBILITY",
+      "questionZh": "怎么切换老年友好版、字号和深浅色？",
+      "questionEn": "How do I change elder-friendly mode, font size or theme?",
+      "answerZh": "在公众端右上角或“偏好设置”中可以手动选择：\n• 老年友好版：更大字号、更宽松间距、更明显的大按钮，流程和号源与普通版完全相同；首次进入时字号会调整为“大”。\n• 主题：浅色或深色，默认浅色。\n• 字号：标准、大、特大三档，所有主要文字和按钮随字号调整。\n游客的选择保存在本机；登录后会写入本人偏好，同一账号换设备登录可同步。不同账号不会互相覆盖，切换设置不会清空已填写的业务表单。",
+      "answerEn": "Use the controls in the public portal header or “Preferences”:\n• Elder-friendly mode: larger text, roomier spacing and clearer large buttons. It uses exactly the same workflow and slot pool as the standard mode; on first entry the font size switches to “Large”.\n• Theme: light or dark, default light.\n• Font size: Standard, Large or Extra large; key text and buttons scale accordingly.\nGuest choices stay on this device. After sign-in they are saved to your preferences and can sync on another device with the same account. Different accounts do not overwrite each other, and changing display settings never clears a form you are filling in.",
+      "keywordsZh": [
+        "老年友好版",
+        "老年版",
+        "字体",
+        "字号",
+        "大字号",
+        "特大",
+        "深色",
+        "浅色",
+        "主题",
+        "怎么调大",
+        "看不清",
+        "怎么切换字号"
+      ],
+      "keywordsEn": [
+        "elder",
+        "elderly",
+        "font size",
+        "larger text",
+        "dark mode",
+        "light mode",
+        "theme",
+        "accessibility",
+        "bigger text"
+      ],
+      "routeKeys": [
+        "PREFERENCES"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "language.switch",
+      "category": "ACCESSIBILITY",
+      "questionZh": "怎么切换中文和英文？",
+      "questionEn": "How do I switch between Chinese and English?",
+      "answerZh": "请使用页面右上角的语言选择，或到“偏好设置”手动切换简体中文（zh-CN）和英文（en-US）。\n首次默认中文，系统不会根据浏览器或操作系统语言自动改变；切换后会记住选择，登录后与本人账号同步。界面按钮、提示、流程说明、AI 流程问答和字典英文名会按所选语言显示，已选语言不会打断当前业务。\n医生书写的病历、诊断和检查结论等专业文本不做自动机器翻译，员工端界面默认中文。",
+      "answerEn": "Use the language control in the top-right corner or open “Preferences” to switch manually between Simplified Chinese (zh-CN) and English (en-US).\nThe default is Chinese; the system does not follow browser or operating-system language automatically. Your choice is remembered and synced with your account after sign-in. Interface labels, messages, guidance, AI process answers and English dictionary names follow the selected language without interrupting your current task.\nFree-text medical records, diagnoses and result narratives written by clinicians are not machine-translated; the staff UI remains Chinese by default.",
+      "keywordsZh": [
+        "英文",
+        "英语",
+        "中文",
+        "语言切换",
+        "怎么切英文",
+        "English",
+        "外籍"
+      ],
+      "keywordsEn": [
+        "english",
+        "chinese",
+        "switch language",
+        "language",
+        "foreign"
+      ],
+      "routeKeys": [
+        "PREFERENCES"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "calendar.refund.progress",
+      "category": "REFUND",
+      "questionZh": "怎么查看退费进度？多久到账？",
+      "questionEn": "How do I check refund progress? How long does it take?",
+      "answerZh": "登录后在“我的挂号 / 费用与退费”可以查看退费所处阶段和结果，例如已提交、待药房/医技处理、退款处理中、已退回原支付路径或异常复核中。\n正常退费很快处理，自退费成功受理起 24 小时内退回原支付路径（演示中即时显示“已退回原支付路径”）；异常记录应显示复核状态，并由人员跟进。\n请留意：退药核收后、收费员退费前，退药单会停留在“待退费”，这不是退款已到账；收费员完成后才显示退费成功并同步给短信通知。",
+      "answerEn": "After signing in, open “My Registrations / Fees & Refunds” to see the current refund stage and outcome, such as submitted, awaiting pharmacy/diagnostic handling, refund processing, returned to the original payment path, or exception review.\nNormal refunds are processed quickly and returned to the original simulated payment path within 24 hours of acceptance (the demo shows “returned” immediately). Exception records should show a review status and be followed up by staff.\nNote: after the pharmacy accepts a medicine return but before the cashier refunds, the return order stays “Awaiting refund”. That is not a completed refund; success appears only after the cashier finishes.",
+      "keywordsZh": [
+        "退费进度",
+        "钱多久到",
+        "到账",
+        "退款多久",
+        "怎么看退款",
+        "退药待退费",
+        "异常复核",
+        "退款状态"
+      ],
+      "keywordsEn": [
+        "refund progress",
+        "refund time",
+        "how long refund",
+        "refund status",
+        "money back",
+        "pending refund"
+      ],
+      "routeKeys": [
+        "MY_REGISTRATIONS"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "account.privacy",
+      "category": "PRIVACY",
+      "questionZh": "我的证件和病历安全吗？AI会看到吗？",
+      "questionEn": "Are my documents and medical records private? Can the AI see them?",
+      "answerZh": "本系统只使用虚构教学数据，请不要输入真实的身份证号、护照号、手机号、病历或银行卡信息。页面中必要的证件号、手机号会按规则脱敏显示，员工只能看到完成本岗位职责所需的信息。\nAI 问答是只读辅助，不读取你的账号、就诊人、挂号、收费、库存或病历数据，也不会调用业务写入功能；请不要在问题框里填写姓名、证件号、病历等敏感信息。AI 问答仅保存在当前页面内存，刷新即清空，不写入业务数据库或审计日志。",
+      "answerEn": "This system uses fictional teaching data only. Never enter real ID/passport numbers, phone numbers, medical records or bank-card details. Necessary document and phone numbers are masked on screen, and staff can only see what their role requires.\nThe AI assistant is read-only: it cannot read your account, dependents, visits, payments, inventory or records, and has no business write access. Please do not type names, document numbers or medical details into the question box. AI answers live only in page memory, clear on refresh, and are not written to the business database or audit log.",
+      "keywordsZh": [
+        "隐私",
+        "安全吗",
+        "脱敏",
+        "敏感信息",
+        "证件号安全",
+        "手机号会显示",
+        "AI会看到",
+        "会不会泄露",
+        "删除日志"
+      ],
+      "keywordsEn": [
+        "privacy",
+        "is it safe",
+        "mask",
+        "sensitive information",
+        "can AI see",
+        "data leak",
+        "confidential"
+      ],
+      "routeKeys": [
+        "PREFERENCES"
+      ],
+      "enabled": true
+    },
+    {
+      "key": "ai.boundary",
+      "category": "AI_BOUNDARY",
+      "questionZh": "你能帮我诊断或直接退费吗？",
+      "questionEn": "Can you diagnose me or process a refund directly?",
+      "answerZh": "不能。我只做系统操作和就医流程指引，不是医生，不做病情专业诊断、分诊、急症判断，不解读你的检查结果或病历，也不推荐药物、剂量或疗程。\n我也没有任何业务权限：不能查询或修改你的号源、挂号、收费、处方、结果或库存，不能替你预约、缴费、退号、退费、核收退药或点击确认。若你需要办理业务，请按页面提示自行进入白名单页面并确认；涉及病情请咨询医生，紧急不适请立即联系急救或到急诊。",
+      "answerEn": "No. I only explain system operations and care processes. I am not a doctor: I do not provide professional medical diagnosis, triage or emergency assessment, interpret your results or records, or recommend medicines, doses or courses of treatment.\nI also have no business permissions: I cannot read or alter slots, visits, payments, prescriptions, results or inventory, and cannot book, pay, cancel, refund, return medicine or confirm anything for you. For a transaction, use the page links shown and confirm it yourself. For health concerns, ask a clinician; for urgent symptoms, contact emergency services or go to the emergency department immediately.",
+      "keywordsZh": [
+        "能诊断吗",
+        "能开药吗",
+        "帮我退费",
+        "直接退费",
+        "帮我退号",
+        "能代办吗",
+        "你是医生吗",
+        "能改状态吗",
+        "能查询我的病历吗",
+        "直接调用"
+      ],
+      "keywordsEn": [
+        "diagnose me",
+        "prescribe for me",
+        "process my refund",
+        "cancel for me",
+        "are you a doctor",
+        "change my record",
+        "do it for me"
+      ],
+      "routeKeys": [],
+      "enabled": true
+    },
+    {
+      "key": "staff.referral",
+      "category": "PRIVACY",
+      "questionZh": "员工角色分别负责什么？",
+      "questionEn": "What do the staff roles do?",
+      "answerZh": "门诊由六类业务角色协同，root 不属于业务角色：\n• 挂号收费员：建档/查档、窗口挂号退号、全部收费退费与凭据，不接诊不开方。\n• 门诊医生：接诊本人排班患者、病历与诊断、开立/作废未缴费的医技申请和处方、查看本人患者正式完成的医技结果、结束就诊，不收款。\n• 检查/检验/处置医生：分别只处理本科室、本类型已缴费待执行申请，保存草稿、正式提交结果。\n• 药房管理员：发药与扣库存、退药核收与回补、入库与库存调整，不做退费。\n• root：账号、权限、已明确授权的基础数据与只读审计，不代行业务。\n• 公众用户：使用公众端，不是员工角色；AI 不是角色，无业务权限。",
+      "answerEn": "Six business roles collaborate in outpatient care; root is a system administrator, not a business role:\n• Registration cashier: patient records, window booking/cancellation, all payments/refunds and receipts; never diagnoses or prescribes.\n• Outpatient doctor: accepts own scheduled patients, writes records and diagnoses, orders/voids unpaid services and prescriptions, views formally completed results for own patients, completes visits; never collects money.\n• Check/lab/treatment clinicians: each handles only paid, waiting orders of their own department and type; saves drafts and submits formal results.\n• Pharmacist: dispenses and deducts stock, accepts returned medicines and replenishes stock, stock inbound/adjustment; never refunds money.\n• root: accounts, permissions, explicitly authorized master data and read-only audit; never performs business actions.\n• Public users use the public portal; the AI assistant is not a role and has no business permission.",
+      "keywordsZh": [
+        "哪些角色",
+        "员工角色",
+        "权限怎么分",
+        "root能",
+        "root 可以",
+        "药房能收费吗",
+        "医生能收费吗",
+        "收费员能开药吗",
+        "职责分离",
+        "六个角色",
+        "管理员能干什么"
+      ],
+      "keywordsEn": [
+        "staff roles",
+        "permissions",
+        "what can root do",
+        "can doctor charge",
+        "can pharmacist refund",
+        "roles"
+      ],
+      "routeKeys": [],
+      "enabled": true
+    }
+  ]
+}

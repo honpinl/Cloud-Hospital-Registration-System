@@ -1,0 +1,289 @@
+/* 设计基线来自《东软云医院挂号系统-交互原型.html》：
+   青绿主色 #0c7c76 / #0d9488、圆角 22px、浅薄荷页面底色、深色青蓝员工侧栏。 */
+:root,
+html[data-theme="light"] {
+  --color-bg-page: #f1f7f5;
+  --color-bg-soft: #e6f2ef;
+  --color-surface: #ffffff;
+  --color-surface-2: #f6faf9;
+  --color-text: #15313d;
+  --color-text-2: #506b77;
+  --color-border: #d7e4e5;
+  --color-brand: #0c7c76;
+  --color-brand-2: #0d9488;
+  --color-brand-ink: #075e59;
+  --color-accent: #eb8c2d;
+  --color-link: #0b6e9d;
+  --color-danger: #c2413a;
+  --color-warn: #b26a0a;
+  --color-ok: #137a5a;
+  --radius: 22px;
+  --shadow: 0 16px 45px rgba(23, 63, 73, 0.1);
+
+  /* 既有组件沿用的语义变量（映射到原型色板） */
+  --color-bg-card: var(--color-surface);
+  --color-bg-header: var(--color-brand);
+  --color-text-primary: var(--color-text);
+  --color-text-secondary: var(--color-text-2);
+  --color-text-inverse: #ffffff;
+  --color-primary: var(--color-brand);
+  --color-primary-soft: #dff3ef;
+  --color-success: var(--color-ok);
+  --color-success-soft: #e3f4ea;
+  --color-warning: var(--color-warn);
+  --color-warning-soft: #fff7e8;
+  --color-danger-soft: #fbe6e4;
+  --color-status-info: var(--color-link);
+  --color-status-info-soft: #e6f2fb;
+
+  /* Element Plus 主题变量 */
+  --el-color-primary: #0c7c76;
+  --el-color-primary-light-3: #3f9d98;
+  --el-color-primary-light-5: #7bbdb9;
+  --el-color-primary-light-7: #b5dcd9;
+  --el-color-primary-light-8: #d2eae8;
+  --el-color-primary-light-9: #edf7f6;
+  --el-color-primary-dark-2: #075e59;
+  --el-color-success: #137a5a;
+  --el-color-warning: #b26a0a;
+  --el-color-danger: #c2413a;
+  --el-border-radius-base: 12px;
+}
+
+html[data-theme="dark"] {
+  --color-bg-page: #0d1b24;
+  --color-bg-soft: #102832;
+  --color-surface: #142a35;
+  --color-surface-2: #182f3b;
+  --color-text: #e8f4f3;
+  --color-text-2: #a8c4c8;
+  --color-border: #2c4a55;
+  --color-brand: #40c9b8;
+  --color-brand-2: #61d8c8;
+  --color-brand-ink: #8ce8dc;
+  --color-accent: #ffca75;
+  --color-link: #73d3f4;
+  --color-danger: #ff8d85;
+  --color-warn: #ffca75;
+  --color-ok: #70ddb8;
+  --shadow: 0 16px 45px rgba(0, 0, 0, 0.35);
+
+  --color-bg-card: var(--color-surface);
+  --color-bg-header: #0c3d4a;
+  --color-text-primary: var(--color-text);
+  --color-text-secondary: var(--color-text-2);
+  --color-text-inverse: #ffffff;
+  --color-primary: var(--color-brand);
+  --color-primary-soft: #1a3c44;
+  --color-success: var(--color-ok);
+  --color-success-soft: #183a2f;
+  --color-warning: var(--color-warn);
+  --color-warning-soft: #3b3020;
+  --color-danger-soft: #43201d;
+  --color-status-info: var(--color-link);
+  --color-status-info-soft: #16364a;
+
+  --el-color-primary: #40c9b8;
+  --el-color-primary-light-3: #35a99b;
+  --el-color-primary-light-5: #2b8a80;
+  --el-color-primary-light-7: #226b65;
+  --el-color-primary-light-8: #1d5a56;
+  --el-color-primary-light-9: #163f3f;
+  --el-color-primary-dark-2: #61d8c8;
+  --el-color-success: #70ddb8;
+  --el-color-warning: #ffca75;
+  --el-color-danger: #ff8d85;
+  --el-bg-color: var(--color-surface);
+  --el-bg-color-overlay: var(--color-surface);
+  --el-fill-color-blank: var(--color-surface);
+  --el-fill-color-light: var(--color-bg-soft);
+  --el-text-color-primary: var(--color-text);
+  --el-text-color-regular: var(--color-text);
+  --el-text-color-secondary: var(--color-text-2);
+  --el-border-color: var(--color-border);
+  --el-border-color-light: var(--color-border);
+}
+
+html[data-font-size="standard"] {
+  --font-size-body: 16px;
+  --font-size-small: 13.5px;
+  --font-size-title: 20px;
+  --font-size-h1: 28px;
+  --control-height: 38px;
+}
+
+html[data-font-size="large"] {
+  --font-size-body: 18px;
+  --font-size-small: 15px;
+  --font-size-title: 23px;
+  --font-size-h1: 32px;
+  --control-height: 44px;
+}
+
+html[data-font-size="extra_large"] {
+  --font-size-body: 20px;
+  --font-size-small: 17px;
+  --font-size-title: 26px;
+  --font-size-h1: 36px;
+  --control-height: 48px;
+}
+
+html.elder-mode {
+  --font-size-body: 22px;
+  --font-size-small: 19px;
+  --font-size-title: 29px;
+  --font-size-h1: 38px;
+  --control-height: 54px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--color-bg-page);
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", Arial, sans-serif;
+  line-height: 1.6;
+}
+
+a {
+  color: var(--color-link);
+  text-decoration: none;
+}
+
+.page-card {
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: 1.4em;
+  padding: 1.35em 1.45em;
+  margin-bottom: 1.15em;
+  box-shadow: 0 8px 26px rgba(25, 73, 82, 0.045);
+}
+
+.page-title {
+  font-size: 1.35em;
+  font-weight: 800;
+  margin: 0 0 0.5em;
+  color: var(--color-text);
+}
+
+.page-subtitle {
+  color: var(--color-text-2);
+  font-size: 0.9em;
+  margin: 0 0 1em;
+  line-height: 1.65;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.elder-mode .el-button,
+.elder-mode .el-input__wrapper,
+.elder-mode .el-select__wrapper {
+  min-height: var(--control-height);
+}
+
+.elder-mode .el-table {
+  font-size: var(--font-size-body);
+}
+
+.amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--color-brand-ink);
+}
+
+.hint {
+  color: var(--color-text-2);
+  font-size: 0.86em;
+  line-height: 1.6;
+}
+
+.rule-box {
+  background: var(--color-warning-soft);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 0.95em;
+  padding: 0.8em 1em;
+  margin: 10px 0;
+  font-size: 0.88em;
+  line-height: 1.65;
+}
+
+.success-box {
+  background: var(--color-success-soft);
+  border: 1px solid var(--color-border);
+  border-radius: 0.95em;
+  padding: 0.85em 1em;
+  margin: 10px 0;
+  line-height: 1.7;
+}
+
+/* 原型中的品牌十字标 */
+.brand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 2.7em;
+  height: 2.7em;
+  border-radius: 0.85em;
+  background: linear-gradient(145deg, #0a8078, #126a8b);
+  color: #ffffff;
+  box-shadow: 0 6px 15px rgba(10, 128, 120, 0.25);
+  flex: 0 0 auto;
+}
+
+.brand-mark svg {
+  width: 62%;
+  height: 62%;
+}
+
+/* Element Plus 外观微调，贴近原型圆角与青绿配色 */
+.el-button {
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.el-button--primary {
+  --el-button-bg-color: var(--color-brand);
+  --el-button-border-color: var(--color-brand);
+  --el-button-hover-bg-color: var(--color-brand-2);
+  --el-button-hover-border-color: var(--color-brand-2);
+  --el-button-active-bg-color: var(--color-brand-ink);
+  --el-button-active-border-color: var(--color-brand-ink);
+}
+
+.el-card {
+  border-radius: 1.2em;
+}
+
+.el-dialog {
+  border-radius: 20px;
+}
+
+.el-table {
+  --el-table-header-bg-color: var(--color-surface-2);
+  --el-table-border-color: var(--color-border);
+  --el-table-row-hover-bg-color: var(--color-bg-soft);
+  border-radius: 12px;
+}
+
+.el-input__wrapper,
+.el-select__wrapper,
+.el-textarea__inner {
+  border-radius: 11px;
+}

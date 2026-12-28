@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.PrescriptionMapper">
+    <select id="selectById" resultType="com.neusoft.his.domain.Prescription">
+        SELECT * FROM prescription WHERE id = #{id}
+    </select>
+    <select id="selectByIdForUpdate" resultType="com.neusoft.his.domain.Prescription">
+        SELECT * FROM prescription WHERE id = #{id} FOR UPDATE
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO prescription
+        (prescription_no, registration_id, doctor_id, status, total_amount,
+         selected_payment_method, selected_by, selected_at, dispensed_at, created_at, updated_at)
+        VALUES
+        (#{prescriptionNo}, #{registrationId}, #{doctorId}, #{status}, #{totalAmount},
+         #{selectedPaymentMethod}, #{selectedBy}, #{selectedAt}, #{dispensedAt}, #{createdAt}, #{updatedAt})
+    </insert>
+    <select id="listByRegistrationId" resultType="com.neusoft.his.domain.Prescription">
+        SELECT * FROM prescription WHERE registration_id = #{registrationId} ORDER BY created_at ASC, id ASC
+    </select>
+    <update id="update">
+        UPDATE prescription
+        SET status = #{status}, selected_payment_method = #{selectedPaymentMethod}, selected_by = #{selectedBy},
+            selected_at = #{selectedAt}, dispensed_at = #{dispensedAt}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 药房视角处方查询：药房域只读患者/挂号/收费/发药/退药信息，不修改收费单 -->
+    <sql id="pharmacyVoSelect">
+        SELECT p.id, p.prescription_no, p.registration_id, r.registration_no,
+               pt.id AS patient_id, pt.name AS patient_name, pt.patient_no, pt.gender AS patient_gender,
+               p.doctor_id, sd.name_zh AS doctor_name,
+               p.status, p.total_amount, p.selected_payment_method,
+               DATE_FORMAT(p.dispensed_at, '%Y-%m-%d %H:%i:%s') AS dispensed_at,
+               DATE_FORMAT(p.created_at, '%Y-%m-%d %H:%i:%s') AS created_at,
+               DATE_FORMAT(p.updated_at, '%Y-%m-%d %H:%i:%s') AS updated_at,
+               s.id AS settlement_id, s.settlement_no, s.status AS settlement_status,
+               s.paid_amount, s.payment_method AS actual_payment_method,
+               DATE_FORMAT(s.paid_at, '%Y-%m-%d %H:%i:%s') AS paid_at,
+               d.id AS dispense_record_id, d.dispense_no, d.pharmacist_id,
+               sp.name_zh AS pharmacist_name,
+               DATE_FORMAT(d.dispensed_at, '%Y-%m-%d %H:%i:%s') AS dispense_record_at,
+               ro.id AS return_order_id, ro.return_no, ro.status AS return_order_status,
+               ro.reason AS return_order_reason,
+               DATE_FORMAT(ro.accepted_at, '%Y-%m-%d %H:%i:%s') AS return_accepted_at,
+               DATE_FORMAT(ro.refunded_at, '%Y-%m-%d %H:%i:%s') AS return_refunded_at
+        FROM prescription p
+        JOIN registration r ON r.id = p.registration_id
+        JOIN patient pt ON pt.id = r.patient_id
+        LEFT JOIN staff_account sd ON sd.id = p.doctor_id
+        LEFT JOIN settlement s ON s.source_type = 'PRESCRIPTION' AND s.source_id = p.id
+        LEFT JOIN dispense_record d ON d.prescription_id = p.id
+        LEFT JOIN staff_account sp ON sp.id = d.pharmacist_id
+        LEFT JOIN return_order ro ON ro.prescription_id = p.id
+    </sql>
+    <select id="listPharmacyVo" resultType="com.neusoft.his.vo.PrescriptionVO">
+        <include refid="pharmacyVoSelect"/>
+        <where>
+            <if test="status != null and status != ''"> AND p.status = #{status}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (p.prescription_no LIKE CONCAT('%', #{keyword}, '%')
+                  OR r.registration_no LIKE CONCAT('%', #{keyword}, '%')
+                  OR pt.name LIKE CONCAT('%', #{keyword}, '%')
+                  OR pt.patient_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY FIELD(p.status, 'WAIT_DISPENSE', 'DISPENSED', 'WAIT_PAY', 'RETURNED', 'REFUNDED', 'VOIDED'),
+                 p.created_at ASC, p.id ASC
+    </select>
+    <select id="findPharmacyVoById" resultType="com.neusoft.his.vo.PrescriptionVO">
+        <include refid="pharmacyVoSelect"/>
+        WHERE p.id = #{id}
+    </select>
+</mapper>

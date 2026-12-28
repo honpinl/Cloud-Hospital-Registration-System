@@ -1,0 +1,209 @@
+# 东软云医院挂号系统——正式工程（四人最终整合基线）
+
+> 依据：《东软云医院挂号系统-需求优先级与开发路线图》V1.1 第 9.1 节「胡开鑫（项目负责人 / 公共底座 / 挂号收费 / 公众端）」、《立项与分工表》V1.1、《命名与模型约定》V1.2、《角色权限矩阵》V1.2、《需求规格说明书》V1.1。
+> 本工程已完成 **R-01 工程基线确认 / D2-01 正式工程脚手架 / 公共底座 / 患者与号源 / 挂号收费主线 / 公众端 H5 / 收费-退费-凭据**，并在种子数据中提供医技、处方、退药样例。2026-12-28 张鹏飞正式药房三方整合包到达后，范天辰已将其正式药房实现与范天辰医生域共同并入本工程：医生工作台/接诊/病历/处方、收费域、李陈继医技/AI、张鹏飞新版五页签药房工作台均已落地，四人最终整合与实测结果见文末及个人工作区新版复验报告。
+> 李陈继职责的 **医技域（FR-30/31、BR-07/18）与 P1 受控 AI 就医问答助手（FR-34）** 已在团队 2026-12-28 更新后的工程上重新合入：`tech-orders` / `tech-items` 接口、医技工作台、公开 AI 助手、`PortalLayout` 挂载与 `ai.*` 词条均已落地；开立/作废分别调用收费域 `SettlementAppService.createPendingSettlement` / `cancelPendingByVoidedSource`；详见 `docs/李陈继-医技域与AI助手交付说明.md`。
+> 张鹏飞职责的 **药房药库域（FR-32 发药 / BR-08 退药两阶段 / FR-33 入库与库存调整 / AP-01 药品目录只读）** 已在本工程落地：`/api/staff/pharmacy/**`、`/api/staff/drugs/**`、`/api/staff/stock-flows` 接口、新版五页签药房工作台（`pharmacy.workbench` 真实页面）、`pharmacy.*` 词条与药房表 CHECK 约束均已合入团队 2026-12-28 最新基线，详见 `docs/张鹏飞-药房药库域正式工程交付说明.md`。
+> **范天辰职责的门诊医生域（FR-29/30）亦在最终整合中完整保留**：医生待诊/接诊工作台、六字段病历、处方开立/作废、嵌入官方医技开单；`OutpatientAppService`/`PrescriptionAppService`、Mapper与方法已适配新版团队基线及新版药房VO。张鹏飞原包不含此域，不能按其提示直接覆盖；本次合并后真实跨域15项、医生E2E6项及全部回归通过。
+
+## 1. 工程结构（三模块 + 双端口）
+
+```
+shixun/
+├─ start-mysql.bat               启动项目 MySQL 8.0.27（root/123456，3306）
+├─ his/                          ← 正式工程（Git 仓库）
+│  ├─ pom.xml                    父 POM（打包 pom，聚合 his-common、his-server）
+│  ├─ his-common/                模块 1：公共底座（RestBean、统一枚举、BusinessException）
+│  ├─ his-server/                模块 2：Spring Boot 4.2.1 后端，端口 8080
+│  │  ├─ src/main/java/com/neusoft/his/
+│  │  │  ├─ auth/               令牌会话、认证拦截、@RequireRole / @RequirePublic、AuthContext
+│  │  │  ├─ domain/             领域实体（状态只能经业务方法迁移）
+│  │  │  ├─ handler/            TechOrderHandler 策略接口与 Check/Lab/Treatment 三类结果校验实现
+│  │  │  ├─ ai/                 P1 受控 AI 问答组件（知识库/脱敏/限流/可选 LLM_RAG，无 Mapper）
+│  │  │  ├─ mapper/ + resources/mapper/*.xml   原生 MyBatis Mapper（17 个 XML）
+│  │  │  ├─ app/                应用服务（事务边界；含 TechOrderAppService / TechItemAppService）
+│  │  │  ├─ controller/         /api/staff/** 与 /api/public/** 控制器（含 TechOrderController / TechItemController / PublicAiQaController）
+│  │  │  ├─ dto/ vo/            Command 与 VO
+│  │  │  └─ support/            密码哈希、脱敏、单号、双语提示、角色菜单白名单
+│  │  └─ src/main/resources/    db/schema.sql（23 张表）、db/data.sql（种子数据）、ai/knowledge-base.json（19 条审定知识）
+│  ├─ his-frontend/              模块 3 之外的前端工程：Vue 3.5 + Vite 6 + TS + Pinia + Vue Router + Element Plus + vue-i18n，端口 5173
+│  ├─ scripts/                   api-smoke.py（团队范围 35 项接口断言）、tech-ai-smoke.py（李陈继范围 91 项）、concurrency-test.py（50 并发抢最后 1 号）
+│  ├─ docs/                      公共接口清单、交付验收记录、AI 接入说明、李陈继交付说明、E2E 截图
+│  ├─ init-db.bat / start-backend.bat / start-frontend.bat
+└─ tools/                        JDK/Maven/MySQL/IDEA/draw.io（环境说明.md）
+```
+
+**“三模块”** = 父 POM + `his-common` + `his-server`；**“双端口”** = 后端 API `8080` + 前端 Web `5173`（Vite 通过 `/api` 代理到 8080）。
+
+## 2. 技术基线核对（R-01 / D2-01）
+
+| 约定 | 落位 |
+|---|---|
+| Java 17+ / Spring Boot 3.x+ | 实机 JDK 21.0.12.1 + Spring Boot 4.2.1 |
+| 原生 MyBatis | `mybatis-spring-boot-starter 4.1.0`，Mapper 接口 + 同名 XML，未使用 MyBatis-Plus |
+| MySQL 8 | `his_cloud` 库，23 张表，utf8mb4，含 CHECK 约束（余号、库存不为负）与唯一约束 |
+| 统一响应 | `com.neusoft.his.common.RestBean<T>`，真实字段仅 `list`、`totalCount`、`msg`、`status`，无 `success()` 静态方法 |
+| 分层 | Controller（接收/校验/返回）→ AppService（权限、用例编排、事务）→ 领域对象（状态与规则）→ Mapper（持久化） |
+| 状态迁移 | `Registration.markPaid/cancel/accept/complete`、`Settlement.pay/refund/cancel`、`TechOrder.markPaid/voidUnpaid/startExecution/saveResultDraft/complete/validateRefundable/markRefunded`、`Prescription.markPaid/voidUnpaid/markRefunded/markReturned`、`ReturnOrder.completeRefund`；Controller 与 SQL 不直接改状态 |
+| API 前缀 | 公众端 `/api/public/**`，员工端 `/api/staff/**`；两类令牌互不通用 |
+| 前端约定 | `<script setup lang="ts">`、`src/locales/zh-CN.ts` / `en-US.ts`、`usePreferenceStore`/`useAuthStore`、`meta.type` 语义的角色菜单（`admin.*`/`cashier.*`/`doctor.workbench`/`tech.workbench`/`pharmacy.workbench`） |
+| 主题与字号 | `html[data-theme="dark"]`、`html[data-font-size="standard|large|extra_large"]`、`html.elder-mode`，CSS 变量 `--color-*`、`--font-size-*` |
+| 本地偏好键 | `his.portal.preferences.v1`（仅语言/主题/字号/老年模式），令牌存 `sessionStorage`，不写密码/证件号 |
+| 金额与快照 | Java `BigDecimal` + MySQL `DECIMAL(10,2)`；`charge_item`、医技/处方明细保存名称、单价快照 |
+
+## 3. 快速启动
+
+> 先确认 `shixun/start-mysql.bat` 已运行（MySQL 8.0.27 监听 3306）。
+
+1. **初始化/重置演示数据**：双击 `his/init-db.bat`（重建 `his_cloud` 23 张表并写入种子数据；任何测试后都可重跑恢复）。
+2. **启动后端**：双击 `his/start-backend.bat`，或 `java -jar his-server/target/his-server-1.0.0.jar`（8080）。
+3. **启动前端**：双击 `his/start-frontend.bat`，或 `cd his-frontend && npm run dev`（5173）。
+4. 浏览器打开：
+   - 公众端：<http://127.0.0.1:5173/>
+   - 员工端：<http://127.0.0.1:5173/staff/login>
+   - 局域网手机访问：`http://<本机IP>:5173/`（Vite 已监听 `0.0.0.0`）
+
+### 演示账号
+
+| 端 | 登录名 | 密码 | 身份 |
+|---|---|---|---|
+| 公众端 | `public01` | `Patient@2026` | 王建国（名下就诊人：王建国、王小雨） |
+| 公众端 | `public02` | `Member@2026` | 李梅（默认英文、大字号） |
+| 员工端 | `reg01` | `Cashier@2026` | 挂号收费员（王芳） |
+| 员工端 | `root` | `Root@2026` | 系统管理员（仅系统管理，不能办业务） |
+| 员工端 | `doctor01` / `doctor02` / `doctor03` | `Doctor@2026` / `Doctor2@2026` / `Doctor3@2026` | 门诊医生（工作台由范天辰实现；医技开单接口与 `TechOrderEditor.vue` 已提供） |
+| 员工端 | `check01` / `lab01` / `treat01` | `Check@2026` / `Lab@2026` / `Treat@2026` | 检查/检验/处置医生（已接入李陈继的「医技工作台」） |
+| 员工端 | `pharm01` | `Pharma@2026` | 药房管理员（工作台由张鹏飞实现） |
+| 员工端 | `reg_disabled` | `Cashier@2026` | 停用账号，用于验证停用不可登录 |
+
+### 种子数据中的联调样例（挂号单 1，王建国，已缴费待诊）
+
+- 医技：`TO-DEMO-0001` 胸部CT **待缴费**（医生已选“模拟线上”）；`TO-DEMO-0002` 血常规 已缴费待执行且**未开始执行**（可退，需后果告知）；`TO-DEMO-0003` 清创缝合 **已开始执行**（不可退）。
+  - 医技工作台演示：用 `check01` / `lab01` / `treat01` 登录自动进入「医技工作台」。默认 `lab01` 可对 `TO-DEMO-0002` 走“保存草稿 → 开始执行 → 正式提交并完成”；`treat01` 可对已开始的 `TO-DEMO-0003` 直接提交正式结果。`TO-DEMO-0001` 需收费员先收费后才进入检查科待办。
+  - 医生开立/作废申请要求挂号单处于 `IN_CONSULTATION`（由范天辰接诊域提供）；如提前联调，可先用 SQL 将 `registration.id=1` 临时置为 `IN_CONSULTATION`（`scripts/tech-ai-smoke.py` 在存在 mysql 客户端时自动执行并恢复）。
+- 处方：`RX-DEMO-0001` **待缴费**（已选现金）；`RX-DEMO-0002` 已缴费待发药（可直接退费）；`RX-DEMO-0003` 已发药且药房已核收退药单 `RO-DEMO-0001`（收费员按退药单联动退费）。
+  - 药房工作台演示：用 `pharm01` 登录自动进入「药房工作台」。「待发药」可见 `RX-DEMO-0002`（感冒清热颗粒 ×1，库存 60 盒）→ 发药并扣减库存（60→59、流水 `发药出库 -1`）；「退药核收」填写原因核收 → 回补库存 59→60、生成「待退费」退药单 `RO-…`，处方仍已发药；再由收费员在「退费办理」按退药单联动退费（收费单 `REFUNDED`、退药单 `COMPLETED`、处方 `RETURNED`）；「库存与入库调整」可做入库/盘盈盘亏调整（调整后库存不得为负）；「库存流水」可追溯全部流水。`RX-DEMO-0001` 待缴费不能发药。
+- 排班 `id=7` 余号保留为 1，用于 50 并发抢号验证（运行并发脚本或演示后请重置数据）。
+
+## 4. 已实现功能（胡开鑫职责）
+
+### 4.1 公共底座与权限
+- 员工登录 / 当前身份 / 退出；公众注册 / 登录 / 退出、资料维护、改密、展示偏好持久化。
+- 启用/停用账号校验（每次请求重新读取账号状态与角色，停用或角色调整立即生效）；公众令牌与员工令牌通道隔离；越权请求在业务方法执行前被拦截且无副作用。
+- ROOT：员工账号列表/新增/编辑/启用停用/重置密码；角色菜单维护（白名单编码）；科室只读；审计日志只读分页（无修改/删除接口）。
+- 统一业务异常与中英文提示（`Accept-Language` / `X-Language`）；未知异常不泄露堆栈。
+- 全流程审计日志 `business_log`：创建、支付、退号、退费、告知确认、退药退费、凭据邮件模拟、账号管理等；记录操作人、时间、前后状态、金额、原因、备注。
+
+### 4.2 患者与号源
+- 窗口患者建档、查档（姓名/手机号/档案号/证件类型/证件号）；证件号+类型唯一；支持身份证、护照、其他；窗口患者可不绑定公众账号。
+- 公众端维护本人及名下就诊人（只能访问本人管理的就诊人）。
+- 排班号源查询（科室/医生/日期/时段），只返回启用排班且日期不早于今天；窗口端与公众端共享同一号源池。
+- 页面与接口对证件号、手机号、邮箱脱敏展示。
+
+### 4.3 挂号、退号与到院
+- 窗口挂号：有挂号费 → `WAIT_PAY` 并通过统一入口 `SettlementAppService.createPendingSettlement` 生成唯一挂号费待收费单与明细；免费号 → `WAIT_CONSULTATION`。
+- 线上预约：`PUBLIC_SELF_SERVICE` → `RESERVED`，只占号、**不生成线上应付款**（BR-11）。
+- 到院确认/现场缴费（收费员）：`RESERVED` 有费 → 生成挂号费收费单并收取 → `WAIT_CONSULTATION`；免费号直接确认到院。
+- 退号（BR-05）：待缴费不可退；已接诊/完成/已退号不可退；仅“预约日前”或“挂号成功后 5 分钟内（含）”可退；成功释放 1 个号源且只释放一次（`remaining_slots < total_slots` 守卫 + 行锁），排队号作废；已缴挂号费在同一事务按原收费单退费。
+- 挂号单详情与列表返回 `canCancel`、`cancellableUntil`（当前可退截止时间）、收费单/凭据信息。
+- 排队号在排班行锁内按序号生成并有 `(schedule_id, queue_no)` 唯一约束。
+
+### 4.4 收费、退费与凭据
+- 待收费单统一创建入口：`SettlementAppService.createPendingSettlement(CreateSettlementCommand, ...)`，按 `(source_type, source_id)` 幂等；挂号域（挂号费）、门诊医生域（开立医技申请/处方后）在各自落库事务内调用；收费员端不提供自由建单入口，避免脱离来源单据收费（BR-03）。
+- 收费：基于系统生成的待收费单整单收费；金额取收费单/来源单据系统值；`selectedPaymentMethod`（选定）与 `paymentMethod`（实际）分开记录；医技/处方必须已有医生选定方式，收费员改选必须勾选“已重新征询患者并获同意”并填写原因，否则拒绝（BR-18）；**改选只写实际支付方式与改选原因，不覆盖医生原选定方式及选定人/时间**；挂号费由收费员询问后选择（P-23 暂定口径，界面不声称已最终确认）。
+- 未缴费来源作废后的收费单取消：`SettlementStatus.CANCELLED` + `Settlement.cancel(...)`。医技申请/处方由医生 `voidUnpaid`（`WAIT_PAY → VOIDED`，仅开立医生本人）后，同事务调用 `SettlementAppService.cancelPendingByVoidedSource` 将待收费单 `WAIT_PAY → CANCELLED`；也提供 `POST /api/staff/settlements/{id}/cancel`（要求来源单据已作废/取消）。已收费不能取消，只能走退费；取消不生成退费、不生成凭据。
+- 收费后联动：挂号费 → 挂号单待诊；医技 → 待执行；处方 → 待发药；写业务日志；默认生成 `PAPER` 纸质凭据（`receipt`）。
+- 退费：挂号费走退号联动；医技以 `started_at` 实际开始执行事实判断可退，且必须完成后果告知确认（FR-12/BR-10）；未发药处方可整单退；已发药处方必须凭药房核收的 `return_order(WAIT_REFUND)` 联动退费，同一事务完成收费单 `REFUNDED`、退药单 `COMPLETED`、处方 `RETURNED`；每张收费单只全额退一次，不新建负收费单。
+- 凭据：按条件查询收费/退费凭据、明细、所选与实际支付方式；电子版凭据按邮箱模拟发送并记录（`ELECTRONIC` / `SIMULATED_SENT`），无邮箱或格式错误被拒绝。
+- 重复收费：收费单行锁 + 状态守卫，第二次提交返回 `409` 业务拒绝，不重复生成凭据与日志。
+
+### 4.5 公众端（Vue 3 H5，适老/双语/主题/字号）
+- 界面风格参照 `../东软云医院挂号系统-交互原型.html`：青绿主色（#0c7c76/#0d9488）、白色吸顶导航栏、左右分栏登录页（左侧品牌头图 + 右侧“公众用户 / 院内员工”双页签 + 演示账号快捷登录）、首页 Hero 与“门诊一日·五步”旅程卡、页脚演示说明。
+- 页面：号源查询与预约、登录/注册、我的挂号（退号规则/截止时间/退号）、费用与凭据（明细/凭据/所选与实际支付方式）、就诊人管理、我的账户、显示偏好。
+- 中英双语：公众端全部页面、按钮、状态、支付方式、错误提示；员工端同样具备中英词条。
+- 浅色/深色主题、三档字号、老年友好模式（更大字号与控件）；游客偏好存本地 `his.portal.preferences.v1`，登录后读写 `user_preference` 并跨端同步。
+- 响应式布局，手机/PC 共用同一工程与页面。
+
+### 4.6 员工端页面
+- 界面参照交互原型的员工工作台：深色青蓝侧边栏（品牌、当前角色卡、菜单、当前账号与“公众服务/退出”）、吸顶标题栏（角色与科室、当前用户、退出登录）。
+- 挂号收费员：号源查询、患者建档查档、窗口挂号与退号（含到院缴费）、收费办理（明细/支付方式/改选留痕/凭据；现支持模拟现金、模拟线上、医保卡（演示）三种方式）、退费办理（医技告知/未发药处方/退药单联动）、凭据查询（电子版模拟发送）。
+- ROOT：员工账号管理、角色菜单维护、审计日志。
+- 医技角色（检查/检验/处置医生）：登录后直达 `/staff/tech/workbench`「医技工作台」（李陈继实现）。仅见本科室、本类型、已缴费待执行申请；可保存草稿、记录开始执行、提交正式结果、只读查看已完成记录与操作留痕；草稿不向门诊医生展示。
+- 药房管理员：登录后直达 `/staff/pharmacy/workbench`「药房工作台」（张鹏飞实现）。5 个页签：待发药（发药并扣减库存）、退药核收（核验并接收退回药品，必填原因）、退药单（待退费/已完成进度）、库存与入库调整（入库、盘盈/盘亏调整，库存不得为负）、库存流水（只追加、可按类型/关键字筛选）；卡片可展开操作留痕；药品目录只读（AP-01）。
+- 门诊医生（范天辰实现）：登录后直达 `/staff/doctor/workbench`，可查看本人待诊、接诊、保存/修改六字段病历、开立或作废未缴处方；诊次页嵌入官方 `TechOrderEditor.vue` 可开立/作废医技申请、查看正式完成结果。医生菜单、默认登录跳转、中英词条与真实路由均已接入最终基线。
+
+### 4.7 李陈继集成：医技域与 P1 AI 助手
+
+- **医技域（FR-30/31、BR-07/18）**：`TechItem` 字典校验（启动时校验 6 条种子）；`TechOrder`/`TechOrderItem`、三类 Handler（检查/检验/处置结果模板校验）、`TechOrderAppService`、`TechItemAppService`、`TechOrderController`、`TechItemController`。
+  - 接口：`POST /api/staff/tech-orders`（开立并在同一事务调用 `SettlementAppService.createPendingSettlement` 生成 `WAIT_PAY` 收费单+明细）、`POST /api/staff/tech-orders/{id}/void`（调用 `TechOrder.voidUnpaid` 后经 `cancelPendingByVoidedSource` 同步 `settlement=CANCELLED` 并记录 `cancelReason/cancelledAt`）、`POST /{id}/start-execution`、`PUT /{id}/result-draft`、`POST /{id}/complete`、`GET /worklist`、`GET /api/staff/tech-orders?registrationId=`、`GET /{id}`、`GET /{id}/logs`、`GET /{id}/refund-eligibility`、`GET /api/staff/tech-items`（只读，无 FR-28 写接口）。
+  - 状态与边界：`WAIT_PAY → WAIT_EXECUTE → COMPLETED`；`startedAt/startedBy` 记录实际开始执行事实，不新增状态；草稿不改状态、不写 `startedAt`、对门诊医生恒为 `null`；完成要求已 `startedAt` 且完成后只读；退费只允许 `WAIT_EXECUTE` 且 `startedAt == null`。
+  - 收费联动：收费成功由 `SettlementAppService.pay` 调 `TechOrder.markPaid()`；退费由 `SettlementAppService.refund` 校验告知确认后调 `TechOrder.markRefunded(operatorId, reason, now)` 并清空草稿、写 `refundedAt/refundedBy/refundReason`；医技侧只读提供退费资格。
+  - 数据库：在更新后的 `schema.sql` 中为 `tech_order` 增补 `draft_saved_at/draft_saved_by`、`voided_at/voided_by`、`refunded_at/refunded_by/refund_reason`（`data.sql` 兼容）。
+- **P1 受控 AI 就医问答（FR-34）**：`POST /api/public/ai/qa`（游客/公众均可用，无 `@RequirePublic`，无业务表/Mapper 依赖）。
+  - 离线知识库 `resources/ai/knowledge-base.json`（19 条双语审定条目，`knowledgeVersion=1.0.0`）；关键词检索 TopK≤3；紧急/涉医/提示注入/隐私/代办固定拒答；无命中安全兜底。
+  - 隐私与安全：`AiPrivacyMasker` 外发模型前脱敏手机号/证件号/银行卡/邮箱；`AiRateLimiter` 每客户端默认 10 次/分钟（超限返回 `RestBean.status=429`，HTTP 仍 200）；输入空/超 300 字返回 `status=400`；可选 `LLM_RAG` 默认关闭，异常/超时/非法输出/伪造引用降级为 `KNOWLEDGE_BASE`。
+  - 前端：`src/api/public/ai.ts` 仅调 `/api/public/ai/qa`；`components/PortalAiAssistant.vue` 挂载在 `PortalLayout.vue` `<main>` 后（仅公众端）；白名单路由 `SCHEDULE_SEARCH→/`、`MY_REGISTRATIONS→/my-registrations`、`PREFERENCES→/preferences`；关闭即清空会话，不写 `localStorage`/`sessionStorage`；`zh-CN.ts`/`en-US.ts` 已补齐 `ai.*`、`tech.*`、`doctor.*`、枚举与日志词条。
+  - 配置：`app.ai.*`（`llm-enabled` 默认 false、`base-url`/`api-key`/`model` 默认空、超时/限流/TopK 可调）；不配置密钥即可离线运行，不新增 Maven 模块/端口/表。
+
+### 4.8 张鹏飞集成：药房药库域（FR-32 / BR-08 / FR-33 / AP-01）
+
+- **发药（FR-32）**：`POST /api/staff/pharmacy/prescriptions/{id}/dispense`。仅 `WAIT_DISPENSE` 且收费单 `PAID`；发药前按药品汇总需求并全量校验库存，任一不足整单拒绝、不生成发药记录、不扣减任何库存；成功后生成 `DispenseRecord`（`DSP` 号）、按 `drugId` 升序行锁 + `compareAndSetStock` 扣减库存并写 `DISPENSE_OUT` 流水、处方 `WAIT_DISPENSE → DISPENSED`、写日志 `DISPENSE`。
+- **退药两阶段（BR-08）**：`POST /api/staff/pharmacy/prescriptions/{id}/return`（`{reason}` 必填 ≤200 字）为一阶段：仅 `DISPENSED` 且无退药单；核验原发药记录与已收费单后回补库存、写 `RETURN_IN` 流水、生成 `WAIT_REFUND` 退药单（`RO` 号）；**处方保持 `DISPENSED`、收费单保持 `PAID`，药房不退款**。二阶段由收费员调用既有 `POST /api/staff/return-orders/{id}/refund` 完成三单联动（收费单 `REFUNDED`、退药单 `COMPLETED`、处方 `RETURNED`）；药房管理员调用退费接口 403。
+- **入库与库存调整（FR-33）**：`POST /api/staff/drugs/{id}/inbound`（`{quantity, reason}`，1～99999 正整数、原因必填）、`POST /api/staff/drugs/{id}/adjust`（`{signedQuantityChange, reason}`，非零整数，调整后库存为负整笔拒绝）；行锁 + CAS 更新，写 `INBOUND`/`ADJUST_INCREASE`/`ADJUST_DECREASE` 流水与日志。
+- **查询**：`GET /api/staff/pharmacy/prescriptions`、`/{id}`、`/{id}/logs`、`/return-orders`、`/{id}`、`/{id}/logs`；`GET /api/staff/drugs`（只读，AP-01 无目录写接口）；`GET /api/staff/stock-flows?drugId=&flowType=&keyword=&limit=`。全部 `@RequireRole(RoleCode.PHARMACIST)`，其他角色 403、未登录 401。
+- **数据库约束**：`schema.sql` 药房表补 `chk_drug_price`、`chk_prescription_item_quantity/amount`、`chk_return_item_quantity`、`chk_stock_flow_type`（5 类白名单）、`chk_stock_flow_change`、`chk_stock_flow_balance`，`stock_flow` 增 `remark` 列与 `idx_stock_flow_occurred`；**已有数据库必须重新执行 `his/init-db.bat`**。
+- **前端**：`pages/staff/PharmacyWorkbench.vue`、`api/pharmacy.ts`、路由 `/staff/pharmacy/workbench`（`meta.roles=['PHARMACIST']`）、`StaffLayout` 菜单、`auth.defaultStaffPath` 直达、`zh-CN.ts`/`en-US.ts` 新增药房与枚举/日志词条。
+
+## 5. 测试与验收证据
+
+| 测试 | 命令/位置 | 结果 |
+|---|---|---|
+| 后端单元测试（最终66项） | `cd his && mvn -Djava.version=17 clean test`（本机JDK17覆盖POM的21）；团队/李陈继54项 + 范天辰医生域12项（OutpatientAppServiceTest 5、PrescriptionAppServiceTest 4、PrescriptionLifecycleTest 3） | **66/66通过，0失败0错误0跳过，14测试类**；干净重建后实测 |
+| 团队范围接口冒烟（35 项） | 重置数据后 `python his/scripts/api-smoke.py`（脚本未改动） | **35 passed, 0 failed**（含改选保留原选定方式、未作废来源不可取消、已收费不可取消、医技退费边界、退药联动） |
+| 李陈继范围接口冒烟（91 项） | 重置数据并重启后端后 `HIS_MYSQL=<mysql.exe> python his/scripts/tech-ai-smoke.py`（不设 `HIS_MYSQL` 时跳过医生开立/作废与直连数据库检查） | 91 passed, 0 failed（含 AI 限流第 11 次 429、无写库、草稿/开始/只读、跨科室隔离、收费/退费闸门、作废关闭收费单及取消留痕） |
+| 并发抢最后 1 号 | 重置数据后 `python his/scripts/concurrency-test.py` | 50 并发成功 1、余号 1→0、1 张挂号单/1 个排队号；第二轮 0 成功；无 500 |
+| 浏览器 E2E（团队范围） | 重置数据后后端+前端已启动，`cd his/his-frontend && npm run e2e`（脚本未改动） | 13 步全部 PASS（快捷登录/表单登录/退出、公众预约/取消/凭据/偏好、员工收费改选、医技退费告知、退药单联动退费、ROOT 管理页、员工退出） |
+| 浏览器 E2E（李陈继范围） | 重置数据并重启后端后 `cd his/his-frontend && node e2e/lcj-flow.mjs` | 7 步全部 PASS（AI 游客问答/白名单跳转/仅内存会话、lab01 直达医技工作台、草稿不置 startedAt、开始执行、正式提交只读与操作留痕） |
+| 截图 | `his/docs/screenshots/` | 原有 5 张 + `lcj-ai-zh-answer.png`、`lcj-tech-worklist-pending.png`、`lcj-tech-completed-readonly.png` |
+| 药房域接口冒烟（78 项） | 重置数据并重启后端后 `HIS_MYSQL=<mysql.exe> python his/scripts/pharmacy-smoke.py` | 78 passed, 0 failed（权限/职责分离、种子、发药负向与成功、退药核收+收费员联动退费、入库与调整、10 并发入库、DB 约束与审计） |
+| 药房域浏览器 E2E（7 步） | 重置数据并重启后端后 `cd his/his-frontend && node e2e/pharmacy-flow.mjs` | 7 步全部 PASS（登录直达、发药扣库存、退药核收生成待退费退药单、入库 100→102、流水 60→59/59→60/100→102、390px 无横向溢出、无页面错误） |
+| 药房截图 | `his/docs/screenshots/` | `zpf-pharmacy-dispense-pending.png`、`zpf-pharmacy-return-order.png`、`zpf-pharmacy-stock.png`、`zpf-pharmacy-flows.png`、`zpf-pharmacy-mobile.png` |
+| 最终四人合并回归 | 范天辰新版整合复验：医生E2E6项；新版药房五阶段50并发250请求（`scripts/pharmacy-concurrency-v2.py`）14/14；医生→收费→新版药房真实跨域（`scripts/doctor-pharmacy-integration.py`）15/15；前端生产构建exit0（1789模块） | **全部通过**；完整日志在个人工作区`05_交付与验收/新版整合包复验-20261228/`。官方`pharmacy-smoke.py`在隔离临时库副本78/78；原件硬编码共享库未直接运行 |
+
+> 注意：接口冒烟、并发脚本、E2E 都会修改数据；每次运行前先执行 `his/init-db.bat` 重置种子数据（因 `tech_order` 增补留痕列，旧库必须重置）。`tech-ai-smoke.py` 与 `lcj-flow.mjs` 会消耗 AI 内存限流计数（默认 10 次/分钟），请在**重启后端后**运行，或等待 1 分钟窗口滑过。
+
+## 6. 与其他成员的接口衔接
+
+- **范天辰（门诊医生域）**：直接使用 `registration`（`WAIT_CONSULTATION` 接诊 → `IN_CONSULTATION` → `COMPLETED`）、`staff_account`/`department`/`schedule`；
+  - 待收费单创建入口：开立医技申请/处方时写 `selected_payment_method`、`selected_by`、`selected_at`，保存来源单据与明细后，在**同一事务**调用 `SettlementAppService.createPendingSettlement(CreateSettlementCommand, OperatorType.STAFF, 操作人Id, 姓名)` 生成 `settlement(WAIT_PAY)` + `charge_item`（不要直接 INSERT `settlement`）；`sourceType` 分别传 `TECH_ORDER`/`PRESCRIPTION`，`items` 的分类、名称/单价/数量快照必须与来源明细一致，合计等于应收金额。
+  - 处方号：`NoGenerator.nextPrescriptionNo()`（`RX` + 毫秒时间戳 + 3 位序号）。
+  - 作废未缴费来源：`TechOrder.voidUnpaid(doctorId, now)` / `Prescription.voidUnpaid(doctorId, now)` 完成 `WAIT_PAY → VOIDED` 后，同事务调用 `SettlementAppService.cancelPendingByVoidedSource(sourceType, sourceId, reason, OperatorType.STAFF, doctorId, 姓名)`，待收费单随之 `CANCELLED`；已收费只能走退费。
+  - 病历与归档：`BusinessObjectType.MEDICALRECORD` 用于病历保存/修改/归档的审计日志；`medical_record.archived_at` 已入表（`DATETIME NULL`，NULL=未归档），由门诊医生域在归档动作时写入。
+  - `Registration.accept/complete` 已提供领域方法。患者/挂号/收费列表与权限校验可直接复用。
+- **药品（Drug）读取归属**：`drug` 表归属药房药库域（张鹏飞）维护/写入库存；门诊医生域开处方时通过药房域提供的只读药品目录查询（启用的 `drug`）选择药品并固化 `drug_name_snapshot`/`spec_snapshot`/`unit_price_snapshot`；收费域（胡开鑫）**不读取 `drug` 表**，只使用 `charge_item` 快照；药房发药/退药时按 `Drug` 扣减/回补库存并写 `stock_flow`。
+- **李陈继（医技域 + AI，已集成）**：医技开立已按上述约定调用 `SettlementAppService.createPendingSettlement`，作废调用 `TechOrder.voidUnpaid` + `SettlementAppService.cancelPendingByVoidedSource`；`startedAt/startedBy` 记录 BR-07 执行事实。稳定接口：`POST /api/staff/tech-orders`、`POST /api/staff/tech-orders/{id}/void`、`GET /api/staff/tech-orders?registrationId=`、`GET /api/staff/tech-items`（范天辰可复用 `TechOrderEditor.vue`）；公开 AI 接口 `POST /api/public/ai/qa` 与 `PortalAiAssistant.vue` 已挂载。详见 `docs/李陈继-医技域与AI助手交付说明.md`。
+- **张鹏飞（药房药库域，已集成）**：发药 `POST /api/staff/pharmacy/prescriptions/{id}/dispense` 写 `DispenseRecord` 并扣减库存（`DISPENSE_OUT`）；退药核收 `POST /api/staff/pharmacy/prescriptions/{id}/return` 写 `ReturnOrder(WAIT_REFUND)`、`ReturnOrderItem`、`StockFlow(RETURN_IN)` 并回补 `drug.stock_quantity`；之后收费员调用 `POST /api/staff/return-orders/{returnOrderId}/refund`（`SettlementAppService.refundReturnOrder`）完成三单联动，核收与退费是两个事务。药库入库/调整为 `POST /api/staff/drugs/{id}/inbound`、`/adjust`。接口详见 `docs/公共接口清单.md` 第 10 节。
+- 初始联调样例已在 `data.sql` 中提供（见第 3 节）。
+
+## 7. 当前边界与未做项（如实说明）
+
+- **四人最终整合状态**：门诊医生工作台/接诊/病历/处方（FR-29/30，范天辰）已保留并适配新基线，不再进入占位页；药房药库域（张鹏飞新版正式实现）已迁入；胡开鑫公共底座/收费与李陈继医技/AI同包回归。医技申请与处方开立仍严格要求诊次处于 `IN_CONSULTATION`，种子挂号单为 `WAIT_CONSULTATION`，由医生登录接诊后即可演示。
+- **本轮整合口径**：张鹏飞原新包只合并胡/李/张三人，不含范天辰医生域；范天辰已补合并并重跑。此最终基线由范天辰实施并自验，仍需张鹏飞/负责人确认；未做长时压力、故障注入与完整正式Vue多端主题/字号/英文矩阵。
+- **张鹏飞范围内未做/边界**：药品目录维护写界面按 AP-01 未确认，只读（无新增/改价/停用接口）；退药按 V1 口径整张处方退药；库存并发控制依赖数据库行锁 + CAS，未引入 Redis/MQ。
+- **李陈继范围内未做/边界**：
+  - FR-28 医技字典维护写界面（P1-B）按 AP-02 暂缓：`GET /api/staff/tech-items` 只读，无 POST/PUT/DELETE；P2 仅保留字段/接口说明。
+  - AI 在线模型 `LLM_RAG` 默认关闭，自动化仅以本地假 Provider/本机 loopback 验证超时、非法输出与降级，未配置真实密钥或调用真实第三方模型。
+  - AI 限流为单实例内存滑动窗口（默认 10 次/分钟/客户端），未引入 Redis/MQ；超限沿用本工程“HTTP 200 + `RestBean.status=429`”约定。
+  - 无真实接诊接口前，`tech-ai-smoke.py` 通过数据库直连临时将种子挂号单置为 `IN_CONSULTATION` 验证开立/作废，并在结束时恢复；生产页面联调应以范天辰接诊后状态为准。
+- **P1 其他项**（FR-13 完整倒计时交互、FR-35 身份证读卡演示、FR-36 医保卡读卡演示、FR-37 表单草稿、FR-19 模拟短信、FR-17 退费进度、FR-16 位置指引等）：按路线图在 P0 通过后由各主责推进；本工程已实现 FR-34 AI 问答，`MEDICAL_INSURANCE_CARD_DEMO` 供医技开单与收费选择。
+- **P1-B / P2**（FR-14/15/10/18/28/33 及 FR-22～25 等）：按路线图不排本期开发；`P-08/P-09/P-13/P-23/AP-01/AP-02` 未确认事项未硬编码规则。
+- **排班/价格维护界面**：AP-02 未确认前不授权任何角色维护，种子数据提供排班；`GET /api/staff/schedules` 为只读查询。
+
+## 8. 文档索引
+
+- [公共接口清单](./docs/公共接口清单.md)
+- [胡开鑫职责交付与验收记录](./docs/胡开鑫-职责交付与验收记录.md)
+- [AI 公开接入预留说明](./docs/AI公开接入预留说明.md)（已按本工程实际集成结果更新）
+- [李陈继-医技域与AI助手交付说明](./docs/李陈继-医技域与AI助手交付说明.md)
+- [张鹏飞-药房药库域正式工程交付说明](./docs/张鹏飞-药房药库域正式工程交付说明.md)
+- 项目根目录原始需求文档：`../需求优先级与开发路线图.md`、`../需求规格说明书.md`、`../角色权限矩阵.md` 等。

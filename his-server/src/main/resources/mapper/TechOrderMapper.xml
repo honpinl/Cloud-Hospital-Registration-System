@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.TechOrderMapper">
+    <sql id="voSelect">
+        SELECT t.id, t.order_no, t.registration_id, r.registration_no,
+               p.id AS patient_id, p.name AS patient_name, p.patient_no, p.gender AS patient_gender,
+               t.prescribing_doctor_id, pd.name_zh AS prescribing_doctor_name,
+               t.executing_department_id, ed.name_zh AS executing_department_name,
+               ed.name_en AS executing_department_name_en,
+               t.tech_type, t.status, t.total_amount,
+               t.selected_payment_method, t.selected_by AS selected_payment_by,
+               sb.name_zh AS selected_payment_by_name,
+               DATE_FORMAT(t.selected_at, '%Y-%m-%d %H:%i:%s') AS selected_payment_at,
+               DATE_FORMAT(t.started_at, '%Y-%m-%d %H:%i:%s') AS started_at,
+               t.started_by, st.name_zh AS started_by_name,
+               t.result_content_draft,
+               DATE_FORMAT(t.draft_saved_at, '%Y-%m-%d %H:%i:%s') AS draft_saved_at, t.draft_saved_by,
+               t.result_content, t.result_doctor_id, rd.name_zh AS result_doctor_name,
+               DATE_FORMAT(t.completed_at, '%Y-%m-%d %H:%i:%s') AS completed_at,
+               DATE_FORMAT(t.voided_at, '%Y-%m-%d %H:%i:%s') AS voided_at, t.voided_by,
+               DATE_FORMAT(t.refunded_at, '%Y-%m-%d %H:%i:%s') AS refunded_at, t.refunded_by, t.refund_reason,
+               DATE_FORMAT(t.created_at, '%Y-%m-%d %H:%i:%s') AS created_at,
+               DATE_FORMAT(t.updated_at, '%Y-%m-%d %H:%i:%s') AS updated_at,
+               s.id AS settlement_id, s.settlement_no, s.status AS settlement_status,
+               s.payment_method AS actual_payment_method,
+               DATE_FORMAT(s.paid_at, '%Y-%m-%d %H:%i:%s') AS settlement_paid_at
+        FROM tech_order t
+        JOIN registration r ON r.id = t.registration_id
+        JOIN patient p ON p.id = r.patient_id
+        LEFT JOIN staff_account pd ON pd.id = t.prescribing_doctor_id
+        LEFT JOIN department ed ON ed.id = t.executing_department_id
+        LEFT JOIN staff_account sb ON sb.id = t.selected_by
+        LEFT JOIN staff_account st ON st.id = t.started_by
+        LEFT JOIN staff_account rd ON rd.id = t.result_doctor_id
+        LEFT JOIN settlement s ON s.source_type = 'TECH_ORDER' AND s.source_id = t.id
+    </sql>
+    <insert id="insert" parameterType="com.neusoft.his.domain.TechOrder" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tech_order (
+            order_no, registration_id, prescribing_doctor_id, executing_department_id,
+            tech_type, status, total_amount,
+            selected_payment_method, selected_by, selected_at,
+            result_content_draft, draft_saved_at, draft_saved_by,
+            result_content, result_doctor_id, started_at, started_by, completed_at,
+            voided_at, voided_by, refunded_at, refunded_by, refund_reason,
+            created_at, updated_at
+        ) VALUES (
+            #{orderNo}, #{registrationId}, #{prescribingDoctorId}, #{executingDepartmentId},
+            #{techType}, #{status}, #{totalAmount},
+            #{selectedPaymentMethod}, #{selectedBy}, #{selectedAt},
+            #{resultContentDraft}, #{draftSavedAt}, #{draftSavedBy},
+            #{resultContent}, #{resultDoctorId}, #{startedAt}, #{startedBy}, #{completedAt},
+            #{voidedAt}, #{voidedBy}, #{refundedAt}, #{refundedBy}, #{refundReason},
+            #{createdAt}, #{updatedAt}
+        )
+    </insert>
+    <select id="selectById" resultType="com.neusoft.his.domain.TechOrder">
+        SELECT id, order_no, registration_id, prescribing_doctor_id, executing_department_id,
+               tech_type, status, total_amount, selected_payment_method, selected_by, selected_at,
+               result_content_draft, draft_saved_at, draft_saved_by,
+               result_content, result_doctor_id, started_at, started_by, completed_at,
+               voided_at, voided_by, refunded_at, refunded_by, refund_reason,
+               created_at, updated_at
+        FROM tech_order WHERE id = #{id}
+    </select>
+    <select id="selectByIdForUpdate" resultType="com.neusoft.his.domain.TechOrder">
+        SELECT * FROM tech_order WHERE id = #{id} FOR UPDATE
+    </select>
+    <select id="findVoById" resultType="com.neusoft.his.vo.TechOrderVO">
+        <include refid="voSelect"/>
+        WHERE t.id = #{id}
+    </select>
+    <select id="listWorklist" resultType="com.neusoft.his.vo.TechOrderVO">
+        <include refid="voSelect"/>
+        WHERE t.tech_type = #{techType}
+          AND t.executing_department_id = #{departmentId}
+          AND t.status = #{status}
+        ORDER BY t.created_at ASC, t.id ASC
+    </select>
+    <select id="listByRegistrationId" resultType="com.neusoft.his.vo.TechOrderVO">
+        <include refid="voSelect"/>
+        WHERE t.registration_id = #{registrationId}
+        ORDER BY t.created_at ASC, t.id ASC
+    </select>
+    <update id="update" parameterType="com.neusoft.his.domain.TechOrder">
+        UPDATE tech_order
+        SET status = #{status},
+            selected_payment_method = #{selectedPaymentMethod}, selected_by = #{selectedBy}, selected_at = #{selectedAt},
+            result_content_draft = #{resultContentDraft}, draft_saved_at = #{draftSavedAt}, draft_saved_by = #{draftSavedBy},
+            result_content = #{resultContent}, result_doctor_id = #{resultDoctorId},
+            started_at = #{startedAt}, started_by = #{startedBy}, completed_at = #{completedAt},
+            voided_at = #{voidedAt}, voided_by = #{voidedBy},
+            refunded_at = #{refundedAt}, refunded_by = #{refundedBy}, refund_reason = #{refundReason},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+    <update id="voidUnpaid" parameterType="com.neusoft.his.domain.TechOrder">
+        UPDATE tech_order
+        SET status = #{status}, voided_at = #{voidedAt}, voided_by = #{voidedBy}, updated_at = #{updatedAt}
+        WHERE id = #{id} AND status = 'WAIT_PAY'
+    </update>
+    <update id="startExecution" parameterType="com.neusoft.his.domain.TechOrder">
+        UPDATE tech_order
+        SET started_at = #{startedAt}, started_by = #{startedBy}, updated_at = #{updatedAt}
+        WHERE id = #{id} AND status = 'WAIT_EXECUTE' AND started_at IS NULL
+    </update>
+    <update id="saveResultDraft" parameterType="com.neusoft.his.domain.TechOrder">
+        UPDATE tech_order
+        SET result_content_draft = #{resultContentDraft}, draft_saved_at = #{draftSavedAt},
+            draft_saved_by = #{draftSavedBy}, updated_at = #{updatedAt}
+        WHERE id = #{id} AND status = 'WAIT_EXECUTE'
+    </update>
+    <update id="complete" parameterType="com.neusoft.his.domain.TechOrder">
+        UPDATE tech_order
+        SET status = #{status}, result_content = #{resultContent}, result_doctor_id = #{resultDoctorId},
+            completed_at = #{completedAt}, result_content_draft = NULL, draft_saved_at = NULL,
+            draft_saved_by = NULL, updated_at = #{updatedAt}
+        WHERE id = #{id} AND status = 'WAIT_EXECUTE' AND started_at IS NOT NULL
+    </update>
+    <update id="markRefunded" parameterType="com.neusoft.his.domain.TechOrder">
+        UPDATE tech_order
+        SET status = #{status}, refunded_at = #{refundedAt}, refunded_by = #{refundedBy},
+            refund_reason = #{refundReason}, result_content_draft = NULL, draft_saved_at = NULL,
+            draft_saved_by = NULL, updated_at = #{updatedAt}
+        WHERE id = #{id} AND status = 'WAIT_EXECUTE' AND started_at IS NULL
+    </update>
+</mapper>

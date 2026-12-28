@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.RegistrationMapper">
+    <sql id="joinedSelect">
+        SELECT r.*, p.name AS patient_name, p.patient_no AS patient_no,
+               p.document_no AS patient_document_no, p.phone AS patient_phone,
+               doc.name_zh AS doctor_name_zh, doc.name_en AS doctor_name_en,
+               dep.name_zh AS department_name_zh, dep.name_en AS department_name_en,
+               sch.work_date AS schedule_work_date, sch.period AS schedule_period
+        FROM registration r
+        JOIN patient p ON r.patient_id = p.id
+        JOIN staff_account doc ON r.doctor_id = doc.id
+        JOIN department dep ON r.department_id = dep.id
+        JOIN schedule sch ON r.schedule_id = sch.id
+    </sql>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO registration
+        (registration_no, patient_id, schedule_id, department_id, doctor_id, channel, queue_no, status,
+         registration_fee, language, paid_at, cancelled_at, queue_voided, created_at, updated_at)
+        VALUES
+        (#{registrationNo}, #{patientId}, #{scheduleId}, #{departmentId}, #{doctorId}, #{channel}, #{queueNo}, #{status},
+         #{registrationFee}, #{language}, #{paidAt}, #{cancelledAt}, #{queueVoided}, #{createdAt}, #{updatedAt})
+    </insert>
+    <select id="selectById" resultType="com.neusoft.his.domain.Registration">
+        <include refid="joinedSelect"/> WHERE r.id = #{id}
+    </select>
+    <select id="selectByIdForUpdate" resultType="com.neusoft.his.domain.Registration">
+        SELECT * FROM registration WHERE id = #{id} FOR UPDATE
+    </select>
+    <select id="selectMaxQueueNo" resultType="java.lang.Integer">
+        SELECT COALESCE(MAX(CAST(queue_no AS UNSIGNED)), 0) FROM registration WHERE schedule_id = #{scheduleId}
+    </select>
+    <select id="list" resultType="com.neusoft.his.domain.Registration">
+        <include refid="joinedSelect"/>
+        <where>
+            <if test="patientId != null"> AND r.patient_id = #{patientId}</if>
+            <if test="patientAccountId != null"> AND p.patient_account_id = #{patientAccountId}</if>
+            <if test="status != null and status != ''"> AND r.status = #{status}</if>
+            <if test="channel != null and channel != ''"> AND r.channel = #{channel}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (r.registration_no LIKE CONCAT('%', #{keyword}, '%')
+                  OR p.name LIKE CONCAT('%', #{keyword}, '%')
+                  OR p.patient_no LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY r.created_at DESC, r.id DESC
+    </select>
+    <update id="update">
+        UPDATE registration
+        SET status = #{status}, paid_at = #{paidAt}, cancelled_at = #{cancelledAt},
+            queue_voided = #{queueVoided}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+</mapper>
