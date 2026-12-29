@@ -272,6 +272,7 @@ function onDrawerKeydown(event: KeyboardEvent): void {
                       {{ sourceLabel(key) }}
                     </span>
                   </div>
+                  <p v-else-if="message.result.answerMode === 'LLM_RAG'" class="ai-note">{{ t('ai.generalNote') }}</p>
                   <p v-else class="ai-note ai-boundary-note">{{ t('ai.boundaryNote') }}</p>
                 </template>
               </div>

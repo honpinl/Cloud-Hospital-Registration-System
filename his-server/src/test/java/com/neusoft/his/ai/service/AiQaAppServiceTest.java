@@ -125,17 +125,69 @@ class AiQaAppServiceTest {
     }
 
     @Test
-    void unknownQuestionReturnsSafeFallbackWithoutInventingRules() {
-        FakeProvider provider = new FakeProvider(ctx -> new AiGeneratedAnswer("x", List.of("x")));
-        AiAnswerVO answer = service(llmEnabled(), provider).ask(new AskAiQuestionCommand("今天天气怎么样", "zh-CN"), "fallback");
-        assertThat(answer.getAnswerMode()).isEqualTo(AiAnswerMode.KNOWLEDGE_BASE);
+    void unknownQuestionUsesGeneralLlmWhenEnabledAndFallsBackWhenDisabled() {
+        FakeProvider provider = new FakeProvider(ctx -> new AiGeneratedAnswer(
+                "en-US".equals(ctx.language())
+                        ? "I cannot access live weather; please check a local weather app."
+                        : "今天天气我无法实时获取，请查看当地天气预报应用。", List.of()));
+        AiAnswerVO answer = service(llmEnabled(), provider)
+                .ask(new AskAiQuestionCommand("我的手机号13800138000，今天天气怎么样", "zh-CN"), "general-ok");
+        assertThat(provider.calls).isEqualTo(1);
+        assertThat(provider.lastContext.get().entries()).isEmpty();
+        assertThat(provider.lastContext.get().maskedQuestion()).contains("[PHONE_REDACTED]").doesNotContain("13800138000");
+        assertThat(answer.getAnswerMode()).isEqualTo(AiAnswerMode.LLM_RAG);
+        assertThat(answer.getLanguage()).isEqualTo("zh-CN");
         assertThat(answer.getCitedKnowledgeKeys()).isEmpty();
         assertThat(answer.getSuggestedActions()).isEmpty();
-        assertThat(answer.getAnswerText()).contains("不会猜测").contains("门诊服务台");
-        assertThat(provider.calls).isZero();
+        assertThat(answer.getAnswerText()).contains("天气预报");
+        assertThat(answer.getDisclaimer()).contains("不做病情专业诊断");
 
-        AiAnswerVO english = service(llmEnabled(), provider).ask(new AskAiQuestionCommand("Tell me a joke", "en-US"), "fallback-en");
-        assertThat(english.getAnswerText()).contains("could not find").contains("outpatient help desk");
+        AiAnswerVO english = service(llmEnabled(), provider)
+                .ask(new AskAiQuestionCommand("Tell me a joke", "en-US"), "general-en");
+        assertThat(english.getAnswerMode()).isEqualTo(AiAnswerMode.LLM_RAG);
+        assertThat(english.getCitedKnowledgeKeys()).isEmpty();
+        assertThat(english.getAnswerText()).contains("weather");
+        assertThat(provider.calls).isEqualTo(2);
+
+        // 未启用在线模型时，无命中问题仍走离线安全兜底，不调用模型
+        FakeProvider unused = new FakeProvider(ctx -> new AiGeneratedAnswer("不应调用", List.of()));
+        AiAnswerVO offline = service(defaults(), unused).ask(new AskAiQuestionCommand("今天天气怎么样", "zh-CN"), "general-off");
+        assertThat(offline.getAnswerMode()).isEqualTo(AiAnswerMode.KNOWLEDGE_BASE);
+        assertThat(offline.getCitedKnowledgeKeys()).isEmpty();
+        assertThat(offline.getSuggestedActions()).isEmpty();
+        assertThat(offline.getAnswerText()).contains("不会猜测").contains("门诊服务台");
+        assertThat(unused.calls).isZero();
+    }
+
+    @Test
+    void invalidGeneralOutputsFallBackToOfflineSafeAnswer() {
+        List<String> invalidTexts = new ArrayList<>();
+        invalidTexts.add(null);
+        invalidTexts.add("   ");
+        invalidTexts.add("<b>天气不错</b>");
+        invalidTexts.add("请点 javascript:alert(1) 查看");
+        invalidTexts.add("The weather is fine today."); // zh-CN 问题却返回无中文的英文
+        invalidTexts.add("中文回答"); // en-US 问题却返回中文
+        invalidTexts.add("好".repeat(2001));
+        int index = 0;
+        for (String text : invalidTexts) {
+            FakeProvider provider = new FakeProvider(ctx -> text == null ? null : new AiGeneratedAnswer(text, List.of()));
+            String lang = index == 4 ? "zh-CN" : index == 5 ? "en-US" : "zh-CN";
+            String question = "en-US".equals(lang) ? "How is the weather today?" : "今天天气怎么样";
+            AiAnswerVO answer = service(llmEnabled(), provider)
+                    .ask(new AskAiQuestionCommand(question, lang), "general-invalid-" + (index++));
+            assertThat(answer.getAnswerMode()).as("case %s", index).isEqualTo(AiAnswerMode.KNOWLEDGE_BASE);
+            assertThat(answer.getCitedKnowledgeKeys()).isEmpty();
+            assertThat(answer.getAnswerText()).doesNotContain("javascript", "<b>");
+            assertThat(provider.calls).isEqualTo(1);
+        }
+
+        FakeProvider failing = new FakeProvider(ctx -> {
+            throw new IllegalStateException("network down with secret detail");
+        });
+        AiAnswerVO failed = service(llmEnabled(), failing).ask(new AskAiQuestionCommand("今天天气怎么样", "zh-CN"), "general-fail");
+        assertThat(failed.getAnswerMode()).isEqualTo(AiAnswerMode.KNOWLEDGE_BASE);
+        assertThat(failed.getAnswerText()).doesNotContain("network down").doesNotContain("secret");
     }
 
     @Test

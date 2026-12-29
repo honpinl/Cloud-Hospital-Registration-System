@@ -84,6 +84,7 @@ public class AiQaAppService {
 
     private static final Pattern HTML_TAG = Pattern.compile("(?i)<\\s*/?\\s*[a-z][^>]*>");
     private static final Pattern URL = Pattern.compile("(?i)(https?://|www\\.|javascript:)");
+    private static final Pattern SCRIPT_URI = Pattern.compile("(?i)(javascript:|vbscript:|data:text/html)");
     private static final Pattern CJK = Pattern.compile("[\\u3400-\\u9fff]");
     private static final Pattern LATIN = Pattern.compile("[A-Za-z]");
 
@@ -158,7 +159,9 @@ public class AiQaAppService {
         int topK = properties.getTopK() > 0 ? properties.getTopK() : 3;
         List<AiKnowledgeEntry> candidates = knowledgeBase.search(new AiRetrievalQuery(question, language, topK));
         if (candidates.isEmpty()) {
-            return fallbackAnswer(language);
+            // 2b) 未命中审定知识：在线模式开启时交给受控模型做通用回答（LLM_RAG，无引用）；模型未启用/失败仍安全兜底
+            AiAnswerVO general = tryGeneralLlmAnswer(question, language);
+            return general != null ? general : fallbackAnswer(language);
         }
         AiKnowledgeEntry top = candidates.get(0);
 
@@ -191,6 +194,56 @@ public class AiQaAppService {
 
         // 4) KNOWLEDGE_BASE 保底：直接返回最高分审定条目
         return knowledgeBaseAnswer(top, language);
+    }
+
+    /**
+     * 无审定知识命中时的通用模型回答：只发送脱敏后的当前问题与语言，不附带任何个人或业务数据。
+     * 服务端校验非空、长度、语言一致、无 HTML/脚本；任何失败返回 null，由调用方降级到离线兜底。
+     */
+    private AiAnswerVO tryGeneralLlmAnswer(String question, String language) {
+        if (!canCallLlm()) {
+            return null;
+        }
+        try {
+            MaskResult maskResult = privacyMasker.mask(question);
+            if (maskResult == null || maskResult.maskedText() == null || maskResult.maskedText().isBlank()) {
+                throw new AiProviderException("masking failed");
+            }
+            AiPromptContext context = new AiPromptContext(maskResult.maskedText(), language, List.of());
+            AiGeneratedAnswer raw = callProviderWithTimeout(context);
+            AiGeneratedAnswer valid = validateGeneralAnswer(raw, language);
+            if (valid != null) {
+                return new AiAnswerVO(valid.getAnswerText(), language, AiAnswerMode.LLM_RAG,
+                        List.of(), List.of(), disclaimer(language));
+            }
+        } catch (Exception ex) {
+            // 只记录异常类型，不记录原问题、答案、模型响应或密钥
+            LOGGER.warn("AI general path degraded to KNOWLEDGE_BASE ({})", ex.getClass().getSimpleName());
+        }
+        return null;
+    }
+
+    private AiGeneratedAnswer validateGeneralAnswer(AiGeneratedAnswer generated, String language) {
+        if (generated == null || generated.getAnswerText() == null) {
+            return null;
+        }
+        String text = generated.getAnswerText().trim();
+        int maxAnswerLength = properties.getMaxAnswerLength() > 0 ? properties.getMaxAnswerLength() : 2000;
+        if (text.isEmpty() || text.length() > maxAnswerLength) {
+            return null;
+        }
+        if (HTML_TAG.matcher(text).find() || SCRIPT_URI.matcher(text).find()) {
+            return null;
+        }
+        if (ZH_CN.equals(language)) {
+            if (!CJK.matcher(text).find()) {
+                return null;
+            }
+        } else if (CJK.matcher(text).find() || !LATIN.matcher(text).find()) {
+            return null;
+        }
+        // 通用回答不引用审定知识条目，忽略模型自报的引用键
+        return new AiGeneratedAnswer(text, List.of());
     }
 
     private Refusal classifyRefusal(String question) {

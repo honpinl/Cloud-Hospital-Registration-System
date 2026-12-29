@@ -134,6 +134,31 @@ class OpenAiCompatibleAnswerProviderTest {
     }
 
     @Test
+    void usesGeneralPromptWhenNoApprovedEntriesAreSupplied() throws Exception {
+        AtomicReference<String> body = new AtomicReference<>();
+        String modelContent = "{\\\"answerText\\\":\\\"我无法获取实时天气，请查看当地天气预报。\\\",\\\"citedKnowledgeKeys\\\":[]}";
+        String response = "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"" + modelContent + "\"}}]}";
+        HttpServer server = startServer(exchange -> {
+            body.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json; charset=utf-8");
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(bytes);
+            }
+        });
+        try {
+            OpenAiCompatibleAnswerProvider provider = new OpenAiCompatibleAnswerProvider(props(server.getAddress().getPort()));
+            AiGeneratedAnswer answer = provider.generate(new AiPromptContext("今天天气怎么样", "zh-CN", List.of()));
+            assertThat(answer.getAnswerText()).contains("天气预报");
+            assertThat(answer.getCitedKnowledgeKeys()).isEmpty();
+            assertThat(body.get()).contains("general knowledge").contains("approvedEntries").doesNotContain("citedKnowledgeKeys must be a non-empty subset");
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
     void recognizesOpenCodeEndpointHostsForSessionHeader() {
         assertThat(OpenAiCompatibleAnswerProvider.isOpenCodeEndpoint(java.net.URI.create("https://opencode.ai/inference/go/openai/v1"))).isTrue();
         assertThat(OpenAiCompatibleAnswerProvider.isOpenCodeEndpoint(java.net.URI.create("https://opencode.ai/inference/openai/v1"))).isTrue();
