@@ -9,6 +9,7 @@ const routes = [
     children: [
       { path: '', name: 'portal-home', component: () => import('../pages/portal/PortalHome.vue') },
       { path: 'my-registrations', name: 'portal-registrations', component: () => import('../pages/portal/PortalMyRegistrations.vue'), meta: { requiresPublic: true } },
+      { path: 'my-visits', name: 'portal-my-visits', component: () => import('../pages/portal/PortalMyVisits.vue'), meta: { requiresPublic: true } },
       { path: 'my-settlements', name: 'portal-settlements', component: () => import('../pages/portal/PortalMySettlements.vue'), meta: { requiresPublic: true } },
       { path: 'notifications', name: 'portal-notifications', component: () => import('../pages/portal/PortalNotifications.vue'), meta: { requiresPublic: true } },
       { path: 'replacement-offers', name: 'portal-replacement-offers', component: () => import('../pages/portal/PortalReplacementOffers.vue'), meta: { requiresPublic: true } },

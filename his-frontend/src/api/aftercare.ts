@@ -1,0 +1,49 @@
+import http from './http'
+
+export interface AftercareVisitSummary {
+  registrationId: number
+  registrationNo: string
+  visitDate: string | null
+  period: string | null
+  departmentNameZh: string | null
+  departmentNameEn: string | null
+  doctorNameZh: string | null
+  doctorNameEn: string | null
+}
+
+export interface AftercareMedication {
+  drugName: string | null
+  specification: string | null
+  quantity: number | null
+  usageMethod: string | null
+  dosage: string | null
+  frequency: string | null
+  days: number | null
+}
+
+export interface AftercareExamination {
+  orderNo: string | null
+  techType: 'CHECK' | 'LAB' | 'TREATMENT' | string | null
+  itemNames: string[]
+  completedAt: string | null
+}
+
+export interface AftercareVisitDetail {
+  registrationId: number
+  registrationNo: string
+  visitDate: string | null
+  period: string | null
+  departmentNameZh: string | null
+  departmentNameEn: string | null
+  doctorNameZh: string | null
+  doctorNameEn: string | null
+  finalDiagnosis: string | null
+  doctorAdvice: string | null
+  medications: AftercareMedication[]
+  examinations: AftercareExamination[]
+}
+
+/** P1-D0：只读，不包含任何写操作。归属由公众token+服务端实际就诊人关系决定。 */
+export const listMyVisits = () => http.get<never, { list: AftercareVisitSummary[] }>('/public/me/visits')
+export const getMyVisit = (registrationId: number) =>
+  http.get<never, { list: AftercareVisitDetail[] }>(`/public/me/visits/${registrationId}`)

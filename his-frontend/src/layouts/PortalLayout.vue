@@ -16,6 +16,7 @@ const pref = usePreferenceStore()
 const navItems = [
   { path: '/', key: 'portal.nav.home' },
   { path: '/my-registrations', key: 'portal.nav.myRegistrations' },
+  { path: '/my-visits', key: 'portal.nav.myVisits' },
   { path: '/my-settlements', key: 'portal.nav.mySettlements' },
   { path: '/notifications', key: 'portal.nav.notifications' },
   { path: '/replacement-offers', key: 'portal.nav.replacementOffers' },

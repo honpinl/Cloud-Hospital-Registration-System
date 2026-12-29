@@ -404,6 +404,7 @@ public class MessageService {
         add("schedule.admin.created", "排班已创建并写入审计日志", "Schedule created and audit-logged");
         add("schedule.admin.slotsUpdated", "排班号源已调整并写入审计日志", "Schedule slots updated and audit-logged");
         add("schedule.admin.statusUpdated", "排班状态已更新并写入审计日志", "Schedule status updated and audit-logged");
+        add("aftercare.visit.notFound", "未找到可查看的已完成就诊记录", "No completed visit record is available to view");
     }
 
     private static void add(String key, String zh, String en) {
