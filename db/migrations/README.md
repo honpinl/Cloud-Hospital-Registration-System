@@ -32,4 +32,4 @@ update-db.bat --no-pause
 | 版本 | 说明 |
 |---|---|
 | `001_dashboard_menu` | 向 ROOT 角色菜单追加 `admin.dashboard`，兼容旧库升级到数据可视化看板 |
-| `002_schedule_ops` | 为 `schedule` 增加 `uk_schedule_doctor_slot(doctor_id, work_date, period)`，兼容旧库升级到 P1-C 排班运营（幂等检查索引是否已存在） |
+| `002_schedule_ops` | 为 `schedule` 增加 `uk_schedule_doctor_slot(doctor_id, work_date, period)` 并向 ROOT 菜单追加 `admin.schedules`，兼容旧库升级到 P1-C 排班运营（均幂等） |

@@ -1,6 +1,7 @@
 -- 002_schedule_ops
--- P1-C 排班运营：为 schedule 增加“同医生+同日+同时段唯一”约束（uk_schedule_doctor_slot）。
--- 幂等：全新 init-db 已在 schema.sql 中创建该唯一键，本迁移仅用于已有数据库补齐索引。
+-- P1-C 排班运营：
+-- 1) 为 schedule 增加“同医生+同日+同时段唯一”约束（uk_schedule_doctor_slot，幂等检查）；
+-- 2) 向 ROOT 角色菜单追加 admin.schedules（幂等，避免重复追加）。
 SET @has_uk := (
     SELECT COUNT(*)
     FROM information_schema.statistics
@@ -16,3 +17,11 @@ SET @sql := IF(
 PREPARE stmt FROM @sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
+
+UPDATE staff_role
+SET menu_codes = CASE
+        WHEN menu_codes IS NULL OR TRIM(menu_codes) = '' THEN 'admin.schedules'
+        ELSE CONCAT(menu_codes, ',admin.schedules')
+    END
+WHERE role_code = 'ROOT'
+  AND FIND_IN_SET('admin.schedules', COALESCE(menu_codes, '')) = 0;
