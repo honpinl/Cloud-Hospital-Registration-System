@@ -27,6 +27,50 @@ const PHONE_PATTERN = /^[0-9+\-\s]{5,20}$/
 const ID_CARD_PATTERN = /^(?:\d{15}|\d{17}[\dXx])$/
 const OTHER_DOCUMENT_PATTERN = /^[A-Za-z0-9-]{3,40}$/
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+// 公众端可安全回跳的站内路径（排除 /login 与 /staff 员工端，避免公众登录/注册后被员工端守卫弹回员工登录页）
+const PUBLIC_REDIRECT_PATHS = ['/', '/my-registrations', '/my-settlements', '/notifications', '/replacement-offers', '/patients', '/account', '/preferences']
+
+function queryString(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) {
+    const first = value.find((item) => typeof item === 'string')
+    return typeof first === 'string' ? first : ''
+  }
+  return ''
+}
+
+function isSafePublicRedirect(raw: string): boolean {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return false
+  const path = raw.split(/[?#]/, 1)[0]
+  return PUBLIC_REDIRECT_PATHS.some((base) => base === '/' ? path === '/' : path === base || path.startsWith(base + '/'))
+}
+
+function isSafeStaffRedirect(raw: string): boolean {
+  if (!raw || raw.startsWith('//') || raw.includes('\\')) return false
+  const path = raw.split(/[?#]/, 1)[0]
+  if (path === '/staff/login') return false
+  return path === '/staff' || path.startsWith('/staff/')
+}
+
+function publicRedirectTarget(fallback: string, afterRegister = false): string {
+  const raw = queryString(route.query.redirect)
+  if (!isSafePublicRedirect(raw)) return fallback
+  // 注册后若来源只是首页，仍优先去“就诊人管理”查看自动建档结果
+  if (afterRegister && raw.split(/[?#]/, 1)[0] === '/') return fallback
+  return raw
+}
+
+function queryForMode(next: 'public' | 'staff'): Record<string, string> {
+  const query: Record<string, string> = {}
+  for (const [key, value] of Object.entries(route.query)) {
+    const text = queryString(value)
+    if (text) query[key] = text
+  }
+  query.mode = next
+  if (next === 'public' && !isSafePublicRedirect(query.redirect || '')) delete query.redirect
+  if (next === 'staff' && !isSafeStaffRedirect(query.redirect || '')) delete query.redirect
+  return query
+}
 
 watch(() => route.query.mode, (m) => {
   mode.value = m === 'staff' ? 'staff' : 'public'
@@ -40,7 +84,7 @@ function switchMode(next: 'public' | 'staff') {
   authView.value = 'login'
   form.password = ''
   error.value = ''
-  router.replace({ path: '/login', query: { ...route.query, mode: next } })
+  router.replace({ path: '/login', query: queryForMode(next) })
 }
 
 function showRegister() {
@@ -133,8 +177,7 @@ async function submitRegister() {
     auth.setPublicLogin(item.token, item.account)
     pref.applyAccountPreference(item.account.preference)
     ElMessage.success(t('portal.login.registerSuccess'))
-    const redirect = route.query.redirect as string
-    router.replace(redirect || '/patients')
+    router.replace(publicRedirectTarget('/patients', true))
   } catch (e: any) {
     error.value = e.message || t('common.failed')
   } finally {
@@ -170,15 +213,16 @@ async function submit() {
       auth.setPublicLogin(item.token, item.account)
       pref.applyAccountPreference(item.account.preference)
       ElMessage.success(t('portal.login.loginSuccess'))
-      const redirect = route.query.redirect as string
-      router.replace(redirect || '/')
+      // 忽略员工端或非法 redirect，公共账号登录后始终留在公众端
+      router.replace(publicRedirectTarget('/'))
     } else {
       const res: any = await staffLogin({ loginName: form.loginName.trim(), password: form.password })
       const user = res.list[0]
       auth.setStaffLogin(user.token, user)
       ElMessage.success(t('staff.login.loginSuccess'))
-      const redirect = route.query.redirect as string
-      router.replace(redirect && redirect.startsWith('/staff') ? redirect : defaultStaffPath(user.menus))
+      const rawRedirect = queryString(route.query.redirect)
+      const target = isSafeStaffRedirect(rawRedirect) ? rawRedirect : defaultStaffPath(user.menus)
+      router.replace(target)
     }
   } catch (e: any) {
     error.value = e.message || t('common.failed')
