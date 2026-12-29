@@ -11,6 +11,7 @@ CREATE DATABASE IF NOT EXISTS his_cloud
 USE his_cloud;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS schema_migration;
 DROP TABLE IF EXISTS replacement_offer;
 DROP TABLE IF EXISTS no_show_record;
 DROP TABLE IF EXISTS credit_ledger;
@@ -702,3 +703,14 @@ CREATE TABLE replacement_offer (
     CONSTRAINT chk_replacement_higher_level CHECK (proposed_doctor_rank > original_doctor_rank),
     CONSTRAINT chk_replacement_status CHECK (status IN ('PENDING_PATIENT', 'ACCEPTED', 'REJECTED', 'MANUAL_CLOSED', 'INVALIDATED'))
 ) ENGINE = InnoDB COMMENT = 'P1-B非患者原因替诊告知与选择';
+
+-- ------------------------------------------------------------
+-- 增量数据库迁移记录（update-db.bat / scripts/update-db.ps1）
+-- ------------------------------------------------------------
+CREATE TABLE schema_migration (
+    version       VARCHAR(80)  NOT NULL,
+    description   VARCHAR(200) NULL,
+    checksum      CHAR(64)     NULL,
+    applied_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (version)
+) ENGINE = InnoDB COMMENT = '增量数据库迁移版本记录';

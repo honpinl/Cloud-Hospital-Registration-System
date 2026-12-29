@@ -1,0 +1,35 @@
+# 数据库增量迁移目录
+
+本目录存放按版本号顺序执行的增量 SQL，用于在**保留现有业务数据**的前提下升级数据库结构或种子配置。
+
+## 使用方式
+
+在仓库根目录运行：
+
+```bat
+update-db.bat --no-pause
+```
+
+脚本会：
+
+1. 自动查找 MySQL 客户端（`HIS_MYSQL` 环境变量、`..\..\HIS-MySQL`、`..\mysql`、`..\tools`）；
+2. 若 `schema_migration` 表不存在则自动创建；
+3. 按文件名顺序扫描本目录的 `*.sql`；
+4. 跳过 `schema_migration` 中已记录的版本，只执行新增迁移；
+5. 每个迁移成功后写入 `schema_migration(version, checksum, applied_at)`；失败则停止并返回非零退出码。
+
+## 新增迁移约定
+
+- 文件名格式：`<三位序号>_<说明>.sql`，例如 `002_add_something.sql`。
+- 版本标识为去掉 `.sql` 的文件名，例如 `002_add_something`。
+- 已执行过的迁移不要修改内容；校验值会记录在 `schema_migration.checksum` 中。
+- 涉及菜单、种子字典等配置的变更请使用幂等写法（如 `INSERT ... ON DUPLICATE KEY UPDATE`、`UPDATE ... WHERE ...`），避免重复执行造成副作用。
+- 涉及表结构变更时使用 `ALTER TABLE`（MySQL DDL 会隐式提交）；涉及业务数据迁移时建议在迁移文件内写好 `START TRANSACTION; ... COMMIT;`。
+- 全新初始化（`init-db.bat`）会运行 `schema.sql` + `data.sql`，其中已经包含当前基线状态和 `001_dashboard_menu` 的迁移记录；之后再运行 `update-db.bat` 只会执行尚未落库的新迁移。
+
+## 已有迁移
+
+| 版本 | 说明 |
+|---|---|
+| `001_dashboard_menu` | 向 ROOT 角色菜单追加 `admin.dashboard`，兼容旧库升级到数据可视化看板 |
+| `002_schedule_ops` | 为 `schedule` 增加 `uk_schedule_doctor_slot(doctor_id, work_date, period)`，兼容旧库升级到 P1-C 排班运营（幂等检查索引是否已存在） |

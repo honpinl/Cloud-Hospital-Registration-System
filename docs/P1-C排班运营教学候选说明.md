@@ -45,7 +45,7 @@ ROOT侧栏“排班运营” → `/staff/admin/schedules`（`AdminSchedules.vue`
 - Maven本机JDK17覆盖远端POM Java21：**73/73**，BUILD SUCCESS；前端构建**1826模块**。
 - 真实HTTP新接口专项：**12组通过**。含：ROOT全量列表与三档越权；新开校验8类；真实公众预约3人占号25→22；调号低于已占3→2被拒且不变；缩到正好3余0；停诊无原因拒、有原因成功后已有3张RESERVED仍在，公众/窗口同时查不到；复诊余号仍0；审计链CREATE→ADJUST_SLOTS→CLOSE→REOPEN齐全。
 - 真实Edge：**6组通过**。ROOT侧栏新入口→规则提示→新开真实医生→总号20→调整30→停诊必填原因→复诊；收到成功消息、弹窗关闭、页面刷新与API/DB一致，无console/page异常。
-- 回归：原P1-A API32/32、P1-B API32项、全角色smoke ALL PASSED；数据库重置后33表并应用新唯一键/ROOT菜单。
+- 回归：原P1-A API32/32、P1-B API32项、全角色smoke ALL PASSED；全新 schema 为34表（含 schema_migration）并包含新唯一键/ROOT菜单。
 - 证据：`docs/p1c-acceptance-20261229/`（摘要、2张真实截图）。
 
 ## 6. 边界与后续
@@ -53,4 +53,4 @@ ROOT侧栏“排班运营” → `/staff/admin/schedules`（`AdminSchedules.vue`
 - 这是教学候选第一增量，建议组员/负责人复核后再作为正式业务口径；没有真实排班人员、考勤、工时合规或医院HR集成。
 - 停诊不会替患者自动处理：后续应将“停诊→待处理名单→逐个改约/转替诊→人工跟进”做成显式运营任务；当前保留原FR-18人工发起/接受链路并明确提示。
 - 尚未做批量周排班模板、跨科室多点执业、医生自主申请调班/审批、叫号、日结。按路线图依次推进。
-- 需要新schema重置（无增量迁移）。`init-db.bat`定位旧问题仍存在，本轮实际用等价schema/data直导。
+- 已与合并后的 main（含数据看板与增量迁移机制）整合：新增 `db/migrations/002_schedule_ops.sql`，可通过 `update-db.bat` 在不重建、不清空现有数据的情况下幂等补齐 `uk_schedule_doctor_slot`；全新 `init-db.bat` 已在 schema/data 中包含该唯一键与迁移记录。`init-db.bat` 的 MySQL 路径查找与 `--no-pause` 也已在整合时修正。

@@ -32,4 +32,4 @@
 
 ## 边界
 
-新schema需重置数据库；旧`init-db.bat`定位/暂停问题仍属基线。自动停诊名单/批量改约替诊、周排班模板、医生自主调班审批、分诊叫号、日结均未在本增量实现，分别是后续增量。规则是教学候选，需团队按PR评审确认。
+已整合 main 的增量迁移机制：旧库运行 `update-db.bat` 即可幂等应用 `db/migrations/002_schedule_ops.sql` 补齐 `uk_schedule_doctor_slot`，不需要重建数据库；全新 `init-db.bat` 已在 schema/data 中包含该唯一键、ROOT 菜单与迁移记录（总计34表，含 schema_migration）。自动停诊名单/批量改约替诊、周排班模板、医生自主调班审批、分诊叫号、日结均未在本增量实现，分别是后续增量。规则是教学候选，需团队按PR评审确认。
