@@ -196,7 +196,7 @@ shixun/
 | 李陈继范围接口冒烟（91 项） | 重置数据并重启后端后 `HIS_MYSQL=<mysql.exe> python his/scripts/tech-ai-smoke.py`（不设 `HIS_MYSQL` 时跳过医生开立/作废与直连数据库检查） | 91 passed, 0 failed（含 AI 限流第 11 次 429、无写库、草稿/开始/只读、跨科室隔离、收费/退费闸门、作废关闭收费单及取消留痕） |
 | 并发抢最后 1 号 | 重置数据后 `python his/scripts/concurrency-test.py` | 50 并发成功 1、余号 1→0、1 张挂号单/1 个排队号；第二轮 0 成功；无 500 |
 | 浏览器 E2E（团队范围） | 重置数据后后端+前端已启动，`cd his/his-frontend && npm run e2e`（脚本未改动） | 13 步全部 PASS（快捷登录/表单登录/退出、公众预约/取消/凭据/偏好、员工收费改选、医技退费告知、退药单联动退费、ROOT 管理页、员工退出） |
-| 浏览器 E2E（李陈继范围，历史） | 原P0/P1阶段`node e2e/lcj-flow.mjs`曾7步全部PASS；RC3删除旧公众排班全表后，原脚本仍等待已移除的“查询号源并预约”标题，**当前原样运行会超时，脚本待后续维护（本轮用户决定暂不更新）** | 功能本身未缺失：2026-12-29走查仅在临时副本更新首页定位后，AI游客问答/白名单/仅内存会话及lab01草稿→开始执行→正式提交→只读留痕全流程再次通过，见`../../05_范天辰_工作区/05_交付与验收/系统功能走查-20261229/证据/07-tech-ai-current-audit.log` |
+| 浏览器 E2E（李陈继范围） | 重置数据并重启后端后 `cd his/his-frontend && node e2e/lcj-flow.mjs` | **7 步全部 PASS**（首页定位已更新为 `[data-testid="registration-explorer"]`；覆盖 AI 游客问答/白名单跳转/仅内存会话，以及 lab01 草稿→开始执行→正式提交→已完成只读与操作留痕） |
 | 截图 | `his/docs/screenshots/` | 原有 5 张 + `lcj-ai-zh-answer.png`、`lcj-tech-worklist-pending.png`、`lcj-tech-completed-readonly.png` |
 | 药房域接口冒烟（96 项） | 重置数据并重启后端后 `HIS_MYSQL=<mysql.exe> python his/scripts/pharmacy-smoke.py` | 96 passed, 0 failed（含第 9 节 AP-01 药品目录维护 18 项）（权限/职责分离、种子、发药负向与成功、退药核收+收费员联动退费、入库与调整、10 并发入库、DB 约束与审计） |
 | 药房域浏览器 E2E（8 步） | 重置数据并重启后端后 `cd his/his-frontend && node e2e/pharmacy-flow.mjs` | 8 步全部 PASS（含 AP-01 新增药品 D-AP01-E2E）（登录直达、发药扣库存、退药核收生成待退费退药单、入库 100→102、流水 60→59/59→60/100→102、390px 无横向溢出、无页面错误） |
