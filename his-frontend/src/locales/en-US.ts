@@ -392,6 +392,7 @@ export default {
   'staff.admin.roles.menus': 'Menus',
   'staff.admin.roles.saveMenus': 'Save menus',
   'staff.admin.roles.saved': 'Role menus saved',
+  'staff.admin.roles.menuScopeNotice': 'Menu codes only control sidebar navigation in the staff portal. API access is enforced on the backend by role (RequireRole annotation); changing menus neither grants nor revokes API permissions.',
   'staff.admin.roles.departments': 'Departments (read-only)',
   'staff.admin.roles.deptCode': 'Department code',
   'staff.admin.roles.deptType': 'Department type',

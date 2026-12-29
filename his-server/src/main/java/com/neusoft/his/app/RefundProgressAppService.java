@@ -20,6 +20,7 @@ import com.neusoft.his.support.NoGenerator;
 import com.neusoft.his.vo.RefundExceptionVO;
 import com.neusoft.his.vo.RefundProgressVO;
 import com.neusoft.his.vo.RefundTimelineStepVO;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -95,7 +96,12 @@ public class RefundProgressAppService {
         exception.setStatus("OPEN");
         exception.setCreatedAt(now);
         exception.setUpdatedAt(now);
-        assistMapper.insertRefundException(exception);
+        try {
+            assistMapper.insertRefundException(exception);
+        } catch (DuplicateKeyException duplicate) {
+            // uk_refund_exception_open 数据库唯一约束兜底：并发下另一请求已先写入OPEN，按已存在处理。
+            throw BusinessException.conflict("refund.exception.alreadyOpen");
+        }
         return buildProgress(settlementMapper.selectById(settlementId), now);
     }
 
@@ -135,7 +141,8 @@ public class RefundProgressAppService {
     @Transactional
     public RefundProgressVO simulateArrival(Long settlementId) {
         AuthContext.requireStaff();
-        Settlement settlement = settlementMapper.selectById(settlementId);
+        // 与公开异常报告共用同一收费单行锁，避免“报告异常”与“模拟到账”并发交叉。
+        Settlement settlement = settlementMapper.selectByIdForUpdate(settlementId);
         if (settlement == null) throw BusinessException.badRequest("settlement.notFound");
         requireRefunded(settlement);
         if (assistMapper.selectOpenRefundException(settlementId) != null) {

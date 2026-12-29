@@ -4,6 +4,8 @@ import com.neusoft.his.common.BusinessException;
 import com.neusoft.his.support.DateFormats;
 import com.neusoft.his.vo.MedicalCardReadVO;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
@@ -43,25 +45,38 @@ public class MedicalCardDemoService {
     }
 
     /**
-     * 在收费事务写入任何业务状态之前调用。失败抛业务异常且不产生收费、处方/医技状态或库存副作用。
-     * 一次性令牌消费后不可重用；绑定当前收费员且过期失效。
+     * 在来源状态/金额/选定方式校验通过后、收费落账前调用。失败抛业务异常且不产生收费、处方/医技状态或库存副作用。
+     * 绑定当前收费员、过期失效；令牌在收费事务进行中被占用，只有收费事务真正提交后才算已消费。
+     * 若收费事务后续任一步骤失败并回滚（如落账/凭据/写库异常），令牌自动恢复，120秒有效期内仍可再次使用。
      */
     public synchronized void consume(Long cashierId, String token, LocalDateTime now) {
         if (token == null || token.isBlank()) {
             throw BusinessException.badRequest("settlement.medicalCard.verificationRequired");
         }
-        Grant grant = grants.get(token.trim());
+        String key = token.trim();
+        Grant grant = grants.get(key);
         if (grant == null) {
             throw BusinessException.badRequest("settlement.medicalCard.verificationRequired");
         }
         if (!grant.expiresAt.isAfter(now)) {
-            grants.remove(token.trim());
+            grants.remove(key);
             throw BusinessException.badRequest("settlement.medicalCard.expired");
         }
         if (!grant.cashierId.equals(cashierId)) {
             throw BusinessException.forbidden("settlement.medicalCard.notOwner");
         }
-        grants.remove(token.trim());
+        grants.remove(key);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            // 复核加固：事务进行中令牌不可被并发再次使用；事务回滚（收费失败）时恢复授权，提交后才永久失效。
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    if (status != TransactionSynchronization.STATUS_COMMITTED) {
+                        grants.putIfAbsent(key, grant);
+                    }
+                }
+            });
+        }
     }
 
     private record Grant(Long cashierId, LocalDateTime expiresAt) {

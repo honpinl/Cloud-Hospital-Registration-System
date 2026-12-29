@@ -392,6 +392,7 @@ export default {
   'staff.admin.roles.menus': '菜单权限',
   'staff.admin.roles.saveMenus': '保存菜单权限',
   'staff.admin.roles.saved': '角色菜单已保存',
+  'staff.admin.roles.menuScopeNotice': '菜单编码只控制员工端侧边栏的导航显示；接口能否调用由后端按角色（RequireRole 注解）校验，增删菜单不会授予或收回接口权限（菜单不等于接口授权）。',
   'staff.admin.roles.departments': '科室主数据（只读）',
   'staff.admin.roles.deptCode': '科室编码',
   'staff.admin.roles.deptType': '科室类型',

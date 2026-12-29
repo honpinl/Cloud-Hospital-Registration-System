@@ -42,3 +42,12 @@
 - 原始P1-B专项脚本仍是本地验收证据，尚未全部整理为仓库可移植脚本。PR验收说明已明确；这是后续自动化套件归档工作，不把本地日志当成仓库可复跑脚本。
 - `init-db.bat`定位mysql与pause是原main基线脚本问题，本次不改变；评审/CI需使用等价schema/data导入或已有环境变量。后续可单独把脚本改为可靠定位/非交互。
 - 规则数值仍是教学候选默认，未经业务正式确认。
+
+## 五、组员复核补充加固（2026-12-29）
+
+在原整改基础上补充以下加固，保持上述口径不变：
+
+1. **替诊“过期”覆盖替诊日**：接受替诊前同时校验原预约日与替诊日；任一日早于当天（MySQL `CURDATE()` 口径）或原挂号已退号/接诊中/完成时，告知单置为 `INVALIDATED` 并返回最新状态，不占替诊排班号源、不改挂号单（审计 `INVALIDATE_STALE`）。公众端失效卡片同步显示。
+2. **退费异常 OPEN 唯一性数据库兜底**：`refund_exception` 新增 `open_settlement_id` 生成列与唯一索引 `uk_refund_exception_open`，并发插入冲突转为 409 `refund.exception.alreadyOpen`；`simulateArrival` 与公开异常报告共用收费单行锁。
+3. **医保演示令牌回滚恢复**：`MedicalCardDemoService.consume` 通过 Spring `TransactionSynchronization` 在事务回滚时恢复授权（事务进行中仍不可被并发复用，提交后才永久失效）；即使失败发生在落账/凭据等后续步骤，同一令牌在120秒有效期内仍可复用。新增2个单测覆盖回滚复用与提交后失效（Maven 73/73）。
+4. **ROOT“角色与菜单”页口径提示**：页面顶部新增提示条（`data-testid="role-menu-scope-notice"`）与中英文词条，明确“菜单编码只控制侧边栏显示，接口授权由后端按角色（RequireRole 注解）校验，菜单不等于接口授权”；`docs/公共接口清单.md` §7 同步白名单与口径。

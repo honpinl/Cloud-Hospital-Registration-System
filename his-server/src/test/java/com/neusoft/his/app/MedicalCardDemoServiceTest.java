@@ -3,8 +3,11 @@ package com.neusoft.his.app;
 import com.neusoft.his.common.BusinessException;
 import com.neusoft.his.vo.MedicalCardReadVO;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -53,5 +56,44 @@ class MedicalCardDemoServiceTest {
         assertEquals("settlement.medicalCard.expired", expired.getMessageKey());
         BusinessException invalid = assertThrows(BusinessException.class, () -> service.read(2L, "MAYBE"));
         assertEquals("demo.medicalCard.invalidScenario", invalid.getMessageKey());
+    }
+
+    @Test
+    void authorizationIsRestoredWhenChargeTransactionRollsBackSoItCanBeReusedAfterFailure() {
+        MedicalCardDemoService scoped = new MedicalCardDemoService();
+        MedicalCardReadVO read = scoped.read(2L, "SUCCESS");
+        LocalDateTime now = LocalDateTime.now();
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            scoped.consume(2L, read.authorizationToken(), now);
+            // 事务进行中令牌被占用：并发第二笔收费不能重复使用同一授权。
+            BusinessException inFlight = assertThrows(BusinessException.class,
+                    () -> scoped.consume(2L, read.authorizationToken(), now));
+            assertEquals("settlement.medicalCard.verificationRequired", inFlight.getMessageKey());
+            List<TransactionSynchronization> synchronizations = TransactionSynchronizationManager.getSynchronizations();
+            synchronizations.forEach(s -> s.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+        // 收费失败回滚后：同一令牌在有效期内可再次使用。
+        assertDoesNotThrow(() -> scoped.consume(2L, read.authorizationToken(), LocalDateTime.now()));
+    }
+
+    @Test
+    void authorizationStaysConsumedOnlyAfterTransactionCommits() {
+        MedicalCardDemoService scoped = new MedicalCardDemoService();
+        MedicalCardReadVO read = scoped.read(2L, "SUCCESS");
+        LocalDateTime now = LocalDateTime.now();
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            scoped.consume(2L, read.authorizationToken(), now);
+            List<TransactionSynchronization> synchronizations = TransactionSynchronizationManager.getSynchronizations();
+            synchronizations.forEach(s -> s.afterCompletion(TransactionSynchronization.STATUS_COMMITTED));
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+        BusinessException reused = assertThrows(BusinessException.class,
+                () -> scoped.consume(2L, read.authorizationToken(), LocalDateTime.now()));
+        assertEquals("settlement.medicalCard.verificationRequired", reused.getMessageKey());
     }
 }
