@@ -1,5 +1,4 @@
-import http from './http'
-
+/** 地图组件通用的医院/院区展示结构；真实医院参考（realHospital.ts）在此基础上扩展等级与来源字段。 */
 export interface Hospital {
   id: number
   hospitalCode: string
@@ -16,25 +15,3 @@ export interface Hospital {
   displayOrder: number
   distanceKm?: number | null
 }
-
-export interface HospitalAnnouncement {
-  id: number
-  category: 'NOTICE' | 'CLOSURE' | 'GUIDE' | string
-  titleZh: string
-  titleEn: string
-  contentZh: string
-  contentEn: string
-  publishedAt: string
-}
-
-export interface HospitalDetail {
-  hospital: Hospital
-  announcements: HospitalAnnouncement[]
-}
-
-/** 公开院区列表；传 lat/lng 时后端按直线距离从近到远排序并返回 distanceKm。 */
-export const listPublicHospitals = (params?: { lat?: number; lng?: number }) =>
-  http.get('/public/hospitals', { params: params || {} })
-
-/** 公开院区详情与院区消息/公告。 */
-export const getPublicHospital = (id: number | string) => http.get(`/public/hospitals/${id}`)

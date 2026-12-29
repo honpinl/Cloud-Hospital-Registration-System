@@ -28,15 +28,14 @@ public class PublicScheduleController {
     public RestBean<ScheduleVO> schedules(@RequestParam(required = false) Long departmentId,
                                           @RequestParam(required = false) Long doctorId,
                                           @RequestParam(required = false) String workDate,
-                                          @RequestParam(required = false) String period,
-                                          @RequestParam(required = false) Long hospitalId) {
-        return RestBean.ok(scheduleAppService.listAvailable(departmentId, doctorId, workDate, period, hospitalId),
+                                          @RequestParam(required = false) String period) {
+        return RestBean.ok(scheduleAppService.listAvailable(departmentId, doctorId, workDate, period),
                 messageService.resolve("common.success"));
     }
 
     @GetMapping("/departments")
-    public RestBean<DepartmentVO> departments(@RequestParam(required = false) Long hospitalId) {
-        return RestBean.ok(scheduleAppService.listDepartments(hospitalId), messageService.resolve("common.success"));
+    public RestBean<DepartmentVO> departments() {
+        return RestBean.ok(scheduleAppService.listDepartments(), messageService.resolve("common.success"));
     }
 
     @GetMapping("/specialty-categories")

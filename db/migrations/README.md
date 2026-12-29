@@ -35,3 +35,4 @@ update-db.bat --no-pause
 | `002_schedule_ops` | 为 `schedule` 增加 `uk_schedule_doctor_slot(doctor_id, work_date, period)` 并向 ROOT 菜单追加 `admin.schedules`，兼容旧库升级到 P1-C 排班运营（均幂等） |
 | `003_hospital_campus` | 新增成都院区 `hospital` 与院区公告 `hospital_announcement`，为 `department` 增加 `hospital_id`（既有科室默认主院区），并补充分院区示例科室、医生与排班；用于院区地图选择、院区消息与按院区挂号 |
 | `004_real_hospital_directory` | 新增 `real_hospital`（6 家成都二甲及以上真实医院参考）与 `real_hospital_department`（官方公开科室及楼栋/楼层/区域位置，逐条保留来源链接与采集日期）；仅作就医指引参考，不代表医院官方挂号 |
+| `005_remove_demo_hospitals` | 删除虚构的东软云医院院区表 `hospital` / `hospital_announcement` 及 `department.hospital_id`，并将原高新/城东模拟科室去院区化改名；保留教学模拟排班/挂号历史和 004 的真实医院参考表 |

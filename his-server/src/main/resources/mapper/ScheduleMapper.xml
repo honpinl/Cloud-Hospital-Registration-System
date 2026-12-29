@@ -12,7 +12,6 @@
         <include refid="joinedSelect"/>
         WHERE sch.enabled = 1 AND sch.work_date &gt;= CURDATE() AND doc.enabled = 1 AND dep.enabled = 1
         <if test="departmentId != null"> AND sch.department_id = #{departmentId}</if>
-        <if test="hospitalId != null"> AND dep.hospital_id = #{hospitalId}</if>
         <if test="doctorId != null"> AND sch.doctor_id = #{doctorId}</if>
         <if test="workDate != null"> AND sch.work_date = #{workDate}</if>
         <if test="period != null and period != ''"> AND sch.period = #{period}</if>

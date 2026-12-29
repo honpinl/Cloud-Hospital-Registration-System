@@ -20,6 +20,8 @@ import java.util.List;
 @Service
 public class RealHospitalAppService {
 
+    private static final double EARTH_RADIUS_KM = 6371.0088;
+
     private final RealHospitalMapper realHospitalMapper;
 
     public RealHospitalAppService(RealHospitalMapper realHospitalMapper) {
@@ -37,7 +39,7 @@ public class RealHospitalAppService {
             throw BusinessException.badRequest("hospital.location.invalid");
         }
         List<RealHospitalVO> list = realHospitalMapper.listEnabled().stream()
-                .map(h -> toVO(h, locate ? HospitalAppService.haversineKm(
+                .map(h -> toVO(h, locate ? haversineKm(
                         lat, lng, h.getLatitude().doubleValue(), h.getLongitude().doubleValue()) : null))
                 .toList();
         if (!locate) return list;
@@ -77,6 +79,16 @@ public class RealHospitalAppService {
                 d.getLocationNoteZh(), d.getLocationNoteEn(),
                 Boolean.TRUE.equals(d.getLocationPublished()), d.getSourceUrl(),
                 DateFormats.format(d.getVerifiedAt()));
+    }
+
+    static double haversineKm(double lat1, double lng1, double lat2, double lng2) {
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLng = Math.toRadians(lng2 - lng1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return EARTH_RADIUS_KM * c;
     }
 
     private static boolean validLat(Double lat) {

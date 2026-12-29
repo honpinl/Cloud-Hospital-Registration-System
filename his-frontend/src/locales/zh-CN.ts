@@ -1127,7 +1127,7 @@ export default {
   "portal.real.loadFailed": "真实医院参考数据加载失败，请稍后重试",
   "portal.real.gradeFilterLabel": "按医院等级筛选",
   "portal.real.empty": "该等级暂无已采集医院",
-  "portal.real.toSimulated": "前往教学模拟挂号院区",
+  "portal.real.toSimulated": "前往教学模拟挂号（非真实号源）",
   "portal.real.deptCount": "已采集 {count} 个官方公开科室",
   "portal.real.viewDetail": "查看官方科室与院内位置",
   "portal.real.footerNote": "试点范围：四川大学华西医院、四川省人民医院、成都市第三人民医院、成都市第二人民医院、成都市妇女儿童中心医院、四川省第五人民医院（二甲）。其它医院后续按方案A逐步补充。",
@@ -1167,4 +1167,7 @@ export default {
   "portal.real.fallbackStep": "医院官网未公开该科室固定楼层和诊室：请先到门诊大厅综合服务台或分诊台咨询，按现场工作人员指引前往。",
   "portal.real.guideDisclaimer": "本指引为“成都真实医院参考（方案A试点）”内容，仅汇总医院官网公开信息，不代表医院官方挂号信息；不提供院内实时导航、不采集定位，不构成医院官方就诊安排。",
   "portal.real.close": "关闭",
+  "portal.home.realReferenceTitle": "成都真实医院参考（二甲及以上）已上线",
+  "portal.home.realReferenceSub": "查看 6 家真实医院的官方公开科室、楼栋/楼层位置与来源说明。",
+  "portal.home.simulationNotice": "教学提示：本页“预约挂号”的科室、医生、排班与号源均为教学模拟虚构数据，不对应任何真实医院；真实医院信息请点击上方「查看官方科室与院内位置」。",
 }

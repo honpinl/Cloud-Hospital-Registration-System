@@ -184,21 +184,24 @@ shixun/
 - **数据库约束**：`schema.sql` 药房表补 `chk_drug_price`、`chk_prescription_item_quantity/amount`、`chk_return_item_quantity`、`chk_stock_flow_type`（5 类白名单）、`chk_stock_flow_change`、`chk_stock_flow_balance`，`stock_flow` 增 `remark` 列与 `idx_stock_flow_occurred`；**已有数据库必须重新执行 `his/init-db.bat`**。
 - **前端**：`pages/staff/PharmacyWorkbench.vue`、`api/pharmacy.ts`、路由 `/staff/pharmacy/workbench`（`meta.roles=['PHARMACIST']`）、`StaffLayout` 菜单、`auth.defaultStaffPath` 直达、`zh-CN.ts`/`en-US.ts` 新增药房与枚举/日志词条。
 
-### 4.9 成都院区地图、院区消息与个人通知所属院区
+### 4.9 原虚构院区功能（已按需求移除）
 
-- **数据与迁移**：`db/migrations/003_hospital_campus.sql`（增量，不重置现有数据）新增成都三院区 `hospital`（主院区/高新院区/城东院区，高德 GCJ-02 坐标）与 `hospital_announcement` 院区消息表，`department` 增加 `hospital_id`（既有 44 个科室/排班/挂号/通知全部保留在主院区），并补充分院区科室、医生与相对日期排班；`schema.sql`/`data.sql` 全新初始化已同步。
-- **接口**：`GET /api/public/hospitals?lat=&lng=`（带定位按直线距离升序并返回 `distanceKm`，非法坐标 400）、`GET /api/public/hospitals/{id}`（院区详情 + 公告）；`GET /api/public/departments?hospitalId=`、`GET /api/public/schedules?hospitalId=` 支持按院区过滤（不传保持旧行为）；`GET /api/public/notifications` 追加 `hospitalId/hospitalNameZh/hospitalNameEn`，个人通知显示所属院区。
-- **前端**：`/hospitals` 院区选择页（浏览器定位 + 高德 JS API 2.0，未配置 Key 时显示可交互院区示意图并提示）、`/hospitals/:id` 院区详情页（简介/电话/地址/院区消息/立即挂号/高德地图外链）、首页顶部当前院区条、顶栏院区切换与按院区过滤号源、个人通知所属院区标签；首次访问首页默认主院区，兼容原流程。
-- **高德 Key 配置**：复制 `his-frontend/.env.example` 为 `his-frontend/.env.local` 填 `VITE_AMAP_KEY`（如启用安全密钥再填 `VITE_AMAP_SECURITY_CODE`），重启 Vite；`.env.local` 已被忽略，不提交仓库。本地无 Key 时高德 URI 外链导航仍可用。
-- **验证**：Maven 89/89（含最新 main 诊后只读测试）；院区接口 23/23；Chrome E2E `node e2e/campus-flow.mjs` 7/7；另在临时库验证 `schema.sql + data.sql` 全新建库成功。详见 `docs/成都院区地图与消息说明.md`。
+- 历史迁移 `003_hospital_campus.sql` 曾新增教学虚构的“东软云医院（主院区/高新院区/城东院区）”及院区公告、`department.hospital_id`。
+- 后续迁移 `005_remove_demo_hospitals.sql` 已删除 `hospital` / `hospital_announcement` 表与 `department.hospital_id`，并把原高新/城东模拟科室改名为“教学模拟内科/儿科/外科门诊”，不再显示任何虚构医院；“东软云医院”仅作为教学系统品牌名称保留。
+- 高德 Key 配置仍有效：复制 `his-frontend/.env.example` 为 `his-frontend/.env.local` 填 `VITE_AMAP_KEY`（如启用安全密钥再填 `VITE_AMAP_SECURITY_CODE`），重启 Vite；`.env.local` 已被忽略，不提交仓库。
 
 ### 4.10 成都真实医院参考（方案A试点，二甲及以上）
 
-- **数据与迁移**：`db/migrations/004_real_hospital_directory.sql`（增量，不重置现有数据）新增 `real_hospital` 与 `real_hospital_department`；首批 6 家真实医院（5 家三甲 + 1 家二甲：四川大学华西医院、四川省人民医院、成都市第三人民医院、成都市第二人民医院、成都市妇女儿童中心医院、四川省第五人民医院），共 205 个官方公开科室条目，其中 37 个科室有医院官网公开的楼栋/楼层/区域位置。`schema.sql`/`data.sql` 基线同步并写入 `004_real_hospital_directory` 迁移记录。
-- **来源与边界**：只整理医院官网公开的科室列表及官方公开的楼栋/楼层/区域/诊室说明，逐条保存 `source_url` 和采集日期 `verified_at`（2026-12-29）；官网未公开固定诊室的科室 `locationPublished=false`，页面明确显示“官网未公开”，不编造房号。所有页面标注“不代表医院官方挂号信息，具体以现场指引/叫号屏为准”；原教学模拟号源/排班仍为虚构数据，真实医院参考不参与挂号写库。
+- **数据与迁移**：`db/migrations/004_real_hospital_directory.sql`（增量，不重置现有数据）新增 `real_hospital` 与 `real_hospital_department`；首批 6 家真实医院（5 家三甲 + 1 家二甲：四川大学华西医院、四川省人民医院、成都市第三人民医院、成都市第二人民医院、成都市妇女儿童中心医院、四川省第五人民医院），共 205 个官方公开科室条目，其中 37 个科室有医院官网公开的楼栋/楼层/区域位置。`schema.sql`/`data.sql` 基线同步并写入迁移记录。
+- **来源与边界**：只整理医院官网公开的科室列表及官方公开的楼栋/楼层/区域/诊室说明，逐条保存 `source_url` 和采集日期 `verified_at`（2026-12-29）；官网未公开固定诊室的科室 `locationPublished=false`，页面明确显示“官网未公开”，不编造房号。所有页面标注“不代表医院官方挂号信息，具体以现场指引/叫号屏为准”；教学模拟号源/排班仍为虚构数据，真实医院参考不参与挂号写库。
 - **接口**：`GET /api/public/real-hospitals?lat=&lng=`（可选按直线距离排序）、`GET /api/public/real-hospitals/{id}`（医院信息 + 科室列表 + 位置字段），游客可访问，只读。
-- **前端**：公众端新增 `/real-hospitals`（高德地图、定位最近、三甲/二甲筛选、免责声明）与 `/real-hospitals/:id`（医院信息、来源/采集日期、科室搜索与分类筛选、位置指引弹窗，字段对应院区/楼栋/楼层/区域/位置说明/建议路线/来源）；导航新增“真实医院”，首页院区条与模拟院区选择页均有入口；模拟院区/挂号流程保持原样。
-- **验证**：Maven 94/94（新增 `RealHospitalAppServiceTest` 5 项）；真实医院接口 24/24；Chrome E2E `node e2e/real-hospitals.mjs` 7/7；临时库验证 `schema.sql + data.sql` 全新建库成功。详见 `docs/成都真实医院参考数据说明.md`。
+- **前端**：公众端 `/real-hospitals`（高德地图、定位最近、三甲/二甲筛选、免责声明）与 `/real-hospitals/:id`（医院信息、来源/采集日期、科室搜索与分类筛选、位置指引弹窗，字段对应院区/楼栋/楼层/区域/位置说明/建议路线/来源）；导航“真实医院”、首页真实医院入口可直接进入；`/hospitals` 与 `/hospitals/:id` 已重定向到真实医院参考路由。
+- **验证**：Maven 89/89（含真实医院 5 项测试，原 5 项虚构院区测试随代码删除）；真实医院接口 27/27；Chrome E2E `node e2e/real-hospitals.mjs` 7/7；临时库验证 `schema.sql + data.sql` 全新建库成功。详见 `docs/成都真实医院参考数据说明.md`。
+
+### 4.11 删除虚构院区，仅保留真实医院（迁移 005）
+
+- `005_remove_demo_hospitals.sql` 删除虚构院区表与 `department.hospital_id`；原模拟科室/医生/排班/既有挂号与通知历史保留为“教学模拟挂号”（非真实医院），科室名称去掉“高新/城东”虚构分院区字样。
+- 前端删除虚构院区选择/详情页与院区切换条；首页新增“成都真实医院参考已上线”入口与“本页预约挂号为教学模拟、不对应任何真实医院”提示；个人通知不再显示虚构院区字段；`/hospitals` 等旧地址自动重定向到 `/real-hospitals`。
 
 ## 5. 测试与验收证据
 

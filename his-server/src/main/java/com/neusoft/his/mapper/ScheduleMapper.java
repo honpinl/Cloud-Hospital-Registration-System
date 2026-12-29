@@ -11,8 +11,7 @@ public interface ScheduleMapper {
     List<Schedule> listAvailable(@Param("departmentId") Long departmentId,
                                  @Param("doctorId") Long doctorId,
                                  @Param("workDate") LocalDate workDate,
-                                 @Param("period") String period,
-                                 @Param("hospitalId") Long hospitalId);
+                                 @Param("period") String period);
     Schedule selectById(@Param("id") Long id);
     Schedule selectByIdForUpdate(@Param("id") Long id);
     int decrementSlot(@Param("id") Long id);

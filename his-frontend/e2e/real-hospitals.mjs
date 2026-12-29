@@ -123,10 +123,12 @@ try {
     await page.waitForURL((u) => pathOf(u) === '/real-hospitals', { timeout: 8000 })
     await page.locator('[data-testid="real-hospitals-page"]').waitFor({ state: 'visible', timeout: 8000 })
     await page.goto(BASE + '/hospitals', { waitUntil: 'networkidle' })
-    await page.locator('[data-testid="select-to-real-hospitals"]').click()
     await page.waitForURL((u) => pathOf(u) === '/real-hospitals', { timeout: 8000 })
     assert((await text(page.locator('header .portal-nav .nav-link.active'))).includes('真实医院'), 'nav item should be active')
-    ok('华西医院 37 个官方科室正确展示未公开提示；首页与模拟院区页均可进入真实医院参考，导航高亮正常')
+    await page.goto(BASE + '/', { waitUntil: 'networkidle' })
+    assert((await text(page.locator('[data-testid="home-simulation-notice"]'))).includes('不对应任何真实医院'), 'home should clearly mark simulated booking as fictional')
+    assert((await page.locator('[data-testid="home-campus-banner"]').count()) === 0, 'fictional campus banner must be removed from home')
+    ok('华西医院 37 个官方科室正确展示未公开提示；首页真实医院入口正常，/hospitals 已重定向到真实医院，首页明示模拟挂号不对应真实医院且无虚构院区条')
     await ctx.close()
   }
 

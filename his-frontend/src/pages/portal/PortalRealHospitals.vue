@@ -166,7 +166,7 @@ onMounted(async () => {
       >
         {{ locale === 'en-US' ? g.labelEn : g.labelZh }} <b>{{ g.count }}</b>
       </button>
-      <router-link class="sim-link" to="/hospitals" data-testid="real-to-sim-link">
+      <router-link class="sim-link" to="/" data-testid="real-to-sim-link">
         {{ t('portal.real.toSimulated') }} →
       </router-link>
     </div>

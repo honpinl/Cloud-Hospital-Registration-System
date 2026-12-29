@@ -1127,7 +1127,7 @@ export default {
   "portal.real.loadFailed": "Failed to load the real hospital reference; please try again",
   "portal.real.gradeFilterLabel": "Filter by hospital grade",
   "portal.real.empty": "No collected hospitals in this grade",
-  "portal.real.toSimulated": "Go to teaching simulated campuses",
+  "portal.real.toSimulated": "Go to teaching simulated booking (not real slots)",
   "portal.real.deptCount": "{count} official departments collected",
   "portal.real.viewDetail": "View official departments & locations",
   "portal.real.footerNote": "Pilot scope: West China Hospital, Sichuan Provincial People's Hospital, Chengdu Third People's Hospital, Chengdu Second People's Hospital, Chengdu Women's and Children's Central Hospital, Sichuan Fifth People's Hospital (Secondary A). More hospitals will follow Pilot A.",
@@ -1167,4 +1167,7 @@ export default {
   "portal.real.fallbackStep": "The hospital website does not publish a fixed floor or room for this department. Ask at the outpatient hall service desk or triage desk and follow staff directions.",
   "portal.real.guideDisclaimer": "This guide belongs to the Chengdu real hospital reference (Pilot A) and only summarizes official public website information; it does not represent official hospital registration information. It provides no live indoor navigation, collects no location, and is not an official hospital appointment arrangement.",
   "portal.real.close": "Close",
+  "portal.home.realReferenceTitle": "Chengdu real hospital reference (Grade IIA+) is now available",
+  "portal.home.realReferenceSub": "Explore official public departments, building/floor locations and sources for 6 real hospitals.",
+  "portal.home.simulationNotice": "Teaching note: departments, doctors, schedules and slots under “Appointments” on this page are fictional teaching data and do not correspond to any real hospital. For real hospital information, use “View official departments & locations” above.",
 }

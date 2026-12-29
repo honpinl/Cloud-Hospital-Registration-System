@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
@@ -9,18 +9,14 @@ import { checkMyDuplicate } from '../../api/p1b'
 import { getMyCredits } from '../../api/p1b'
 import { listMyPatients } from '../../api/patient'
 import { useAuthStore } from '../../stores/auth'
-import { useHospitalStore } from '../../stores/hospital'
-import { localizedHospitalAddress, localizedHospitalName } from '../../utils/hospital'
 import CancelDeadlineNotice from '../../components/CancelDeadlineNotice.vue'
 import RegistrationExplorer from '../../components/RegistrationExplorer.vue'
 import RuleInfoButton from '../../components/RuleInfoButton.vue'
 import { loadP1bPolicy } from '../../utils/p1bRules'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const router = useRouter()
 const auth = useAuthStore()
-const hospitalStore = useHospitalStore()
-const currentHospital = computed(() => hospitalStore.selected)
 
 const departments = ref<any[]>([])
 const specialtyCategories = ref<any[]>([])
@@ -40,8 +36,7 @@ const duplicateWarnings = ref<any[]>([])
 const credits = ref<any[]>([])
 
 async function loadDepartments() {
-  const hospitalId = hospitalStore.selected?.id
-  const res: any = await getPublicDepartments(hospitalId ? { hospitalId } : undefined)
+  const res: any = await getPublicDepartments()
   departments.value = res.list || []
 }
 
@@ -53,8 +48,7 @@ async function loadSpecialtyCategories() {
 async function loadSchedules() {
   loading.value = true
   try {
-    const hospitalId = hospitalStore.selected?.id
-    const res: any = await getPublicSchedules(hospitalId ? { hospitalId } : {})
+    const res: any = await getPublicSchedules({})
     schedules.value = res.list || []
   } catch (e: any) {
     ElMessage.error(e.message || t('common.failed'))
@@ -131,11 +125,6 @@ function goMyRegistrations() {
 }
 
 onMounted(async () => {
-  try {
-    await hospitalStore.ensureLoaded()
-  } catch {
-    // 院区列表不可用时回退到旧版全量号源查询，不阻塞挂号主流程
-  }
   // 独立数据并行请求：政策/信誉/科室/目录/排班互不阻塞，显著降低冷启动窗口。
   const supporting = (async () => {
     await loadP1bPolicy()
@@ -152,24 +141,19 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section v-if="currentHospital" class="campus-banner" data-testid="home-campus-banner">
+  <section class="campus-banner real-reference-banner" data-testid="home-real-banner">
     <div class="campus-banner-main">
-      <span class="campus-badge">{{ t('portal.hospital.currentCampus') }}</span>
-      <strong data-testid="home-campus-name">{{ localizedHospitalName(currentHospital, locale) }}</strong>
-      <span class="campus-address">{{ localizedHospitalAddress(currentHospital, locale) }}</span>
+      <span class="campus-badge">{{ t('portal.real.entry') }}</span>
+      <strong>{{ t('portal.home.realReferenceTitle') }}</strong>
+      <span class="campus-address">{{ t('portal.home.realReferenceSub') }}</span>
     </div>
     <div class="campus-banner-actions">
-      <router-link class="campus-pill primary" to="/hospitals" data-testid="home-choose-campus">
-        {{ t('portal.hospital.chooseNearest') }} →
-      </router-link>
-      <router-link class="campus-pill" :to="`/hospitals/${currentHospital.id}`" data-testid="home-campus-messages">
-        {{ t('portal.hospital.campusMessages') }} →
-      </router-link>
-      <router-link class="campus-pill" to="/real-hospitals" data-testid="home-real-hospitals">
-        {{ t('portal.real.entry') }} →
+      <router-link class="campus-pill primary" to="/real-hospitals" data-testid="home-real-hospitals">
+        {{ t('portal.real.viewDetail') }} →
       </router-link>
     </div>
   </section>
+  <div class="simulation-notice" data-testid="home-simulation-notice">{{ t('portal.home.simulationNotice') }}</div>
 
   <section class="hero">
     <div class="hero-copy">
@@ -359,6 +343,16 @@ onMounted(async () => {
   background: var(--color-brand-ink);
   border-color: var(--color-brand-ink);
   color: #fff;
+}
+.simulation-notice {
+  margin: -4px 0 12px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(217, 119, 6, 0.32);
+  background: rgba(254, 243, 199, 0.55);
+  color: #7c4a03;
+  font-size: 0.8em;
+  line-height: 1.6;
 }
 .hero {
   position: relative;

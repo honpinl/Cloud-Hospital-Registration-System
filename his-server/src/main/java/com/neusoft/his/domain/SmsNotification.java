@@ -15,9 +15,6 @@ public class SmsNotification {
     private String content;
     private String status;
     private String provider;
-    private Long hospitalId;
-    private String hospitalNameZh;
-    private String hospitalNameEn;
     private LocalDateTime simulatedSentAt;
     private LocalDateTime createdAt;
 
@@ -43,12 +40,6 @@ public class SmsNotification {
     public void setStatus(String status) { this.status = status; }
     public String getProvider() { return provider; }
     public void setProvider(String provider) { this.provider = provider; }
-    public Long getHospitalId() { return hospitalId; }
-    public void setHospitalId(Long hospitalId) { this.hospitalId = hospitalId; }
-    public String getHospitalNameZh() { return hospitalNameZh; }
-    public void setHospitalNameZh(String hospitalNameZh) { this.hospitalNameZh = hospitalNameZh; }
-    public String getHospitalNameEn() { return hospitalNameEn; }
-    public void setHospitalNameEn(String hospitalNameEn) { this.hospitalNameEn = hospitalNameEn; }
     public LocalDateTime getSimulatedSentAt() { return simulatedSentAt; }
     public void setSimulatedSentAt(LocalDateTime simulatedSentAt) { this.simulatedSentAt = simulatedSentAt; }
     public LocalDateTime getCreatedAt() { return createdAt; }

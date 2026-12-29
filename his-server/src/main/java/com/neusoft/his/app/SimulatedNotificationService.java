@@ -157,8 +157,7 @@ public class SimulatedNotificationService {
     private SmsNotificationVO toVO(SmsNotification n) {
         return new SmsNotificationVO(n.getId(), n.getNotificationNo(), n.getRegistrationId(), n.getRecipientPhoneMask(),
                 n.getTemplateCode(), n.getLanguage(), n.getContent(), n.getStatus(), n.getProvider(),
-                DateFormats.format(n.getSimulatedSentAt()),
-                n.getHospitalId(), n.getHospitalNameZh(), n.getHospitalNameEn());
+                DateFormats.format(n.getSimulatedSentAt()));
     }
 
     private static LocalDateTime cancelDeadline(Registration r) {

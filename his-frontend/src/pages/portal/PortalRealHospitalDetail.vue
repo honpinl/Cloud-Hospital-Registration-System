@@ -142,7 +142,7 @@ watch(() => route.params.id, () => {
       <button type="button" class="back-link" data-testid="back-to-real-hospitals" @click="router.push('/real-hospitals')">
         ← {{ t('portal.real.back') }}
       </button>
-      <router-link class="sim-link" to="/hospitals" data-testid="detail-to-sim-link">
+      <router-link class="sim-link" to="/" data-testid="detail-to-sim-link">
         {{ t('portal.real.toSimulated') }} →
       </router-link>
     </div>

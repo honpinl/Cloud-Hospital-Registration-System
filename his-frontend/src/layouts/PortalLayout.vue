@@ -1,30 +1,17 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '../stores/auth'
 import { usePreferenceStore } from '../stores/preference'
-import { useHospitalStore } from '../stores/hospital'
-import { localizedHospitalName } from '../utils/hospital'
 import { publicLogout } from '../api/auth'
 import PortalAiAssistant from '../components/PortalAiAssistant.vue'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
 const pref = usePreferenceStore()
-const hospitalStore = useHospitalStore()
-const currentCampusName = computed(() =>
-  hospitalStore.selected ? localizedHospitalName(hospitalStore.selected, locale.value) : t('portal.hospital.chooseCampus')
-)
-
-onMounted(() => {
-  hospitalStore.ensureLoaded().catch(() => {
-    // 院区列表加载失败不阻塞公众端主流程
-  })
-})
 
 const navItems = [
   { path: '/', key: 'portal.nav.home' },
@@ -118,15 +105,6 @@ function isActive(path: string) {
         </nav>
 
         <div class="portal-tools">
-          <router-link
-            to="/hospitals"
-            class="tool-campus"
-            data-testid="header-campus-switch"
-            :title="t('portal.hospital.switchCampus')"
-          >
-            <span class="tool-campus-pin" aria-hidden="true">⌖</span>
-            <span class="tool-campus-name">{{ currentCampusName }}</span>
-          </router-link>
           <select class="tool-select" :value="pref.language" :aria-label="t('common.language')" @change="onLanguageChange">
             <option value="zh-CN">中文</option>
             <option value="en-US">English</option>
