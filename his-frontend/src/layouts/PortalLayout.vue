@@ -370,6 +370,18 @@ function isActive(path: string) {
 }
 
 @media (max-width: 560px) {
+  .portal-head-inner {
+    padding: 10px 8px;
+  }
+  .portal-brand {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .portal-brand b,
+  .portal-brand small {
+    overflow-wrap: anywhere;
+  }
   .portal-brand b {
     font-size: 1em;
   }
