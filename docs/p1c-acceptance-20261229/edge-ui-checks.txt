@@ -1,0 +1,8 @@
+PASS ROOT登录后侧栏出现“排班运营”，页面正常显示种子排班及教学候选边界（停诊不自动取消/替诊，仅ROOT）
+PASS 真实Edge新开：选择医生、默认明天上午、总号源20并保存→成功消息关闭弹窗；API/DB回读新排班启用、总/余20
+PASS 真实Edge调号源20→30：后台/刷新表返回总30余30，审计写入
+PASS 真实Edge停诊：必填原因提交后启用=false、号源保留30；状态标签/操作来自真实库
+PASS 真实Edge复诊：确认后重新启用且剩余号源仍30，未凭空加号
+PASS 真实Edge全程无未捕获异常/console.error
+
+P1C SCHEDULE ADMIN UI: 6 checks passed

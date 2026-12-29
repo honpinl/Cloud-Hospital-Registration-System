@@ -277,6 +277,7 @@ export default {
   'staff.menu.admin.roles': 'Roles & menus',
   'staff.menu.admin.logs': 'Audit logs',
   'staff.menu.admin.tech-items': 'Tech item catalog',
+  'staff.menu.admin.schedules': 'Schedule operations',
   'staff.menu.cashier.schedules': 'Schedule query',
   'staff.menu.cashier.patients': 'Patient archive',
   'staff.menu.cashier.registration': 'Window registration & cancellation',

@@ -8,3 +8,7 @@ export const createStaffAccount = (data: any) => http.post('/staff/admin/staff-a
 export const updateStaffAccount = (id: number, data: any) => http.put(`/staff/admin/staff-accounts/${id}`, data)
 export const resetStaffPassword = (id: number, data: any) => http.post(`/staff/admin/staff-accounts/${id}/reset-password`, data)
 export const listBusinessLogs = (params: any) => http.get('/staff/admin/business-logs', { params })
+export const listAdminSchedules = (params: any) => http.get('/staff/admin/schedules', { params })
+export const createAdminSchedule = (data: any) => http.post('/staff/admin/schedules', data)
+export const adjustAdminScheduleSlots = (id: number, data: any) => http.put(`/staff/admin/schedules/${id}/slots`, data)
+export const changeAdminScheduleStatus = (id: number, data: any) => http.put(`/staff/admin/schedules/${id}/status`, data)

@@ -183,6 +183,7 @@ CREATE TABLE schedule (
     PRIMARY KEY (id),
     KEY idx_schedule_query (work_date, department_id, enabled),
     KEY idx_schedule_doctor (doctor_id),
+    UNIQUE KEY uk_schedule_doctor_slot (doctor_id, work_date, period),
     CONSTRAINT fk_schedule_doctor FOREIGN KEY (doctor_id) REFERENCES staff_account (id),
     CONSTRAINT fk_schedule_department FOREIGN KEY (department_id) REFERENCES department (id),
     CONSTRAINT chk_schedule_slots CHECK (remaining_slots >= 0 AND remaining_slots <= total_slots)
