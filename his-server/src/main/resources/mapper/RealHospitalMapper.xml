@@ -17,8 +17,16 @@
         WHERE h.id = #{id} AND h.enabled = 1
     </select>
     <select id="listDepartmentsByHospitalId" resultType="com.neusoft.his.domain.RealHospitalDepartment">
-        SELECT * FROM real_hospital_department
-        WHERE hospital_id = #{hospitalId} AND enabled = 1
-        ORDER BY display_order, id
+        SELECT d.*, dep.id AS booking_department_id
+        FROM real_hospital_department d
+        LEFT JOIN department dep ON dep.real_department_id = d.id AND dep.enabled = 1
+        WHERE d.hospital_id = #{hospitalId} AND d.enabled = 1
+        ORDER BY d.display_order, d.id
+    </select>
+    <select id="selectDepartmentById" resultType="com.neusoft.his.domain.RealHospitalDepartment">
+        SELECT d.*, dep.id AS booking_department_id
+        FROM real_hospital_department d
+        LEFT JOIN department dep ON dep.real_department_id = d.id AND dep.enabled = 1
+        WHERE d.id = #{id} AND d.enabled = 1
     </select>
 </mapper>

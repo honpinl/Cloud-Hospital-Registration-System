@@ -3,14 +3,19 @@
 <mapper namespace="com.neusoft.his.mapper.ScheduleMapper">
     <sql id="joinedSelect">
         SELECT sch.*, doc.name_zh AS doctor_name_zh, doc.name_en AS doctor_name_en,
-               dep.name_zh AS department_name_zh, dep.name_en AS department_name_en, dep.dept_code AS department_code
+               dep.name_zh AS department_name_zh, dep.name_en AS department_name_en, dep.dept_code AS department_code,
+               dep.real_hospital_id AS real_hospital_id, dep.real_department_id AS real_department_id,
+               rh.name_zh AS real_hospital_name_zh, rh.name_en AS real_hospital_name_en
         FROM schedule sch
         JOIN staff_account doc ON sch.doctor_id = doc.id
         JOIN department dep ON sch.department_id = dep.id
+        LEFT JOIN real_hospital rh ON dep.real_hospital_id = rh.id
     </sql>
     <select id="listAvailable" resultType="com.neusoft.his.domain.Schedule">
         <include refid="joinedSelect"/>
         WHERE sch.enabled = 1 AND sch.work_date &gt;= CURDATE() AND doc.enabled = 1 AND dep.enabled = 1
+          AND dep.real_hospital_id IS NOT NULL AND rh.id IS NOT NULL AND rh.enabled = 1
+        <if test="realHospitalId != null"> AND dep.real_hospital_id = #{realHospitalId}</if>
         <if test="departmentId != null"> AND sch.department_id = #{departmentId}</if>
         <if test="doctorId != null"> AND sch.doctor_id = #{doctorId}</if>
         <if test="workDate != null"> AND sch.work_date = #{workDate}</if>

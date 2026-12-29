@@ -6,11 +6,14 @@
                p.document_no AS patient_document_no, p.phone AS patient_phone,
                doc.name_zh AS doctor_name_zh, doc.name_en AS doctor_name_en,
                dep.name_zh AS department_name_zh, dep.name_en AS department_name_en,
+               dep.real_hospital_id AS real_hospital_id, dep.real_department_id AS real_department_id,
+               rh.name_zh AS real_hospital_name_zh, rh.name_en AS real_hospital_name_en,
                sch.work_date AS schedule_work_date, sch.period AS schedule_period
         FROM registration r
         JOIN patient p ON r.patient_id = p.id
         JOIN staff_account doc ON r.doctor_id = doc.id
         JOIN department dep ON r.department_id = dep.id
+        LEFT JOIN real_hospital rh ON dep.real_hospital_id = rh.id
         JOIN schedule sch ON r.schedule_id = sch.id
     </sql>
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">

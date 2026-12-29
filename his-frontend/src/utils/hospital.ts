@@ -12,11 +12,19 @@ export function localizedHospitalIntro(h: Pick<Hospital, 'introZh' | 'introEn'>,
   return locale === 'en-US' ? (h.introEn || h.introZh || '') : (h.introZh || h.introEn || '')
 }
 
-/** 取括号中的院区短名，例如“东软云医院（高新院区）”→“高新院区”。 */
+/**
+ * 地图/小卡片短名：
+ * - 教学模拟院区名（如“东软云医院（高新院区）”）取括号内的院区名；
+ * - 真实医院去掉“成都市”前缀与括号内别名（如“四川省第三人民医院（…）”→“四川省第三人民医院”）。
+ */
 export function shortHospitalName(h: Pick<Hospital, 'nameZh' | 'nameEn'>, locale: string): string {
   const full = localizedHospitalName(h, locale)
-  const matched = full.match(/[（(]([^）)]+)[）)]/)
-  return matched ? matched[1] : full
+  if (full.startsWith('东软云医院')) {
+    const matched = full.match(/[（(]([^）)]+)[）)]/)
+    return matched ? matched[1] : full
+  }
+  const short = full.replace(/^成都市/, '').replace(/[（(][^）)]*[）)]/g, '').trim()
+  return short || full
 }
 
 /** 高德 URI：无需 JS Key 即可打开高德地图网页查看/导航到院区（GCJ-02）。 */

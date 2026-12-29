@@ -82,13 +82,13 @@ CREATE TABLE specialty_category (
     CONSTRAINT chk_specialty_level CHECK (level_no BETWEEN 1 AND 4)
 ) ENGINE = InnoDB COMMENT = '公众挂号科室分类树（教学演示目录，最多四级）';
 
--- 成都真实医院参考（方案A试点）：仅作就医指引，不代表医院官方挂号
+-- 龙泉驿区真实医院参考（二乙及以上）：仅作就医指引与教学模拟挂号的医院归属，不代表医院官方挂号
 CREATE TABLE real_hospital (
     id                BIGINT        NOT NULL AUTO_INCREMENT,
     hospital_code     VARCHAR(40)   NOT NULL,
     name_zh           VARCHAR(100)  NOT NULL,
     name_en           VARCHAR(160)  NULL,
-    grade_code        VARCHAR(20)   NOT NULL COMMENT 'TERTIARY_A/TERTIARY_B/SECONDARY_A',
+    grade_code        VARCHAR(20)   NOT NULL COMMENT 'TERTIARY_A/TERTIARY_B/TERTIARY/SECONDARY_A/SECONDARY_B',
     grade_label_zh    VARCHAR(20)   NOT NULL,
     grade_label_en    VARCHAR(40)   NOT NULL,
     district          VARCHAR(40)   NOT NULL,
@@ -110,7 +110,7 @@ CREATE TABLE real_hospital (
     PRIMARY KEY (id),
     UNIQUE KEY uk_real_hospital_code (hospital_code),
     KEY idx_real_hospital_enabled (enabled, display_order)
-) ENGINE = InnoDB COMMENT = '成都真实医院参考（二甲及以上试点；来源官网公开信息）';
+) ENGINE = InnoDB COMMENT = '龙泉驿区真实医院参考（二乙及以上；来源官网公开信息）';
 
 CREATE TABLE real_hospital_department (
     id                  BIGINT        NOT NULL AUTO_INCREMENT,
@@ -143,7 +143,9 @@ CREATE TABLE department (
     id          BIGINT       NOT NULL AUTO_INCREMENT,
     dept_code   VARCHAR(30)  NOT NULL,
     dept_type   VARCHAR(20)  NOT NULL COMMENT 'CLINICAL/CHECK/LAB/TREATMENT/PHARMACY',
-    specialty_id BIGINT      NULL COMMENT '可挂号科室映射到分类树叶子；非挂号/历史科室可为空',
+    specialty_id BIGINT      NULL COMMENT '旧教学分类树叶子映射（历史兼容，可为空）',
+    real_hospital_id   BIGINT NULL COMMENT '真实医院参考ID（教学模拟挂号归属）',
+    real_department_id BIGINT NULL COMMENT '真实医院公开科室ID',
     name_zh     VARCHAR(60)  NOT NULL,
     name_en     VARCHAR(100) NOT NULL,
     enabled     TINYINT(1)   NOT NULL DEFAULT 1,
@@ -151,9 +153,13 @@ CREATE TABLE department (
     updated_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uk_department_code (dept_code),
+    UNIQUE KEY uk_department_real_department (real_department_id),
     KEY idx_department_specialty (specialty_id),
-    CONSTRAINT fk_department_specialty FOREIGN KEY (specialty_id) REFERENCES specialty_category (id)
-) ENGINE = InnoDB COMMENT = '科室主数据（教学模拟挂号科室）';
+    KEY idx_department_real_hospital (real_hospital_id, enabled),
+    CONSTRAINT fk_department_specialty FOREIGN KEY (specialty_id) REFERENCES specialty_category (id),
+    CONSTRAINT fk_department_real_hospital FOREIGN KEY (real_hospital_id) REFERENCES real_hospital (id),
+    CONSTRAINT fk_department_real_department FOREIGN KEY (real_department_id) REFERENCES real_hospital_department (id)
+) ENGINE = InnoDB COMMENT = '科室主数据（教学模拟挂号科室；real_hospital_id 关联龙泉驿区真实医院参考）';
 
 CREATE TABLE staff_account (
     id            BIGINT       NOT NULL AUTO_INCREMENT,

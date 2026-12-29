@@ -28,11 +28,13 @@ try {
   await page.goto(BASE + '/', { waitUntil: 'networkidle' })
   const explorer = page.locator('[data-testid="registration-explorer"]')
   await explorer.locator('[data-testid="registration-date-strip"] .date-card').first().waitFor({ timeout: 10000 })
-  const categoryTexts = (await explorer.locator('.category-chip strong').allInnerTexts()).map((x) => x.trim())
+  const hospitalChips = await page.locator('button[data-testid^="booking-hospital-"]').count()
+  const categoryTexts = (await explorer.locator('[data-testid="department-category-chips"] .category-chip strong').allInnerTexts()).map((x) => x.trim())
   const dateCards = await explorer.locator('[data-testid="registration-date-strip"] .date-card').count()
-  if (dateCards !== 7 || categoryTexts.length !== 10 || categoryTexts[0] !== '内科' || !categoryTexts.includes('康复医学科')) fail(`new public registration explorer unexpected: ${categoryTexts} / ${dateCards}`)
+  if (hospitalChips !== 6) fail(`expected 6 Longquanyi hospital chips, got ${hospitalChips}`)
+  if (dateCards !== 7 || categoryTexts.length !== 7 || categoryTexts[0] !== '全部' || !categoryTexts.includes('内科') || !categoryTexts.includes('中医')) fail(`hospital-scoped registration explorer unexpected: ${categoryTexts} / ${dateCards}`)
   if (await page.locator('.el-table').count() !== 0) fail('legacy public schedule table is still rendered')
-  ok('public home renders guided registration: 10 top-level categories and 7-day availability strip')
+  ok('public home renders hospital-scoped registration: 6 Longquanyi hospitals, ALL + 6 category chips and 7-day availability strip')
   await page.screenshot({ path: path.join(shotsDir, 'portal-home.png'), fullPage: false })
 
   // 2. 公众登录（原型风格分栏登录页）

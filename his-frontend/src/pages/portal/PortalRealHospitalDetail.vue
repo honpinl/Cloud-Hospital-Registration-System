@@ -16,6 +16,7 @@ import {
   localizedHospitalIntro,
   localizedHospitalName
 } from '../../utils/hospital'
+import { setSelectedBookingHospitalId } from '../../utils/bookingHospital'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -89,6 +90,20 @@ function locationSummary(d: RealHospitalDepartment): string {
 function openGuide(d: RealHospitalDepartment): void {
   activeDept.value = d
   guideVisible.value = true
+}
+
+/** 进入首页预约挂号：记住所选医院，按该医院公开科室加载教学模拟号源。 */
+function bookHospital(): void {
+  if (!hospital.value) return
+  setSelectedBookingHospitalId(hospital.value.id)
+  router.push({ path: '/', query: { hospital: String(hospital.value.id) } })
+}
+
+/** 进入首页预约挂号并预选该科室；医生/排班/号源均为教学模拟。 */
+function bookDepartment(d: RealHospitalDepartment): void {
+  if (!hospital.value || !d.bookingDepartmentId) return
+  setSelectedBookingHospitalId(hospital.value.id)
+  router.push({ path: '/', query: { hospital: String(hospital.value.id), realDepartment: String(d.id) } })
 }
 
 const guideSteps = computed<string[]>(() => {
@@ -182,6 +197,9 @@ watch(() => route.params.id, () => {
           </div>
         </div>
         <div class="hero-actions">
+          <button type="button" class="book-btn" data-testid="real-book-hospital" @click="bookHospital">
+            {{ t('portal.real.bookNow') }} →
+          </button>
           <a class="nav-btn" :href="amapNavigationUrl(hospital)" target="_blank" rel="noopener noreferrer" data-testid="real-open-amap">
             {{ t('portal.hospital.openAmap') }} ↗
           </a>
@@ -200,7 +218,10 @@ watch(() => route.params.id, () => {
 
       <div class="reference-notice" role="note" data-testid="real-detail-disclaimer">
         <span class="notice-mark" aria-hidden="true">ⓘ</span>
-        <span>{{ t('portal.real.disclaimer') }}</span>
+        <span>
+          {{ t('portal.real.disclaimer') }}
+          <strong class="notice-sub">{{ t('portal.real.bookHint') }}</strong>
+        </span>
       </div>
 
       <div class="detail-grid">
@@ -284,7 +305,10 @@ watch(() => route.params.id, () => {
           >
             <div class="dept-card-top">
               <h3>{{ deptName(d) }}</h3>
-              <span class="cat-tag">{{ catLabel(d.categoryZh, d.categoryEn) }}</span>
+              <span class="dept-tags">
+                <span v-if="d.bookingDepartmentId" class="book-tag" :data-testid="`dept-bookable-${d.id}`">{{ t('portal.real.bookableTag') }}</span>
+                <span class="cat-tag">{{ catLabel(d.categoryZh, d.categoryEn) }}</span>
+              </span>
             </div>
             <p class="dept-location" :class="{ muted: !d.locationPublished }">
               <span aria-hidden="true">{{ d.locationPublished ? '📍' : 'ℹ' }}</span>
@@ -295,15 +319,27 @@ watch(() => route.params.id, () => {
               <span class="loc-state" :class="{ on: d.locationPublished }">
                 {{ d.locationPublished ? t('portal.real.locationPublished') : t('portal.real.locationUnpublished') }}
               </span>
-              <el-button
-                type="primary"
-                plain
-                size="small"
-                :data-testid="`dept-guide-${d.id}`"
-                @click="openGuide(d)"
-              >
-                {{ t('portal.real.viewGuide') }} →
-              </el-button>
+              <span class="dept-actions">
+                <el-button
+                  v-if="d.bookingDepartmentId"
+                  type="primary"
+                  size="small"
+                  :data-testid="`dept-book-${d.id}`"
+                  @click="bookDepartment(d)"
+                >
+                  {{ t('portal.real.bookDept') }} →
+                </el-button>
+                <span v-else class="ref-only">{{ t('portal.real.referenceOnly') }}</span>
+                <el-button
+                  type="primary"
+                  plain
+                  size="small"
+                  :data-testid="`dept-guide-${d.id}`"
+                  @click="openGuide(d)"
+                >
+                  {{ t('portal.real.viewGuide') }} →
+                </el-button>
+              </span>
             </div>
           </article>
         </div>
@@ -418,10 +454,15 @@ watch(() => route.params.id, () => {
 .fact-label { font-size: 0.72em; font-weight: 700; letter-spacing: 0.06em; color: #9eddd4; }
 .fact-value { font-size: 0.88em; line-height: 1.55; color: #fff; }
 .hero-actions { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; min-width: 190px; }
-.nav-btn, .site-btn {
+.nav-btn, .site-btn, .book-btn {
   display: inline-flex; align-items: center; justify-content: center; padding: 10px 16px; border-radius: 999px;
   text-decoration: none; font-size: 0.86em; font-weight: 800; transition: background 0.15s ease;
 }
+.book-btn {
+  border: 0; background: #ffd166; color: #5b3600; font-family: inherit; cursor: pointer;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16);
+}
+.book-btn:hover { background: #ffdf8a; }
 .nav-btn { background: #f8fffd; color: #0b5f5c; }
 .nav-btn:hover { background: #e8fbf6; }
 .site-btn { border: 1px solid rgba(255, 255, 255, 0.5); color: #fff; }
@@ -431,6 +472,7 @@ watch(() => route.params.id, () => {
   border: 1px solid rgba(217, 119, 6, 0.35); background: rgba(254, 243, 199, 0.65); color: #7c4a03; font-size: 0.84em; line-height: 1.65;
 }
 .notice-mark { font-size: 1.05em; line-height: 1.4; }
+.notice-sub { display: block; margin-top: 5px; font-weight: 700; }
 .detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: 16px; align-items: stretch; }
 .source-panel { border-radius: 20px; border: 1px solid var(--color-border); background: var(--color-surface); padding: 18px 20px; }
 .source-panel h2 { margin: 0 0 10px; font-size: 1.02em; }
@@ -460,7 +502,9 @@ watch(() => route.params.id, () => {
 .dept-card.has-location { border-color: rgba(13, 148, 136, 0.32); }
 .dept-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .dept-card-top h3 { margin: 0; font-size: 0.95em; line-height: 1.45; color: var(--color-text); }
+.dept-tags { flex: 0 0 auto; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .cat-tag { flex: 0 0 auto; border-radius: 6px; padding: 1px 7px; background: var(--color-bg-soft); color: var(--color-text-2); font-size: 0.68em; font-weight: 700; white-space: nowrap; }
+.book-tag { border-radius: 6px; padding: 1px 7px; background: rgba(13, 148, 136, 0.14); color: var(--color-brand-ink); font-size: 0.68em; font-weight: 800; white-space: nowrap; }
 .dept-location { margin: 0; color: var(--color-brand-ink); font-size: 0.83em; font-weight: 700; line-height: 1.55; }
 .dept-location.muted { color: var(--color-text-2); font-weight: 600; }
 .dept-note {
@@ -468,6 +512,8 @@ watch(() => route.params.id, () => {
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
 .dept-foot { margin-top: auto; padding-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.dept-actions { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.ref-only { font-size: 0.72em; font-weight: 700; color: var(--color-text-2); }
 .loc-state { font-size: 0.68em; font-weight: 800; color: var(--color-text-2); }
 .loc-state.on { color: #b45309; }
 .guide-headline { margin: 14px 0 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(13, 148, 136, 0.25); background: var(--color-bg-soft); }

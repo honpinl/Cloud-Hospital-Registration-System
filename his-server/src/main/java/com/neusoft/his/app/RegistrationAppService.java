@@ -267,8 +267,9 @@ public class RegistrationAppService {
                 fromStatus.name(), RegistrationStatus.CANCELLED.name(), operatorType, operatorId, operatorName,
                 registration.getPatientId(), registration.getId(), registration.getRegistrationFee(),
                 reason == null || reason.isBlank() ? null : reason.trim(), "释放号源 1 个，原排队号作废");
-        notificationService.registrationCancelled(registration, now);
-        return toVO(registrationMapper.selectById(registrationId));
+        Registration enriched = registrationMapper.selectById(registrationId);
+        notificationService.registrationCancelled(enriched == null ? registration : enriched, now);
+        return toVO(enriched == null ? registration : enriched);
     }
 
     // ------------------------------------------------------------------ queries
@@ -355,7 +356,8 @@ public class RegistrationAppService {
                 feeSettlement == null || feeSettlement.getPaymentMethod() == null ? null : feeSettlement.getPaymentMethod().name(),
                 receiptNo, cancelRemainingSeconds, cancelRuleCode,
                 pickupAt, pickupChannel, checkinAt, checkinChannel,
-                p1bAppService.isNoShow(r.getId()), p1bAppService.hasReplacement(r.getId()));
+                p1bAppService.isNoShow(r.getId()), p1bAppService.hasReplacement(r.getId()),
+                r.getRealHospitalId(), r.getRealDepartmentId(), r.getRealHospitalNameZh(), r.getRealHospitalNameEn());
     }
 
     private static String trimToNull(String value) {

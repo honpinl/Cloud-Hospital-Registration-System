@@ -137,6 +137,15 @@ onMounted(async () => { await loadP1bPolicy(); await load() })
       <el-table-column :label="t('portal.reg.registrationNo')" min-width="170">
         <template #default="{ row }">{{ row.registrationNo }}</template>
       </el-table-column>
+      <el-table-column :label="t('portal.reg.hospital')" min-width="190">
+        <template #default="{ row }">
+          <template v-if="row.realHospitalNameZh">
+            <div class="hospital-cell">{{ locale === 'en-US' ? (row.realHospitalNameEn || row.realHospitalNameZh) : row.realHospitalNameZh }}</div>
+            <small class="sim-tag-small">{{ t('portal.reg.simulatedTag') }}</small>
+          </template>
+          <span v-else class="hint">{{ t('portal.reg.legacyNoHospital') }}</span>
+        </template>
+      </el-table-column>
       <el-table-column :label="t('portal.reg.dept')" min-width="130">
         <template #default="{ row }">{{ locale === 'en-US' ? row.departmentNameEn : row.departmentNameZh }}</template>
       </el-table-column>
@@ -195,6 +204,7 @@ onMounted(async () => { await loadP1bPolicy(); await load() })
 
   <el-dialog v-model="cancelVisible" :title="t('portal.reg.cancelTitle')" width="520px">
     <div v-if="cancelTarget" class="rule-box">
+      <div v-if="cancelTarget.realHospitalNameZh">{{ cancelTarget.realHospitalNameZh }}（{{ t('portal.reg.simulatedTag') }}）</div>
       <div>{{ cancelTarget.registrationNo }} · {{ cancelTarget.departmentNameZh }} · {{ cancelTarget.doctorNameZh }}</div>
       <div>{{ cancelTarget.workDate }} {{ t(`period.${cancelTarget.period}`) }}</div>
     </div>
@@ -240,6 +250,8 @@ onMounted(async () => { await loadP1bPolicy(); await load() })
 </template>
 
 <style scoped>
+.hospital-cell { line-height: 1.45; font-weight: 650; }
+.sim-tag-small { display: inline-block; margin-top: 2px; color: #92400e; font-size: 0.78em; line-height: 1.4; }
 .cancel-cell { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .guide-steps-title { margin: 16px 0 6px; font-size: var(--font-size-body); }
 .guide-steps { margin: 0; padding-left: 1.4em; line-height: 1.8; }

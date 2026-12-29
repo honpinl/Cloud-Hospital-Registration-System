@@ -81,7 +81,8 @@ function patientLabel(p: any) {
 
 function scheduleLabel(s: any) {
   const fee = Number(s.registrationFee) > 0 ? `¥${Number(s.registrationFee).toFixed(2)}` : t('portal.home.free')
-  return `${s.workDate} ${t(`period.${s.period}`)} · ${s.departmentNameZh} · ${s.doctorNameZh} · ${t('portal.home.remaining')} ${s.remainingSlots} · ${fee}`
+  const hospital = s.realHospitalNameZh ? `【${s.realHospitalNameZh}·教学模拟】` : ''
+  return `${hospital}${s.workDate} ${t(`period.${s.period}`)} · ${s.departmentNameZh} · ${s.doctorNameZh} · ${t('portal.home.remaining')} ${s.remainingSlots} · ${fee}`
 }
 
 async function loadPatients() {

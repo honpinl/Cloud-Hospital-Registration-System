@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/** 成都真实医院参考（方案A试点；二甲及以上）。 */
+/** 龙泉驿区真实医院参考（二乙及以上）。医院信息为官网公开资料，预约号源由教学模拟挂号科室承载。 */
 public class RealHospital {
 
     private Long id;

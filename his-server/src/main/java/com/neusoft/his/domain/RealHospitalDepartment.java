@@ -27,7 +27,11 @@ public class RealHospitalDepartment {
     private Boolean enabled;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    /** 关联的教学模拟挂号科室 ID（department.real_department_id），无关联时为 null（该科室仅作参考）。 */
+    private Long bookingDepartmentId;
 
+    public Long getBookingDepartmentId() { return bookingDepartmentId; }
+    public void setBookingDepartmentId(Long bookingDepartmentId) { this.bookingDepartmentId = bookingDepartmentId; }
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Long getHospitalId() { return hospitalId; }

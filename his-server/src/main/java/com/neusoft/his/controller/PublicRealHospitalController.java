@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 成都真实医院参考（方案A试点）：官方公开医院、科室与院内位置，游客可访问，仅作就医指引。 */
+/** 龙泉驿区真实医院参考（二乙及以上）：官方公开医院、科室与院内位置（含教学模拟可预约科室关联），游客可访问，仅作就医指引。 */
 @RestController
 @RequestMapping("/api/public/real-hospitals")
 public class PublicRealHospitalController {

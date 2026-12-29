@@ -1,7 +1,7 @@
 import http from './http'
 import type { Hospital } from './hospital'
 
-/** 成都真实医院参考（方案A试点）；字段结构与 Hospital 对齐，可直接复用 HospitalMap。 */
+/** 龙泉驿区真实医院参考（二乙及以上）；字段结构与 Hospital 对齐，可直接复用 HospitalMap。 */
 export interface RealHospital extends Hospital {
   gradeCode: string
   gradeLabelZh: string
@@ -33,6 +33,8 @@ export interface RealHospitalDepartment {
   locationPublished: boolean
   sourceUrl?: string | null
   verifiedAt: string
+  /** 非空表示已关联教学模拟挂号科室：可进入该医院的模拟预约挂号（医生/排班/号源为教学模拟）。 */
+  bookingDepartmentId?: number | null
 }
 
 export interface RealHospitalDetail {
@@ -40,7 +42,7 @@ export interface RealHospitalDetail {
   departments: RealHospitalDepartment[]
 }
 
-/** 公开成都真实医院参考列表；带定位参数时后端按直线距离升序返回 distanceKm。 */
+/** 公开龙泉驿区真实医院参考列表；带定位参数时后端按直线距离升序返回 distanceKm。 */
 export const listRealHospitals = (params?: { lat?: number; lng?: number }) =>
   http.get('/public/real-hospitals', { params: params || {} })
 

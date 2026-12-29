@@ -1,6 +1,6 @@
 package com.neusoft.his.vo;
 
-/** 真实医院参考（成都二甲及以上试点）。仅作就医指引参考，不代表医院官方挂号。 */
+/** 龙泉驿区真实医院参考（二乙及以上）。医院信息为官网公开资料；预约入口仅提供教学模拟号源，不代表医院官方挂号。 */
 public record RealHospitalVO(Long id, String hospitalCode, String nameZh, String nameEn,
                              String gradeCode, String gradeLabelZh, String gradeLabelEn,
                              String district, String addressZh, String addressEn, String phone,

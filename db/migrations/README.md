@@ -36,3 +36,4 @@ update-db.bat --no-pause
 | `003_hospital_campus` | 新增成都院区 `hospital` 与院区公告 `hospital_announcement`，为 `department` 增加 `hospital_id`（既有科室默认主院区），并补充分院区示例科室、医生与排班；用于院区地图选择、院区消息与按院区挂号 |
 | `004_real_hospital_directory` | 新增 `real_hospital`（6 家成都二甲及以上真实医院参考）与 `real_hospital_department`（官方公开科室及楼栋/楼层/区域位置，逐条保留来源链接与采集日期）；仅作就医指引参考，不代表医院官方挂号 |
 | `005_remove_demo_hospitals` | 删除虚构的东软云医院院区表 `hospital` / `hospital_announcement` 及 `department.hospital_id`，并将原高新/城东模拟科室去院区化改名；保留教学模拟排班/挂号历史和 004 的真实医院参考表 |
+| `006_longquanyi_hospitals_booking` | 真实医院参考锁定为成都市龙泉驿区二乙及以上 6 家（222 个官方公开科室、30 个官网公开位置）；`department` 增加 `real_hospital_id` / `real_department_id` 并关联 142 个教学模拟挂号科室；旧教学临床科室及其 91 条排班停用（保留历史挂号/通知/账号）；新增 142 个教学医生与 1988 条相对日期教学模拟排班 |

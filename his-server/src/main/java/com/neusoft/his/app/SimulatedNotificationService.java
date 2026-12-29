@@ -40,12 +40,16 @@ public class SimulatedNotificationService {
         String workDate = registration.getScheduleWorkDate() != null ? DateFormats.format(registration.getScheduleWorkDate())
                 : schedule == null ? "-" : DateFormats.format(schedule.getWorkDate());
         String period = registration.getSchedulePeriod() == null && schedule != null ? schedule.getPeriod() : registration.getSchedulePeriod();
-        String zh = "【东软云医院·模拟短信】" + name + "，您的预约/挂号已成功：" + dept + " " + doctor + "，"
+        String hospitalZh = registration.getRealHospitalNameZh();
+        String hospitalEn = registration.getRealHospitalNameEn() == null ? hospitalZh : registration.getRealHospitalNameEn();
+        String hospitalZhScope = hospitalZh == null ? "" : "【" + hospitalZh + "·教学模拟号源】";
+        String hospitalEnScope = hospitalZh == null ? "" : "[" + hospitalEn + " · simulated teaching slots] ";
+        String zh = "【东软云医院·模拟短信】" + name + "，" + hospitalZhScope + "您的预约/挂号已成功：" + dept + " " + doctor + "，"
                 + workDate + " " + periodName(period, false) + "，排队号 " + registration.getQueueNo()
-                + "，状态 " + registration.getStatus().name() + "。本短信为教学模拟，不连接真实短信网关。";
-        String en = "[Dongruan Cloud Hospital · SIMULATED SMS] " + name + ", your appointment/registration succeeded: "
+                + "，状态 " + registration.getStatus().name() + "。医生、排班与号源均为教学模拟，不代表医院真实出诊信息；本短信不连接真实短信网关。";
+        String en = "[Dongruan Cloud Hospital · SIMULATED SMS] " + hospitalEnScope + name + ", your appointment/registration succeeded: "
                 + dept + " " + doctor + ", " + workDate + " " + periodName(period, true) + ", queue " + registration.getQueueNo()
-                + ", status " + registration.getStatus().name() + ". This is a teaching simulation, not a real SMS.";
+                + ", status " + registration.getStatus().name() + ". Doctors, schedules and slots are simulated teaching data, not the hospital's real outpatient schedule; this is not a real SMS.";
         deliver(patient, registration, null, "REGISTRATION_SUCCESS", zh, en, now);
 
         // 仅线上预约（RESERVED）可退号；退号时限提醒单独成模板，展示预约成功后的5分钟窗口及预约日前规则。
@@ -67,10 +71,14 @@ public class SimulatedNotificationService {
     public void registrationCancelled(Registration registration, LocalDateTime now) {
         Patient patient = patientMapper.selectById(registration.getPatientId());
         String name = displayName(patient, registration);
-        String zh = "【东软云医院·模拟短信】" + name + "，挂号单 " + registration.getRegistrationNo()
+        String hospitalZh = registration.getRealHospitalNameZh();
+        String hospitalEn = registration.getRealHospitalNameEn() == null ? hospitalZh : registration.getRealHospitalNameEn();
+        String hospitalZhScope = hospitalZh == null ? "" : "（" + hospitalZh + "·教学模拟号源）";
+        String hospitalEnScope = hospitalZh == null ? "" : " (" + hospitalEn + " · simulated teaching slots)";
+        String zh = "【东软云医院·模拟短信】" + name + "，挂号单 " + registration.getRegistrationNo() + hospitalZhScope
                 + " 已退号，号源1个已释放，原排队号作废。如已缴挂号费，将按原模拟支付方式退回。";
         String en = "[Dongruan Cloud Hospital · SIMULATED SMS] Registration " + registration.getRegistrationNo()
-                + " was cancelled for " + name + ". One slot was released and the old queue number is void. Any paid registration fee "
+                + " was cancelled for " + name + hospitalEnScope + ". One slot was released and the old queue number is void. Any paid registration fee "
                 + "will be returned via the original simulated payment method.";
         deliver(patient, registration, null, "REGISTRATION_CANCELLED", zh, en, now);
     }

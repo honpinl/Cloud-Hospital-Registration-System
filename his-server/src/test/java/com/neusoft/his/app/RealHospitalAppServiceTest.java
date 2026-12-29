@@ -114,6 +114,7 @@ class RealHospitalAppServiceTest {
         published.setLocationPublished(true);
         published.setSourceUrl("https://example.test/guide");
         published.setVerifiedAt(LocalDate.of(2026, 12, 29));
+        published.setBookingDepartmentId(101L);
         RealHospitalDepartment unpublished = new RealHospitalDepartment();
         unpublished.setId(102L);
         unpublished.setHospitalId(1L);
@@ -135,9 +136,11 @@ class RealHospitalAppServiceTest {
         assertThat(detail.departments().get(0).buildingZh()).isEqualTo("3号楼");
         assertThat(detail.departments().get(0).floorZh()).isEqualTo("1层");
         assertThat(detail.departments().get(0).areaZh()).isEqualTo("眼科门诊");
+        assertThat(detail.departments().get(0).bookingDepartmentId()).isEqualTo(101L);
         assertThat(detail.departments().get(1).locationPublished()).isFalse();
         assertThat(detail.departments().get(1).buildingZh()).isNull();
         assertThat(detail.departments().get(1).locationNoteZh()).contains("官网未公开");
+        assertThat(detail.departments().get(1).bookingDepartmentId()).isNull();
     }
 
     @Test

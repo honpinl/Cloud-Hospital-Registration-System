@@ -1,6 +1,6 @@
 {
   "knowledgeVersion": "1.1.0",
-  "updatedAt": "2026-12-28",
+  "updatedAt": "2026-12-29",
   "entries": [
     {
       "key": "assistant.greeting",
@@ -30,8 +30,8 @@
       "category": "REGISTRATION",
       "questionZh": "怎么查询号源？",
       "questionEn": "How do I search for an appointment?",
-      "answerZh": "在公众端首页的号源列表，可按科室、日期和时段筛选已启用的排班。列表展示医生、日期、时段、剩余号源和挂号费。\n窗口与公众端共享同一个号源池，余号为 0 时对应排班不能再预约。游客可以查询，提交预约需先登录公众账号并选择实际就诊人。\n预约成功后可在“我的挂号”点击“查看指引”，获取根据该挂号科室/医生/时段生成的模拟就医位置指引；该位置不是实时导航。",
-      "answerEn": "On the public portal home, filter enabled schedules by department, date and time period. The list shows the doctor, date, period, remaining slots and registration fee.\nThe public portal and cashier window share one slot pool; a schedule with zero remaining slots cannot be booked. Guests may search, but submitting a booking requires signing in and selecting the actual patient.\nAfter booking, open “My Registrations” and choose “View guide” for simulated location guidance based on that registration's department, doctor and time. This is not live navigation.",
+      "answerZh": "在公众端首页先选择成都市龙泉驿区二乙及以上真实医院（6 家：区一医院、区中医医院、区妇幼保健院、四川省第三人民医院、四川省人民医院东院（龙泉院区）、成都长江医院），再选择该医院官网公开科室对应的教学模拟号源：可按类别筛选或搜索科室，再选择日期、医生和上午/下午时段。科室名称来自医院官网公开信息，医生、排班、剩余号源和挂号费均为教学模拟虚构数据，不代表医院真实出诊；窗口与公众端共享同一个号源池，余号为 0 时对应排班不能再预约。游客可以查询，提交预约需先登录公众账号并选择实际就诊人。预约成功后可在“我的挂号”点击“查看指引”：所选医院官网公开了该科位置时展示官网参考位置，否则提示“官网未公开固定位置”；该位置不是实时导航，也不代表医院官方就诊安排。",
+      "answerEn": "On the public portal home, first choose one of the 6 Grade II-B+ real hospitals in Longquanyi District, Chengdu (District First People's Hospital, District TCM Hospital, District Maternal and Child Health Hospital, Sichuan Third People's Hospital, Sichuan Provincial People's Hospital East Campus / Longquan Campus, or Chengdu Changjiang Hospital), then pick simulated teaching slots for that hospital's official public departments: filter or search by department, then choose a date, doctor and morning/afternoon period. Department names come from official hospital websites, while doctors, schedules, remaining slots and fees are fictional teaching data and do not represent the hospital's real outpatient schedule. The cashier window and public portal share one slot pool; a schedule with zero remaining slots cannot be booked. Guests may browse, but submitting a booking requires signing in to a public account and selecting the actual patient. After booking, open “My Registrations” and choose “View guide”: if the hospital website publishes a location for the department, the official reference location is shown; otherwise it states that no fixed location is published. The guide is not live navigation and does not represent an official hospital arrangement.",
       "keywordsZh": [
         "查号源",
         "查排班",

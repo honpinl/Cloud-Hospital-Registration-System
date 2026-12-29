@@ -29,8 +29,9 @@ public class ScheduleController {
     public RestBean<ScheduleVO> list(@RequestParam(required = false) Long departmentId,
                                      @RequestParam(required = false) Long doctorId,
                                      @RequestParam(required = false) String workDate,
-                                     @RequestParam(required = false) String period) {
-        return RestBean.ok(scheduleAppService.listAvailable(departmentId, doctorId, workDate, period),
+                                     @RequestParam(required = false) String period,
+                                     @RequestParam(required = false) Long realHospitalId) {
+        return RestBean.ok(scheduleAppService.listAvailable(departmentId, doctorId, workDate, period, realHospitalId),
                 messageService.resolve("common.success"));
     }
 }

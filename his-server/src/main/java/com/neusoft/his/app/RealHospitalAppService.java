@@ -14,8 +14,9 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * 成都真实医院参考（方案A试点）：只读官方公开医院、科室与院内位置。
- * 仅作就医指引参考，不代表医院官方挂号；不参与号源、挂号或写库。
+ * 龙泉驿区真实医院参考（二乙及以上）：只读官方公开医院、科室与院内位置。
+ * 医院/科室/位置为官方公开信息；具体预约号源由教学模拟挂号科室（department.real_hospital_id）承载，
+ * 医生、排班与号源均为教学模拟，不代表医院真实出诊或官方挂号。
  */
 @Service
 public class RealHospitalAppService {
@@ -78,7 +79,7 @@ public class RealHospitalAppService {
                 d.getFloorZh(), d.getFloorEn(), d.getAreaZh(), d.getAreaEn(),
                 d.getLocationNoteZh(), d.getLocationNoteEn(),
                 Boolean.TRUE.equals(d.getLocationPublished()), d.getSourceUrl(),
-                DateFormats.format(d.getVerifiedAt()));
+                DateFormats.format(d.getVerifiedAt()), d.getBookingDepartmentId());
     }
 
     static double haversineKm(double lat1, double lng1, double lat2, double lng2) {

@@ -11,6 +11,7 @@ import {
   localizedHospitalIntro,
   localizedHospitalName
 } from '../../utils/hospital'
+import { setSelectedBookingHospitalId } from '../../utils/bookingHospital'
 
 interface GeoPoint {
   lat: number
@@ -30,7 +31,7 @@ const locationNote = ref('')
 const activeGrade = ref('ALL')
 
 const gradeOptions = computed(() => {
-  const order = ['TERTIARY_A', 'TERTIARY_B', 'SECONDARY_A']
+  const order = ['TERTIARY_A', 'TERTIARY_B', 'TERTIARY', 'SECONDARY_A', 'SECONDARY_B']
   const map = new Map<string, { code: string; labelZh: string; labelEn: string; count: number }>()
   for (const h of hospitals.value) {
     const existing = map.get(h.gradeCode)
@@ -107,6 +108,12 @@ function openHospital(h: Hospital | RealHospital): void {
   router.push(`/real-hospitals/${h.id}`)
 }
 
+/** 记住所选医院并跳到首页预约挂号（按该医院公开科室加载教学模拟号源）。 */
+function bookHospital(h: RealHospital): void {
+  setSelectedBookingHospitalId(h.id)
+  router.push({ path: '/', query: { hospital: String(h.id) } })
+}
+
 onMounted(async () => {
   await loadHospitals(null)
   locate()
@@ -117,7 +124,7 @@ onMounted(async () => {
   <section class="real-page" data-testid="real-hospitals-page">
     <header class="real-hero">
       <div class="hero-copy">
-        <span class="eyebrow">CHENGDU · REAL HOSPITAL REFERENCE</span>
+        <span class="eyebrow">{{ t('portal.real.eyebrow') }}</span>
         <h1>{{ t('portal.real.title') }}</h1>
         <p>{{ t('portal.real.subtitle') }}</p>
       </div>
@@ -220,7 +227,15 @@ onMounted(async () => {
 
           <div class="card-foot">
             <span class="dept-count">{{ t('portal.real.deptCount', { count: h.departmentCount }) }}</span>
-            <span class="cta">{{ t('portal.real.viewDetail') }} →</span>
+            <span class="card-actions">
+              <button
+                type="button"
+                class="book-link"
+                :data-testid="`real-book-hospital-${h.id}`"
+                @click.stop="bookHospital(h)"
+              >{{ t('portal.real.bookNow') }} →</button>
+              <span class="cta">{{ t('portal.real.viewDetail') }} →</span>
+            </span>
           </div>
         </article>
       </div>
@@ -296,7 +311,10 @@ onMounted(async () => {
 .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 5px; }
 .grade-tag { border-radius: 6px; padding: 1px 7px; font-size: 0.7em; font-weight: 800; background: rgba(13, 148, 136, 0.12); color: var(--color-brand-ink); }
 .grade-tag.grade-TERTIARY_A { background: rgba(37, 99, 235, 0.12); color: #1d4ed8; }
+.grade-tag.grade-TERTIARY_B { background: rgba(14, 116, 144, 0.14); color: #0e7490; }
+.grade-tag.grade-TERTIARY { background: rgba(124, 58, 237, 0.12); color: #6d28d9; }
 .grade-tag.grade-SECONDARY_A { background: rgba(217, 119, 6, 0.14); color: #b45309; }
+.grade-tag.grade-SECONDARY_B { background: rgba(180, 83, 9, 0.14); color: #92400e; }
 .district { font-size: 0.72em; font-weight: 700; color: var(--color-text-2); background: var(--color-bg-soft); border-radius: 6px; padding: 1px 6px; }
 .badge.nearest { border-radius: 999px; padding: 1px 8px; font-size: 0.7em; font-weight: 800; white-space: nowrap; background: #fef3c7; color: #b45309; }
 .address { margin: 10px 0 0; color: var(--color-text); font-size: 0.86em; line-height: 1.6; }
@@ -310,6 +328,12 @@ onMounted(async () => {
   align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 0.78em;
 }
 .dept-count { color: var(--color-text-2); font-weight: 650; }
+.card-actions { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.book-link {
+  border: 1px solid var(--color-brand); background: var(--color-brand); color: #fff; border-radius: 999px;
+  padding: 4px 11px; font-family: inherit; font-size: 0.95em; font-weight: 800; cursor: pointer; transition: background 0.15s ease;
+}
+.book-link:hover { background: var(--color-brand-ink); border-color: var(--color-brand-ink); }
 .cta { color: var(--color-brand-ink); font-weight: 800; }
 .empty-state { padding: 28px 18px; border-radius: 18px; border: 1px dashed var(--color-border); background: var(--color-surface); text-align: center; color: var(--color-text-2); }
 .demo-note { margin: 0; color: var(--color-text-2); font-size: 0.76em; line-height: 1.6; text-align: center; }

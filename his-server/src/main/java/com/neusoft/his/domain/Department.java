@@ -9,11 +9,16 @@ public class Department {
     private String deptCode;
     private String deptType;
     private Long specialtyId;
+    private Long realHospitalId;
+    private Long realDepartmentId;
     private String nameZh;
     private String nameEn;
     private Boolean enabled;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    // 查询展示字段（关联 real_hospital_department）
+    private String categoryZh;
+    private String categoryEn;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -23,6 +28,14 @@ public class Department {
     public void setDeptType(String deptType) { this.deptType = deptType; }
     public Long getSpecialtyId() { return specialtyId; }
     public void setSpecialtyId(Long specialtyId) { this.specialtyId = specialtyId; }
+    public Long getRealHospitalId() { return realHospitalId; }
+    public void setRealHospitalId(Long realHospitalId) { this.realHospitalId = realHospitalId; }
+    public Long getRealDepartmentId() { return realDepartmentId; }
+    public void setRealDepartmentId(Long realDepartmentId) { this.realDepartmentId = realDepartmentId; }
+    public String getCategoryZh() { return categoryZh; }
+    public void setCategoryZh(String categoryZh) { this.categoryZh = categoryZh; }
+    public String getCategoryEn() { return categoryEn; }
+    public void setCategoryEn(String categoryEn) { this.categoryEn = categoryEn; }
     public String getNameZh() { return nameZh; }
     public void setNameZh(String nameZh) { this.nameZh = nameZh; }
     public String getNameEn() { return nameEn; }

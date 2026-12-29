@@ -10,4 +10,5 @@ public interface RealHospitalMapper {
     List<RealHospital> listEnabled();
     RealHospital selectById(@Param("id") Long id);
     List<RealHospitalDepartment> listDepartmentsByHospitalId(@Param("hospitalId") Long hospitalId);
+    RealHospitalDepartment selectDepartmentById(@Param("id") Long id);
 }

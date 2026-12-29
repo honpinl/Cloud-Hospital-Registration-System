@@ -23,6 +23,10 @@ public class Schedule {
     private String departmentNameZh;
     private String departmentNameEn;
     private String departmentCode;
+    private Long realHospitalId;
+    private Long realDepartmentId;
+    private String realHospitalNameZh;
+    private String realHospitalNameEn;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -56,4 +60,12 @@ public class Schedule {
     public void setDepartmentNameEn(String departmentNameEn) { this.departmentNameEn = departmentNameEn; }
     public String getDepartmentCode() { return departmentCode; }
     public void setDepartmentCode(String departmentCode) { this.departmentCode = departmentCode; }
+    public Long getRealHospitalId() { return realHospitalId; }
+    public void setRealHospitalId(Long realHospitalId) { this.realHospitalId = realHospitalId; }
+    public Long getRealDepartmentId() { return realDepartmentId; }
+    public void setRealDepartmentId(Long realDepartmentId) { this.realDepartmentId = realDepartmentId; }
+    public String getRealHospitalNameZh() { return realHospitalNameZh; }
+    public void setRealHospitalNameZh(String realHospitalNameZh) { this.realHospitalNameZh = realHospitalNameZh; }
+    public String getRealHospitalNameEn() { return realHospitalNameEn; }
+    public void setRealHospitalNameEn(String realHospitalNameEn) { this.realHospitalNameEn = realHospitalNameEn; }
 }

@@ -46,6 +46,11 @@ public class Registration {
     private String schedulePeriod;
     private String patientDocumentNo;
     private String patientPhone;
+    // 关联的真实医院参考（来自 department.real_hospital_id）
+    private Long realHospitalId;
+    private Long realDepartmentId;
+    private String realHospitalNameZh;
+    private String realHospitalNameEn;
 
     /** 挂号成功后的初始状态：窗口有费为 WAIT_PAY，窗口免费为 WAIT_CONSULTATION，线上预约为 RESERVED（不预付）。 */
     public static RegistrationStatus initialStatus(RegistrationChannel channel, BigDecimal fee) {
@@ -182,4 +187,12 @@ public class Registration {
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+    public Long getRealHospitalId() { return realHospitalId; }
+    public void setRealHospitalId(Long realHospitalId) { this.realHospitalId = realHospitalId; }
+    public Long getRealDepartmentId() { return realDepartmentId; }
+    public void setRealDepartmentId(Long realDepartmentId) { this.realDepartmentId = realDepartmentId; }
+    public String getRealHospitalNameZh() { return realHospitalNameZh; }
+    public void setRealHospitalNameZh(String realHospitalNameZh) { this.realHospitalNameZh = realHospitalNameZh; }
+    public String getRealHospitalNameEn() { return realHospitalNameEn; }
+    public void setRealHospitalNameEn(String realHospitalNameEn) { this.realHospitalNameEn = realHospitalNameEn; }
 }

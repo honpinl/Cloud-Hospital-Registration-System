@@ -87,7 +87,7 @@ async function initAmap(): Promise<void> {
     map = new amap.Map(mapEl.value, {
       viewMode: '2d',
       zoom: 11,
-      center: [104.0665, 30.6575],
+      center: [104.212, 30.602],
       resizeEnable: true
     })
     mapMode.value = 'amap'
@@ -194,7 +194,7 @@ const bounds = computed(() => {
   const points: GeoPoint[] = props.hospitals.map((h) => ({ lat: h.latitude, lng: h.longitude }))
   if (props.userLocation) points.push(props.userLocation)
   if (!points.length) {
-    return { minLat: 30.50, maxLat: 30.74, minLng: 103.96, maxLng: 104.20 }
+    return { minLat: 30.52, maxLat: 30.68, minLng: 104.14, maxLng: 104.29 }
   }
   const lats = points.map((p) => p.lat)
   const lngs = points.map((p) => p.lng)
