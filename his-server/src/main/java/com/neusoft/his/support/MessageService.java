@@ -27,7 +27,12 @@ public class MessageService {
 
         add("account.loginName.exists", "登录名已存在", "Login name already exists");
         add("account.loginName.required", "登录名不能为空", "Login name is required");
+        add("account.loginName.invalid", "登录名须为3-50位字母、数字或 _ . @ -", "Login name must be 3-50 characters of letters, digits or _ . @ -");
+        add("account.name.tooLong", "姓名不能超过60个字符", "Name must be at most 60 characters");
         add("account.password.tooShort", "密码长度至少 6 位", "Password must be at least 6 characters");
+        add("account.password.tooLong", "密码长度不能超过64位", "Password must be at most 64 characters");
+        add("account.phone.invalid", "手机号格式无效（5-20位数字、+、-或空格）", "Invalid mobile number (5-20 digits, +, - or spaces)");
+        add("account.email.tooLong", "电子邮箱不能超过100个字符", "Email must be at most 100 characters");
         add("account.notFound", "账号不存在", "Account not found");
         add("account.oldPassword.invalid", "原密码不正确", "Current password is incorrect");
 

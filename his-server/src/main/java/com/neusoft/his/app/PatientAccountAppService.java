@@ -21,11 +21,13 @@ import com.neusoft.his.support.PasswordHasher;
 import com.neusoft.his.vo.PreferenceVO;
 import com.neusoft.his.vo.PublicAccountVO;
 import com.neusoft.his.vo.PublicLoginVO;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /** 公众账号注册、登录、资料、密码与展示偏好（FR-26）。公众账号与员工账号体系完全隔离。 */
 @Service
@@ -34,6 +36,9 @@ public class PatientAccountAppService {
     private static final Set<String> LANGUAGES = Set.of("zh-CN", "en-US");
     private static final Set<String> THEMES = Set.of("light", "dark");
     private static final Set<String> FONT_SIZES = Set.of("standard", "large", "extra_large");
+    private static final Pattern LOGIN_NAME_PATTERN = Pattern.compile("^[A-Za-z0-9_.@-]{3,50}$");
+    private static final Pattern PHONE_PATTERN = Pattern.compile("^[0-9+\\-\\s]{5,20}$");
+    private static final String EMAIL_PATTERN = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$";
 
     private final PatientAccountMapper accountMapper;
     private final UserPreferenceMapper preferenceMapper;
@@ -52,25 +57,51 @@ public class PatientAccountAppService {
 
     @Transactional
     public PublicLoginVO register(PublicRegisterCommand command) {
-        if (command == null || isBlank(command.loginName()) || isBlank(command.name())) {
-            throw BusinessException.badRequest("generic.badRequest");
+        if (command == null || isBlank(command.loginName())) {
+            throw BusinessException.badRequest("account.loginName.required");
         }
         String loginName = command.loginName().trim();
+        if (!LOGIN_NAME_PATTERN.matcher(loginName).matches()) {
+            throw BusinessException.badRequest("account.loginName.invalid");
+        }
+        if (isBlank(command.name())) {
+            throw BusinessException.badRequest("generic.badRequest");
+        }
+        String name = command.name().trim();
+        if (name.length() > 60) {
+            throw BusinessException.badRequest("account.name.tooLong");
+        }
         if (command.password() == null || command.password().length() < 6) {
             throw BusinessException.badRequest("account.password.tooShort");
         }
+        if (command.password().length() > 64) {
+            throw BusinessException.badRequest("account.password.tooLong");
+        }
+        String phone = trimToNull(command.phone());
+        if (phone != null && !PHONE_PATTERN.matcher(phone).matches()) {
+            throw BusinessException.badRequest("account.phone.invalid");
+        }
+        String email = trimToNull(command.email());
+        if (email != null && email.length() > 100) {
+            throw BusinessException.badRequest("account.email.tooLong");
+        }
+        validateEmailIfPresent(email);
         if (accountMapper.selectByLoginName(loginName) != null) {
             throw BusinessException.badRequest("account.loginName.exists");
         }
-        validateEmailIfPresent(command.email());
         PatientAccount account = new PatientAccount();
         account.setLoginName(loginName);
         account.setPasswordHash(PasswordHasher.hash(command.password()));
-        account.setName(command.name().trim());
-        account.setPhone(trimToNull(command.phone()));
-        account.setEmail(trimToNull(command.email()));
+        account.setName(name);
+        account.setPhone(phone);
+        account.setEmail(email);
         account.setStatus(AccountStatus.ENABLED.name());
-        accountMapper.insert(account);
+        try {
+            accountMapper.insert(account);
+        } catch (DuplicateKeyException duplicate) {
+            // 并发注册同一登录名时由数据库唯一键兜底，避免返回 500
+            throw BusinessException.badRequest("account.loginName.exists");
+        }
 
         UserPreference preference = new UserPreference();
         preference.setPatientAccountId(account.getId());
@@ -221,7 +252,7 @@ public class PatientAccountAppService {
     }
 
     private static void validateEmailIfPresent(String email) {
-        if (email != null && !email.isBlank() && !email.trim().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+        if (email != null && !email.isBlank() && !email.trim().matches(EMAIL_PATTERN)) {
             throw BusinessException.badRequest("settlement.email.invalid");
         }
     }

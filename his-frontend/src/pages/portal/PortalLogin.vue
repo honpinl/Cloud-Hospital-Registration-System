@@ -3,7 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { publicLogin, staffLogin } from '../../api/auth'
+import { publicLogin, publicRegister, staffLogin } from '../../api/auth'
 import { useAuthStore, defaultStaffPath } from '../../stores/auth'
 import { usePreferenceStore } from '../../stores/preference'
 
@@ -14,21 +14,106 @@ const auth = useAuthStore()
 const pref = usePreferenceStore()
 
 const mode = ref<'public' | 'staff'>(route.query.mode === 'staff' ? 'staff' : 'public')
+const authView = ref<'login' | 'register'>('login')
 const loading = ref(false)
+const registering = ref(false)
 const error = ref('')
 const form = reactive({ loginName: '', password: '' })
+const registerForm = reactive({ loginName: '', name: '', phone: '', email: '', password: '', confirmPassword: '' })
+const LOGIN_NAME_PATTERN = /^[A-Za-z0-9_.@-]{3,50}$/
+const PHONE_PATTERN = /^[0-9+\-\s]{5,20}$/
+const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 watch(() => route.query.mode, (m) => {
   mode.value = m === 'staff' ? 'staff' : 'public'
+  authView.value = 'login'
   error.value = ''
 })
 
 function switchMode(next: 'public' | 'staff') {
   if (mode.value === next) return
   mode.value = next
+  authView.value = 'login'
   form.password = ''
   error.value = ''
   router.replace({ path: '/login', query: { ...route.query, mode: next } })
+}
+
+function showRegister() {
+  authView.value = 'register'
+  error.value = ''
+  form.password = ''
+}
+
+function showLogin() {
+  authView.value = 'login'
+  error.value = ''
+  registerForm.password = ''
+  registerForm.confirmPassword = ''
+}
+
+async function submitRegister() {
+  error.value = ''
+  const loginName = registerForm.loginName.trim()
+  const name = registerForm.name.trim()
+  const phone = registerForm.phone.trim()
+  const email = registerForm.email.trim()
+  if (!loginName) {
+    error.value = t('portal.login.loginNameRequired')
+    return
+  }
+  if (!LOGIN_NAME_PATTERN.test(loginName)) {
+    error.value = t('portal.login.loginNameInvalid')
+    return
+  }
+  if (!name) {
+    error.value = t('portal.login.nameRequired')
+    return
+  }
+  if (name.length > 60) {
+    error.value = t('portal.login.nameTooLong')
+    return
+  }
+  if (registerForm.password.length < 6) {
+    error.value = t('portal.login.passwordTooShort')
+    return
+  }
+  if (registerForm.password.length > 64) {
+    error.value = t('portal.login.passwordTooLong')
+    return
+  }
+  if (registerForm.password !== registerForm.confirmPassword) {
+    error.value = t('portal.login.passwordMismatch')
+    return
+  }
+  if (phone && !PHONE_PATTERN.test(phone)) {
+    error.value = t('portal.login.phoneInvalid')
+    return
+  }
+  if (email && !EMAIL_PATTERN.test(email)) {
+    error.value = t('portal.login.emailInvalid')
+    return
+  }
+  registering.value = true
+  try {
+    const res: any = await publicRegister({
+      loginName,
+      password: registerForm.password,
+      name,
+      phone: phone || undefined,
+      email: email || undefined
+    })
+    const item = res.list[0]
+    auth.setPublicLogin(item.token, item.account)
+    pref.applyAccountPreference(item.account.preference)
+    ElMessage.success(t('portal.login.registerSuccess'))
+    const redirect = route.query.redirect as string
+    router.replace(redirect || '/patients')
+  } catch (e: any) {
+    error.value = e.message || t('common.failed')
+  } finally {
+    registering.value = false
+  }
 }
 
 const quickAccounts = computed(() => {
@@ -123,8 +208,8 @@ function guestBrowse() {
       </section>
 
       <section class="login-card">
-        <h2>{{ mode === 'public' ? t('login.publicTitle') : t('login.staffTitle') }}</h2>
-        <p class="login-sub">{{ mode === 'public' ? t('login.publicSub') : t('login.staffSub') }}</p>
+        <h2>{{ mode === 'public' && authView === 'register' ? t('portal.login.register') : (mode === 'public' ? t('login.publicTitle') : t('login.staffTitle')) }}</h2>
+        <p class="login-sub">{{ mode === 'public' && authView === 'register' ? t('portal.login.registerSub') : (mode === 'public' ? t('login.publicSub') : t('login.staffSub')) }}</p>
 
         <div class="login-tabs" role="tablist">
           <button type="button" :class="{ active: mode === 'public' }" @click="switchMode('public')">
@@ -135,60 +220,153 @@ function guestBrowse() {
           </button>
         </div>
 
-        <form class="login-form" autocomplete="off" @submit.prevent="submit">
-          <div class="field">
-            <label for="login-username">{{ mode === 'public' ? t('login.usernamePublic') : t('login.usernameStaff') }}</label>
-            <input
-              id="login-username"
-              v-model="form.loginName"
-              class="input"
-              name="username"
-              autocomplete="username"
-              :placeholder="mode === 'public' ? t('login.usernamePlaceholderPublic') : t('login.usernamePlaceholderStaff')"
-            />
-          </div>
-          <div class="field">
-            <label for="login-password">{{ t('portal.login.password') }}</label>
-            <input
-              id="login-password"
-              v-model="form.password"
-              class="input"
-              name="password"
-              type="password"
-              autocomplete="current-password"
-              :placeholder="t('login.passwordPlaceholder')"
-              @keyup.enter="submit"
-            />
-          </div>
-          <div class="login-error" role="alert">{{ error }}</div>
-          <button id="login-submit" class="submit-btn" type="submit" :disabled="loading">
-            {{ loading ? t('common.loading') : (mode === 'public' ? t('login.submitPublic') : t('login.submitStaff')) }} →
-          </button>
-        </form>
-
-        <button type="button" class="guest-browse" @click="guestBrowse">{{ t('login.guestBrowse') }} →</button>
-
-        <div class="quick-box">
-          <div class="quick-title">
-            <span>{{ t('login.quickTitle') }}</span>
-            <span class="muted">{{ t('login.quickNote') }}</span>
-          </div>
-          <div class="quick-grid">
-            <button
-              v-for="acc in quickAccounts"
-              :key="acc.loginName"
-              type="button"
-              class="quick-btn"
-              :disabled="loading"
-              @click="quickLogin(acc)"
-            >
-              <b>{{ acc.title }}</b>
-              <small>@{{ acc.loginName }} · {{ acc.note }}</small>
+        <template v-if="mode === 'public' && authView === 'register'">
+          <form class="login-form register-form" autocomplete="off" data-testid="register-form" @submit.prevent="submitRegister">
+            <div class="field">
+              <label for="register-login-name">{{ t('portal.login.loginName') }}</label>
+              <input
+                id="register-login-name"
+                v-model="registerForm.loginName"
+                class="input"
+                name="register-login-name"
+                autocomplete="username"
+                maxlength="50"
+                :placeholder="t('portal.login.loginNamePlaceholder')"
+              />
+            </div>
+            <div class="field">
+              <label for="register-name">{{ t('portal.login.name') }}</label>
+              <input
+                id="register-name"
+                v-model="registerForm.name"
+                class="input"
+                name="register-name"
+                autocomplete="name"
+                maxlength="60"
+                :placeholder="t('portal.login.namePlaceholder')"
+              />
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="register-phone">{{ t('portal.login.phone') }}</label>
+                <input
+                  id="register-phone"
+                  v-model="registerForm.phone"
+                  class="input"
+                  name="register-phone"
+                  autocomplete="tel"
+                  maxlength="20"
+                  :placeholder="t('portal.login.phonePlaceholder')"
+                />
+              </div>
+              <div class="field">
+                <label for="register-email">{{ t('portal.login.email') }}</label>
+                <input
+                  id="register-email"
+                  v-model="registerForm.email"
+                  class="input"
+                  name="register-email"
+                  type="email"
+                  autocomplete="email"
+                  maxlength="100"
+                  :placeholder="t('portal.login.emailPlaceholder')"
+                />
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="register-password">{{ t('portal.login.password') }}</label>
+                <input
+                  id="register-password"
+                  v-model="registerForm.password"
+                  class="input"
+                  name="register-password"
+                  type="password"
+                  autocomplete="new-password"
+                  maxlength="64"
+                  :placeholder="t('portal.login.passwordNewPlaceholder')"
+                />
+              </div>
+              <div class="field">
+                <label for="register-confirm-password">{{ t('portal.login.confirmPassword') }}</label>
+                <input
+                  id="register-confirm-password"
+                  v-model="registerForm.confirmPassword"
+                  class="input"
+                  name="register-confirm-password"
+                  type="password"
+                  autocomplete="new-password"
+                  maxlength="64"
+                  :placeholder="t('portal.login.confirmPasswordPlaceholder')"
+                />
+              </div>
+            </div>
+            <div class="login-error" role="alert" data-testid="register-error">{{ error }}</div>
+            <button id="register-submit" class="submit-btn" type="submit" :disabled="registering">
+              {{ registering ? t('common.loading') : t('portal.login.registerBtn') }} →
             </button>
-          </div>
-        </div>
+          </form>
+          <button type="button" class="guest-browse" data-testid="back-to-login" @click="showLogin">{{ t('portal.login.haveAccount') }} →</button>
+          <div class="login-foot">{{ t('portal.login.registerTip') }}</div>
+        </template>
 
-        <div class="login-foot">{{ t('login.footNote') }}</div>
+        <template v-else>
+          <form class="login-form" autocomplete="off" @submit.prevent="submit">
+            <div class="field">
+              <label for="login-username">{{ mode === 'public' ? t('login.usernamePublic') : t('login.usernameStaff') }}</label>
+              <input
+                id="login-username"
+                v-model="form.loginName"
+                class="input"
+                name="username"
+                autocomplete="username"
+                :placeholder="mode === 'public' ? t('login.usernamePlaceholderPublic') : t('login.usernamePlaceholderStaff')"
+              />
+            </div>
+            <div class="field">
+              <label for="login-password">{{ t('portal.login.password') }}</label>
+              <input
+                id="login-password"
+                v-model="form.password"
+                class="input"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                :placeholder="t('login.passwordPlaceholder')"
+                @keyup.enter="submit"
+              />
+            </div>
+            <div class="login-error" role="alert">{{ error }}</div>
+            <button id="login-submit" class="submit-btn" type="submit" :disabled="loading">
+              {{ loading ? t('common.loading') : (mode === 'public' ? t('login.submitPublic') : t('login.submitStaff')) }} →
+            </button>
+          </form>
+
+          <button v-if="mode === 'public'" type="button" class="guest-browse register-link" data-testid="open-register" @click="showRegister">{{ t('portal.login.noAccount') }} →</button>
+          <button type="button" class="guest-browse" @click="guestBrowse">{{ t('login.guestBrowse') }} →</button>
+
+          <div class="quick-box">
+            <div class="quick-title">
+              <span>{{ t('login.quickTitle') }}</span>
+              <span class="muted">{{ t('login.quickNote') }}</span>
+            </div>
+            <div class="quick-grid">
+              <button
+                v-for="acc in quickAccounts"
+                :key="acc.loginName"
+                type="button"
+                class="quick-btn"
+                :disabled="loading"
+                @click="quickLogin(acc)"
+              >
+                <b>{{ acc.title }}</b>
+                <small>@{{ acc.loginName }} · {{ acc.note }}</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="login-foot">{{ t('login.footNote') }}</div>
+        </template>
       </section>
     </div>
   </div>
@@ -429,6 +607,21 @@ function guestBrowse() {
   margin-bottom: 11px;
 }
 
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.register-form .field {
+  margin-bottom: 9px;
+}
+
+.register-link {
+  color: #b26a0a;
+  padding-top: 6px;
+}
+
 .login-form .field label {
   display: block;
   font-size: 0.84em;
@@ -608,6 +801,10 @@ function guestBrowse() {
   }
   .quick-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .field-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
   .brand-out {
     min-width: 0;
