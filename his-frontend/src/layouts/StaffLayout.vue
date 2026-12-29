@@ -27,6 +27,7 @@ const menuPathMap: Record<string, string> = {
   'cashier.replacements': '/staff/cashier/replacements',
   'doctor.workbench': '/staff/doctor/workbench',
   'tech.workbench': '/staff/tech/workbench',
+  'reports.center': '/staff/reports',
   'pharmacy.workbench': '/staff/pharmacy/workbench'
 }
 
@@ -46,6 +47,7 @@ const menuIconMap: Record<string, string> = {
   'cashier.replacements': '替',
   'doctor.workbench': '医',
   'tech.workbench': '技',
+  'reports.center': '报',
   'pharmacy.workbench': '药'
 }
 

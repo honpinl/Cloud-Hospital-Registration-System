@@ -8,18 +8,19 @@ USE his_cloud;
 INSERT INTO staff_role (id, role_code, name_zh, name_en, menu_codes) VALUES
 (1, 'ROOT', '系统管理员', 'System Administrator', 'admin.staff,admin.roles,admin.logs,admin.dashboard,admin.schedules,admin.tech-items'),
 (2, 'REGISTRATION_CASHIER', '挂号收费员', 'Registration Cashier', 'cashier.schedules,cashier.patients,cashier.registration,cashier.settlements,cashier.refunds,cashier.receipts,cashier.replacements'),
-(3, 'OUTPATIENT_DOCTOR', '门诊医生', 'Outpatient Doctor', 'doctor.workbench'),
-(4, 'CHECK_DOCTOR', '检查医生', 'Examination Doctor', 'tech.workbench'),
-(5, 'LAB_DOCTOR', '检验医生', 'Laboratory Doctor', 'tech.workbench'),
-(6, 'TREATMENT_DOCTOR', '处置医生', 'Treatment Doctor', 'tech.workbench'),
+(3, 'OUTPATIENT_DOCTOR', '门诊医生', 'Outpatient Doctor', 'doctor.workbench,reports.center'),
+(4, 'CHECK_DOCTOR', '检查医生', 'Examination Doctor', 'tech.workbench,reports.center'),
+(5, 'LAB_DOCTOR', '检验医生', 'Laboratory Doctor', 'tech.workbench,reports.center'),
+(6, 'TREATMENT_DOCTOR', '处置医生', 'Treatment Doctor', 'tech.workbench,reports.center'),
 (7, 'PHARMACIST', '药房管理员', 'Pharmacist', 'pharmacy.workbench');
 
--- 基线已包含 001_dashboard_menu / 002_schedule_ops / 003_hospital_campus 的种子与结构；增量迁移记录见 db/migrations/
+-- 基线已包含 001_dashboard_menu / 002_schedule_ops / 003_hospital_campus / 004_real_hospital_directory 的种子与结构；增量迁移记录见 db/migrations/
 INSERT INTO schema_migration (version, description) VALUES
 ('001_dashboard_menu', 'ROOT dashboard menu'),
 ('002_schedule_ops', 'ROOT schedule operations unique slot key'),
 ('003_hospital_campus', 'Chengdu hospital campuses, announcements and department ownership'),
-('004_real_hospital_directory', 'Chengdu real hospital reference directory (pilot 6 hospitals)');
+('004_real_hospital_directory', 'Chengdu real hospital reference directory (pilot 6 hospitals)'),
+('005_report_review', 'A1 structured report review/release/alert');
 
 -- 院区（成都三院区，坐标为高德 GCJ-02，教学演示数据）
 INSERT INTO hospital (id, hospital_code, name_zh, name_en, district, address_zh, address_en, phone, longitude, latitude, intro_zh, intro_en, display_order, enabled) VALUES

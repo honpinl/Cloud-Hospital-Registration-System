@@ -46,6 +46,7 @@ const routes = [
       { path: 'admin/schedules', name: 'admin-schedules', component: () => import('../pages/staff/AdminSchedules.vue'), meta: { requiresStaff: true, roles: ['ROOT'] } },
       { path: 'admin/tech-items', name: 'admin-tech-items', component: () => import('../pages/staff/AdminTechItems.vue'), meta: { requiresStaff: true, roles: ['ROOT'] } },
       { path: 'tech/workbench', name: 'tech-workbench', component: () => import('../pages/staff/TechWorklist.vue'), meta: { requiresStaff: true, roles: ['CHECK_DOCTOR', 'LAB_DOCTOR', 'TREATMENT_DOCTOR'] } },
+      { path: 'reports', name: 'staff-reports', component: () => import('../pages/staff/ReportCenter.vue'), meta: { requiresStaff: true, roles: ['OUTPATIENT_DOCTOR', 'CHECK_DOCTOR', 'LAB_DOCTOR', 'TREATMENT_DOCTOR'] } },
       { path: 'doctor/workbench', name: 'outpatient-workbench', component: () => import('../pages/staff/OutpatientWaiting.vue'), meta: { requiresStaff: true, roles: ['OUTPATIENT_DOCTOR'] } },
       { path: 'doctor/consultation/:registrationId', name: 'outpatient-consultation', component: () => import('../pages/staff/OutpatientConsultation.vue'), meta: { requiresStaff: true, roles: ['OUTPATIENT_DOCTOR'] } },
       { path: 'pharmacy/workbench', name: 'pharmacy-workbench', component: () => import('../pages/staff/PharmacyWorkbench.vue'), meta: { requiresStaff: true, roles: ['PHARMACIST'] } },
