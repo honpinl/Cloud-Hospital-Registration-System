@@ -18,6 +18,7 @@ import com.neusoft.his.mapper.PrescriptionMapper;
 import com.neusoft.his.mapper.RegistrationMapper;
 import com.neusoft.his.mapper.TechOrderItemMapper;
 import com.neusoft.his.mapper.TechOrderMapper;
+import com.neusoft.his.mapper.TechReportMapper;
 import com.neusoft.his.vo.AftercareMedicationVO;
 import com.neusoft.his.vo.AftercareVisitDetailVO;
 import com.neusoft.his.vo.AftercareVisitSummaryVO;
@@ -29,6 +30,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -54,6 +56,8 @@ class AftercareReadAppServiceTest {
     @Mock private PrescriptionItemMapper prescriptionItemMapper;
     @Mock private TechOrderMapper techOrderMapper;
     @Mock private TechOrderItemMapper techOrderItemMapper;
+    @Mock private TechReportMapper techReportMapper;
+    @Mock private ObjectMapper objectMapper;
     @InjectMocks private AftercareReadAppService service;
 
     @BeforeEach
@@ -174,6 +178,7 @@ class AftercareReadAppServiceTest {
         assertEquals(List.of("血常规"), detail.examinations().get(0).itemNames());
         assertEquals("LAB", detail.examinations().get(0).techType());
         assertEquals("2026-12-29 10:30:00", detail.examinations().get(0).completedAt());
+        assertTrue(detail.releasedReports().isEmpty());
         verify(prescriptionItemMapper, never()).listByPrescriptionId(202L);
         verify(techOrderItemMapper, never()).listByOrderId(302L);
 
@@ -184,6 +189,7 @@ class AftercareReadAppServiceTest {
         assertFalse(detailFields.contains("pastHistory"));
         assertFalse(detailFields.contains("resultContent"));
         assertFalse(detailFields.contains("resultContentDraft"));
+        assertTrue(detailFields.contains("releasedReports"));
         assertEquals(List.of("drugName", "specification", "quantity", "usageMethod", "dosage", "frequency", "days"),
                 Arrays.stream(AftercareMedicationVO.class.getRecordComponents()).map(c -> c.getName()).toList());
         assertEquals(List.of("orderNo", "techType", "itemNames", "completedAt"),

@@ -34,3 +34,4 @@ update-db.bat --no-pause
 | `001_dashboard_menu` | 向 ROOT 角色菜单追加 `admin.dashboard`，兼容旧库升级到数据可视化看板 |
 | `002_schedule_ops` | 为 `schedule` 增加 `uk_schedule_doctor_slot(doctor_id, work_date, period)` 并向 ROOT 菜单追加 `admin.schedules`，兼容旧库升级到 P1-C 排班运营（均幂等） |
 | `003_hospital_campus` | 新增成都院区 `hospital` 与院区公告 `hospital_announcement`，为 `department` 增加 `hospital_id`（既有科室默认主院区），并补充分院区示例科室、医生与排班；用于院区地图选择、院区消息与按院区挂号 |
+| `004_report_review` | A1报告版本：新增 `tech_report_version`/`tech_report_event`/`tech_report_alert`，给四类医疗角色追加 `reports.center` 菜单；用于结构化报告草稿、审核发布、版本替代及危急异常回传 |

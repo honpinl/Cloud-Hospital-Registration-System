@@ -229,6 +229,37 @@ onMounted(loadList)
             </div>
             <p class="section-footnote">{{ t('portal.aftercare.examNotice') }}</p>
           </section>
+          <section class="detail-section released-reports" data-testid="aftercare-released-reports">
+            <div class="section-title">
+              <div><span class="section-icon report" aria-hidden="true">R</span><h3>{{ t('portal.aftercare.releasedReports') }}</h3></div>
+              <span class="count-pill">{{ t('portal.aftercare.reportCount', { count: detail.releasedReports.length }) }}</span>
+            </div>
+            <p v-if="!detail.releasedReports.length" class="inline-empty" data-testid="aftercare-reports-empty">{{ t('portal.aftercare.noReleasedReports') }}</p>
+            <div v-else class="released-list">
+              <article v-for="report in detail.releasedReports" :key="report.reportId" class="released-report" data-testid="aftercare-released-report">
+                <header class="released-head">
+                  <div>
+                    <span class="type-chip">{{ typeText(report.techType) }}</span>
+                    <strong>{{ report.reportTitle }}</strong>
+                    <small>{{ report.orderNo }} · {{ t('portal.aftercare.reportVersion', { version: report.versionNo }) }}</small>
+                  </div>
+                  <span v-if="report.critical" class="report-critical">{{ t('portal.aftercare.reportCritical') }}</span>
+                  <span v-else class="report-normal">{{ t('portal.aftercare.reportReleased') }}</span>
+                </header>
+                <p class="report-published">{{ t('portal.aftercare.reportPublishedAt', { time: report.publishedAt || '—' }) }}</p>
+                <div class="released-field"><b>{{ t('portal.aftercare.reportFindings') }}</b><p>{{ report.findings }}</p></div>
+                <div class="released-rows">
+                  <div v-for="(row, idx) in report.rows" :key="idx" class="released-row" :class="row.abnormalFlag.toLowerCase()">
+                    <div class="rr-name">{{ row.itemName }}<small>{{ row.referenceRange ? t('portal.aftercare.reportReference', { range: row.referenceRange }) : '' }}</small></div>
+                    <div class="rr-result"><b>{{ row.resultText }}</b><span v-if="row.unit">{{ row.unit }}</span></div>
+                    <span class="rr-flag">{{ t(`portal.aftercare.flag.${row.abnormalFlag}`) }}</span>
+                  </div>
+                </div>
+                <div class="released-field conclusion"><b>{{ t('portal.aftercare.reportConclusion') }}</b><p>{{ report.conclusion }}</p></div>
+              </article>
+            </div>
+            <p class="section-footnote">{{ t('portal.aftercare.reportNotice') }}</p>
+          </section>
         </div>
       </article>
     </div>
@@ -283,6 +314,7 @@ onMounted(loadList)
 .section-title>div{display:flex;align-items:center;gap:9px}.section-title h3{font-size:17px;margin:0;color:#203f56}
 .section-icon{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;font-size:13px;font-weight:900}
 .section-icon.med{background:#e4f3ff;color:#1a6c9c}.section-icon.exam{background:#e3f5ee;color:#19755d}
+.section-icon.report{background:#ede9fb;color:#5845a5}
 .count-pill{font-size:12px;font-weight:700;border-radius:999px;background:#eef3f7;color:#506c82;padding:4px 10px}
 .inline-empty{font-size:13px;line-height:1.65;color:#6b7f90;background:#f7fafc;border:1px dashed #cfdde8;border-radius:12px;margin:0;padding:12px 14px}
 .med-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
@@ -297,6 +329,11 @@ onMounted(loadList)
 .type-chip{flex:0 0 auto;background:#d9f0e8;color:#176a56;font-size:12px;font-weight:800;border-radius:7px;padding:4px 8px}
 .exam-main{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}.exam-main strong{font-size:14px;color:#214c44;overflow-wrap:anywhere}.exam-main small{font-size:10px;color:#78958c}
 .exam-time{font-size:11px;color:#577971;white-space:nowrap}
+.released-list{display:flex;flex-direction:column;gap:11px}.released-report{border:1px solid #c7dcee;border-radius:14px;padding:13px 15px;background:#f8fcff}
+.released-head{display:flex;justify-content:space-between;gap:9px;align-items:flex-start}.released-head>div{display:flex;flex-wrap:wrap;align-items:center;gap:7px}.released-head strong{font-size:16px;color:#173f59}.released-head small{flex-basis:100%;font-size:11px;color:#718b9e;margin-top:1px}
+.report-normal,.report-critical{flex:0 0 auto;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:800}.report-normal{background:#def4e9;color:#156e54}.report-critical{background:#ffe0e6;color:#a1263d}
+.report-published{font-size:11px;color:#748c9d;margin:5px 0 10px}.released-field b{font-size:12px;color:#527085}.released-field p{margin:3px 0 9px;font-size:14px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}.released-field.conclusion{background:#eef8f4;border-radius:9px;padding:9px 11px;color:#1d5146}
+.released-rows{display:flex;flex-direction:column;gap:5px;margin-bottom:9px}.released-row{display:flex;align-items:center;gap:10px;border:1px solid #d6e5ef;background:#fff;border-radius:9px;padding:7px 9px;font-size:13px}.rr-name{flex:1;min-width:0;color:#254c63;font-weight:700}.rr-name small{display:block;font-weight:400;font-size:10px;color:#7b909f}.rr-result{display:flex;gap:4px;align-items:baseline;min-width:90px;justify-content:flex-end}.rr-result b{font-size:15px;color:#163e57}.rr-result span{font-size:11px;color:#6e8798}.rr-flag{flex:0 0 auto;border-radius:6px;padding:3px 7px;background:#e4f4ec;color:#186b54;font-size:11px;font-weight:800}.released-row.abnormal{border-color:#ecd5a2;background:#fffaf0}.released-row.abnormal .rr-flag{background:#ffedc6;color:#875207}.released-row.critical{border-color:#eeb4c0;background:#fff4f6}.released-row.critical .rr-flag{background:#ffdce3;color:#a0243b}
 .aftercare-foot{margin-top:17px;padding:0 6px;font-size:12px;line-height:1.65;color:var(--color-text-2,#708498)}
 .state-box{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;padding:26px 22px;border-radius:15px;border:1px dashed #cfdee9;background:#f8fbfd;color:#526f84;min-height:220px}
 .state-box.compact{min-height:120px;flex-direction:row;font-size:13px}.state-box p{font-size:12px;line-height:1.65;margin:0;max-width:370px;overflow-wrap:anywhere}
@@ -308,6 +345,6 @@ onMounted(loadList)
 .outline-btn{border:1px solid #b3cfd9;background:#fff;color:#185b73;border-radius:9px;padding:7px 13px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .outline-btn:hover{background:#eef9fa}
 @media(max-width:850px){.aftercare-workspace{grid-template-columns:1fr}.visit-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.visit-list-pane{min-height:0}.visit-detail-pane,.detail-placeholder{min-height:360px}.aftercare-hero{padding:24px}.hero-copy h1{font-size:30px}}
-@media(max-width:580px){.aftercare-page{padding:13px 12px 24px}.aftercare-hero{align-items:flex-start;flex-direction:column;padding:22px}.read-only-stamp{padding:8px 12px}.aftercare-hero:after{top:-230px}.notice-icon{margin-top:2px}.visit-list-pane{padding:13px 9px}.detail-head{padding:19px 17px 16px;flex-wrap:wrap}.detail-head h2{font-size:24px}.info-block,.detail-section{margin-left:16px;margin-right:16px}.info-block{padding:13px}.med-card dl{grid-template-columns:repeat(2,minmax(0,1fr))}.exam-row{align-items:flex-start;flex-wrap:wrap}.exam-time{flex-basis:100%;padding-left:45px}.detail-placeholder,.visit-detail-pane{min-height:300px}}
+@media(max-width:580px){.aftercare-page{padding:13px 12px 24px}.aftercare-hero{align-items:flex-start;flex-direction:column;padding:22px}.read-only-stamp{padding:8px 12px}.aftercare-hero:after{top:-230px}.notice-icon{margin-top:2px}.visit-list-pane{padding:13px 9px}.detail-head{padding:19px 17px 16px;flex-wrap:wrap}.detail-head h2{font-size:24px}.info-block,.detail-section{margin-left:16px;margin-right:16px}.info-block{padding:13px}.med-card dl{grid-template-columns:repeat(2,minmax(0,1fr))}.exam-row{align-items:flex-start;flex-wrap:wrap}.exam-time{flex-basis:100%;padding-left:45px}.detail-placeholder,.visit-detail-pane{min-height:300px}.released-row{flex-wrap:wrap}.rr-result{justify-content:flex-start;min-width:0}.rr-flag{margin-left:auto}}
 @media(prefers-reduced-motion:reduce){.pulse-dot{animation:none}.visit-card,.refresh-btn{transition:none}}
 </style>

@@ -408,6 +408,36 @@ public class MessageService {
         add("schedule.admin.slotsUpdated", "排班号源已调整并写入审计日志", "Schedule slots updated and audit-logged");
         add("schedule.admin.statusUpdated", "排班状态已更新并写入审计日志", "Schedule status updated and audit-logged");
         add("aftercare.visit.notFound", "未找到可查看的已完成就诊记录", "No completed visit record is available to view");
+        add("report.authorOnly", "只有检查/检验/处置医生可以新建并提交报告", "Only examination/laboratory/treatment doctors can author and submit reports");
+        add("report.doctorOnly", "只有开单门诊医生可以审核报告、确认异常", "Only the ordering outpatient doctor can review reports and acknowledge alerts");
+        add("report.order.notFound", "未找到可操作的已完成医技单", "The completed technical order is not available");
+        add("report.order.notCompleted", "只有已完成执行的医技单才能创建患者报告", "Only completed technical orders can have a patient report");
+        add("report.scope.forbidden", "无权操作该医技报告", "You are not allowed to access this report");
+        add("report.notFound", "报告不存在或无权查看", "Report not found or not accessible");
+        add("report.activeExists", "该医技单已有草稿或待审核报告，请继续处理当前版本", "This order already has a draft or submitted report; continue that version");
+        add("report.alertPending", "上一版危急报告尚未由开单医生确认处置，不能新建修订版本", "The previous critical report is awaiting acknowledgement; a new revision is not allowed yet");
+        add("report.content.invalid", "报告内容不完整", "Report content is incomplete");
+        add("report.title.invalid", "报告标题不能为空且不能超过200字", "Report title is required and must not exceed 200 characters");
+        add("report.findings.invalid", "检查所见/结果描述不能为空且不能超过2000字", "Findings are required and must not exceed 2000 characters");
+        add("report.conclusion.invalid", "报告结论/诊断意见不能为空且不能超过2000字", "Conclusion is required and must not exceed 2000 characters");
+        add("report.rows.invalid", "结构化结果须为1到30项，项目名/结果/异常标记须有效", "Provide 1 to 30 structured rows with valid names, results and abnormal flags");
+        add("report.notDraft", "只有草稿状态可以修改或提交", "Only draft reports can be edited or submitted");
+        add("report.notSubmitted", "只有待审核报告可以进行审核", "Only submitted reports can be reviewed");
+        add("report.stateChanged", "报告状态已变化，请刷新后重试", "Report state changed; refresh and try again");
+        add("report.decision.invalid", "审核决定只能是APPROVE或RETURN", "Review decision must be APPROVE or RETURN");
+        add("report.comment.tooLong", "审核意见最多500字", "Review comment must not exceed 500 characters");
+        add("report.return.commentRequired", "退回报告必须填写审核意见", "A comment is required when returning a report");
+        add("report.doctor.notOwner", "只有该医技单的开单医生可以审核", "Only the ordering doctor for this technical order can review it");
+        add("report.alert.notFound", "异常提醒不存在或不属于当前开单医生", "Alert not found or not owned by the current ordering doctor");
+        add("report.alert.alreadyAcknowledged", "该异常已经确认处置，不能重复确认", "This alert has already been acknowledged");
+        add("report.alert.dispositionRequired", "确认异常必须填写处置说明且不超过500字", "A disposition of up to 500 characters is required");
+        add("report.alert.statusInvalid", "异常提醒状态筛选只支持PENDING、ACKNOWLEDGED", "Alert status filter must be PENDING or ACKNOWLEDGED");
+        add("report.created", "报告草稿已创建", "Report draft created");
+        add("report.draftSaved", "报告草稿已保存", "Report draft saved");
+        add("report.submitted", "报告已提交审核，提交后不可修改", "Report submitted for review and locked");
+        add("report.published", "报告审核通过并发布", "Report approved and published");
+        add("report.returned", "报告已退回，需新建版本修订", "Report returned; create a new version to revise");
+        add("report.alert.acknowledged", "异常已确认处置并留痕", "Alert acknowledged and recorded");
     }
 
     private static void add(String key, String zh, String en) {

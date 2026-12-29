@@ -14,6 +14,8 @@ public interface TechOrderMapper {
     List<TechOrderVO> listWorklist(@Param("techType") String techType,
                                    @Param("departmentId") Long departmentId,
                                    @Param("status") String status);
+    /** A1报告审核：仅开单医生本人已完成待审核的医技单。 */
+    List<TechOrderVO> listCompletedByDoctor(@Param("doctorId") Long doctorId);
     List<TechOrderVO> listByRegistrationId(@Param("registrationId") Long registrationId);
     /** 收费/退费联动通用更新（调用方已持有行锁与状态守卫）。 */
     int update(TechOrder order);
