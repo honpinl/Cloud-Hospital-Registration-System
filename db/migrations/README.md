@@ -25,7 +25,7 @@ update-db.bat --no-pause
 - 已执行过的迁移不要修改内容；校验值会记录在 `schema_migration.checksum` 中。
 - 涉及菜单、种子字典等配置的变更请使用幂等写法（如 `INSERT ... ON DUPLICATE KEY UPDATE`、`UPDATE ... WHERE ...`），避免重复执行造成副作用。
 - 涉及表结构变更时使用 `ALTER TABLE`（MySQL DDL 会隐式提交）；涉及业务数据迁移时建议在迁移文件内写好 `START TRANSACTION; ... COMMIT;`。
-- 全新初始化（`init-db.bat`）会运行 `schema.sql` + `data.sql`，其中已经包含当前基线状态和 `001_dashboard_menu` 的迁移记录；之后再运行 `update-db.bat` 只会执行尚未落库的新迁移。
+- 全新初始化（`init-db.bat`）会运行 `schema.sql` + `data.sql`，其中已经包含当前基线状态和所有已有迁移的记录；之后再运行 `update-db.bat` 只会执行尚未落库的新迁移。
 
 ## 已有迁移
 
@@ -33,3 +33,4 @@ update-db.bat --no-pause
 |---|---|
 | `001_dashboard_menu` | 向 ROOT 角色菜单追加 `admin.dashboard`，兼容旧库升级到数据可视化看板 |
 | `002_schedule_ops` | 为 `schedule` 增加 `uk_schedule_doctor_slot(doctor_id, work_date, period)` 并向 ROOT 菜单追加 `admin.schedules`，兼容旧库升级到 P1-C 排班运营（均幂等） |
+| `003_hospital_campus` | 新增成都院区 `hospital` 与院区公告 `hospital_announcement`，为 `department` 增加 `hospital_id`（既有科室默认主院区），并补充分院区示例科室、医生与排班；用于院区地图选择、院区消息与按院区挂号 |

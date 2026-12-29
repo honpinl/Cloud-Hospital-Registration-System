@@ -184,6 +184,14 @@ shixun/
 - **数据库约束**：`schema.sql` 药房表补 `chk_drug_price`、`chk_prescription_item_quantity/amount`、`chk_return_item_quantity`、`chk_stock_flow_type`（5 类白名单）、`chk_stock_flow_change`、`chk_stock_flow_balance`，`stock_flow` 增 `remark` 列与 `idx_stock_flow_occurred`；**已有数据库必须重新执行 `his/init-db.bat`**。
 - **前端**：`pages/staff/PharmacyWorkbench.vue`、`api/pharmacy.ts`、路由 `/staff/pharmacy/workbench`（`meta.roles=['PHARMACIST']`）、`StaffLayout` 菜单、`auth.defaultStaffPath` 直达、`zh-CN.ts`/`en-US.ts` 新增药房与枚举/日志词条。
 
+### 4.9 成都院区地图、院区消息与个人通知所属院区
+
+- **数据与迁移**：`db/migrations/003_hospital_campus.sql`（增量，不重置现有数据）新增成都三院区 `hospital`（主院区/高新院区/城东院区，高德 GCJ-02 坐标）与 `hospital_announcement` 院区消息表，`department` 增加 `hospital_id`（既有 44 个科室/排班/挂号/通知全部保留在主院区），并补充分院区科室、医生与相对日期排班；`schema.sql`/`data.sql` 全新初始化已同步。
+- **接口**：`GET /api/public/hospitals?lat=&lng=`（带定位按直线距离升序并返回 `distanceKm`，非法坐标 400）、`GET /api/public/hospitals/{id}`（院区详情 + 公告）；`GET /api/public/departments?hospitalId=`、`GET /api/public/schedules?hospitalId=` 支持按院区过滤（不传保持旧行为）；`GET /api/public/notifications` 追加 `hospitalId/hospitalNameZh/hospitalNameEn`，个人通知显示所属院区。
+- **前端**：`/hospitals` 院区选择页（浏览器定位 + 高德 JS API 2.0，未配置 Key 时显示可交互院区示意图并提示）、`/hospitals/:id` 院区详情页（简介/电话/地址/院区消息/立即挂号/高德地图外链）、首页顶部当前院区条、顶栏院区切换与按院区过滤号源、个人通知所属院区标签；首次访问首页默认主院区，兼容原流程。
+- **高德 Key 配置**：复制 `his-frontend/.env.example` 为 `his-frontend/.env.local` 填 `VITE_AMAP_KEY`（如启用安全密钥再填 `VITE_AMAP_SECURITY_CODE`），重启 Vite；`.env.local` 已被忽略，不提交仓库。本地无 Key 时高德 URI 外链导航仍可用。
+- **验证**：Maven 89/89（含最新 main 诊后只读测试）；院区接口 23/23；Chrome E2E `node e2e/campus-flow.mjs` 7/7；另在临时库验证 `schema.sql + data.sql` 全新建库成功。详见 `docs/成都院区地图与消息说明.md`。
+
 ## 5. 测试与验收证据
 
 > **口径说明（2026-12-29）**：下表保留P0/P1-A阶段及团队成员交付时的历史实测记录，不能把其中“67项/25张表/仅两种支付”等旧数字当作当前状态。**当前P1-B（含PR评审整改）**为33张表、Maven单测**71/71**、整改后前端构建**1823模块**；P1-B API32/32、替诊并发2/2、规则信誉UI9/9、挂号导航9/9、UX搜索解释5/5、收费模糊搜索7/7、目录7/7、深色字号5/5、P1全链16/16、主题4/4、支付3/3、药房7步、冒烟ALL PASSED；本轮全角色走查另实测药房流程7步、AI+检验流程通过。详见`../../11_搜索与滚动体验候选/README.md`、`../../12_搜索命中解释候选/README.md`及`../../05_范天辰_工作区/05_交付与验收/系统功能走查-20261229/走查报告.md`。RC1–RC5均为待验收候选，未重打旧zip。

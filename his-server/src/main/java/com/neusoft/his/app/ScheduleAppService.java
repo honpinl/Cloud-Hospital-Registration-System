@@ -30,6 +30,11 @@ public class ScheduleAppService {
     }
 
     public List<ScheduleVO> listAvailable(Long departmentId, Long doctorId, String workDate, String period) {
+        return listAvailable(departmentId, doctorId, workDate, period, null);
+    }
+
+    public List<ScheduleVO> listAvailable(Long departmentId, Long doctorId, String workDate, String period,
+                                          Long hospitalId) {
         LocalDate date = null;
         if (workDate != null && !workDate.isBlank()) {
             date = DateFormats.parseDateOrNull(workDate);
@@ -44,12 +49,20 @@ public class ScheduleAppService {
                 throw BusinessException.badRequest("generic.badRequest");
             }
         }
-        return scheduleMapper.listAvailable(departmentId, doctorId, date, normalizedPeriod)
+        return scheduleMapper.listAvailable(departmentId, doctorId, date, normalizedPeriod, hospitalId)
                 .stream().map(ScheduleAppService::toVO).toList();
     }
 
     public List<DepartmentVO> listDepartments() {
-        return departmentMapper.listEnabled().stream()
+        return listDepartments(null);
+    }
+
+    /** 公众端按院区筛选科室；不传 hospitalId 时保持旧行为返回全部启用科室（窗口端/管理端复用）。 */
+    public List<DepartmentVO> listDepartments(Long hospitalId) {
+        List<com.neusoft.his.domain.Department> departments = hospitalId == null
+                ? departmentMapper.listEnabled()
+                : departmentMapper.listEnabledByHospital(hospitalId);
+        return departments.stream()
                 .map(d -> new DepartmentVO(d.getId(), d.getDeptCode(), d.getDeptType(), d.getNameZh(), d.getNameEn(), d.getSpecialtyId()))
                 .toList();
     }

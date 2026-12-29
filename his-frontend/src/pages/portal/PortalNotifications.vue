@@ -4,9 +4,16 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { listMySmsNotifications } from '../../api/p1'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const list = ref<any[]>([])
 const loading = ref(false)
+
+function campusName(item: any): string {
+  const name = locale.value === 'en-US'
+    ? (item.hospitalNameEn || item.hospitalNameZh)
+    : (item.hospitalNameZh || item.hospitalNameEn)
+  return name || t('notification.campusUnknown')
+}
 
 async function load() {
   loading.value = true
@@ -47,6 +54,9 @@ onMounted(load)
         </header>
         <p class="notification-content">{{ item.content }}</p>
         <footer>
+          <span class="notification-campus" data-testid="notification-campus">
+            {{ t('notification.campus') }}：{{ campusName(item) }}
+          </span>
           <span>{{ t('notification.recipient') }}：{{ item.recipientPhoneMask }}</span>
           <span>{{ t('notification.sentAt') }}：{{ item.simulatedSentAt }}</span>
           <span>{{ item.provider }}</span>
@@ -64,5 +74,6 @@ onMounted(load)
 .notification-no { margin-left: 10px; color: var(--color-text-2); font-size: 0.8em; }
 .notification-content { white-space: pre-wrap; line-height: 1.75; color: var(--color-text); margin: 10px 0; }
 .notification-card footer { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--color-text-2); font-size: 0.82em; }
+.notification-campus { color: var(--color-brand-ink); font-weight: 700; }
 @media (max-width: 640px) { .notification-no { display: block; margin-left: 0; } }
 </style>

@@ -44,6 +44,9 @@ public class MessageService {
         add("account.notFound", "账号不存在", "Account not found");
         add("account.oldPassword.invalid", "原密码不正确", "Current password is incorrect");
 
+        add("hospital.notFound", "院区不存在或已停用", "Campus not found or disabled");
+        add("hospital.location.invalid", "定位坐标无效，请重新获取位置", "Invalid location coordinates; please try locating again");
+
         add("patient.notFound", "患者档案不存在", "Patient not found");
         add("patient.notOwned", "无权访问该就诊人", "You are not allowed to access this patient");
         add("patient.document.exists", "该证件已建档，请直接检索复用", "A patient with this document already exists");

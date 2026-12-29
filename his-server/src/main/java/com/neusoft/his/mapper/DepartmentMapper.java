@@ -8,5 +8,6 @@ import java.util.List;
 public interface DepartmentMapper {
     List<Department> listAll();
     List<Department> listEnabled();
+    List<Department> listEnabledByHospital(@Param("hospitalId") Long hospitalId);
     Department selectById(@Param("id") Long id);
 }

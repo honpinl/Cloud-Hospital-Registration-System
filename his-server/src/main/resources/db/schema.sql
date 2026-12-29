@@ -43,6 +43,8 @@ DROP TABLE IF EXISTS patient;
 DROP TABLE IF EXISTS patient_account;
 DROP TABLE IF EXISTS staff_account;
 DROP TABLE IF EXISTS department;
+DROP TABLE IF EXISTS hospital_announcement;
+DROP TABLE IF EXISTS hospital;
 DROP TABLE IF EXISTS specialty_category;
 DROP TABLE IF EXISTS staff_role;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -80,11 +82,52 @@ CREATE TABLE specialty_category (
     CONSTRAINT chk_specialty_level CHECK (level_no BETWEEN 1 AND 4)
 ) ENGINE = InnoDB COMMENT = '公众挂号科室分类树（教学演示目录，最多四级）';
 
+CREATE TABLE hospital (
+    id            BIGINT        NOT NULL AUTO_INCREMENT,
+    hospital_code VARCHAR(30)   NOT NULL,
+    name_zh       VARCHAR(80)   NOT NULL,
+    name_en       VARCHAR(120)  NOT NULL,
+    district      VARCHAR(40)   NOT NULL,
+    address_zh    VARCHAR(200)  NOT NULL,
+    address_en    VARCHAR(240)  NOT NULL,
+    phone         VARCHAR(30)   NOT NULL,
+    longitude     DECIMAL(10,6) NOT NULL COMMENT '高德 GCJ-02 经度',
+    latitude      DECIMAL(10,6) NOT NULL COMMENT '高德 GCJ-02 纬度',
+    intro_zh      VARCHAR(500)  NULL,
+    intro_en      VARCHAR(600)  NULL,
+    display_order INT           NOT NULL DEFAULT 0,
+    enabled       TINYINT(1)    NOT NULL DEFAULT 1,
+    created_at    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_hospital_code (hospital_code),
+    KEY idx_hospital_enabled (enabled, display_order)
+) ENGINE = InnoDB COMMENT = '院区主数据（成都多院区，坐标为高德 GCJ-02）';
+
+CREATE TABLE hospital_announcement (
+    id           BIGINT        NOT NULL AUTO_INCREMENT,
+    hospital_id  BIGINT        NOT NULL,
+    category     VARCHAR(20)   NOT NULL DEFAULT 'NOTICE' COMMENT 'NOTICE/CLOSURE/GUIDE',
+    title_zh     VARCHAR(120)  NOT NULL,
+    title_en     VARCHAR(160)  NOT NULL,
+    content_zh   VARCHAR(1000) NOT NULL,
+    content_en   VARCHAR(1200) NOT NULL,
+    published_at DATETIME      NOT NULL,
+    enabled      TINYINT(1)    NOT NULL DEFAULT 1,
+    created_at   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_hospital_announcement (hospital_id, enabled, published_at),
+    CONSTRAINT fk_hospital_announcement_hospital FOREIGN KEY (hospital_id) REFERENCES hospital (id),
+    CONSTRAINT chk_hospital_announcement_category CHECK (category IN ('NOTICE', 'CLOSURE', 'GUIDE'))
+) ENGINE = InnoDB COMMENT = '院区公告/停诊通知/就医指南（教学演示）';
+
 CREATE TABLE department (
     id          BIGINT       NOT NULL AUTO_INCREMENT,
     dept_code   VARCHAR(30)  NOT NULL,
     dept_type   VARCHAR(20)  NOT NULL COMMENT 'CLINICAL/CHECK/LAB/TREATMENT/PHARMACY',
     specialty_id BIGINT      NULL COMMENT '可挂号科室映射到分类树叶子；非挂号/历史科室可为空',
+    hospital_id BIGINT       NOT NULL DEFAULT 1 COMMENT '所属院区（默认主院区）',
     name_zh     VARCHAR(60)  NOT NULL,
     name_en     VARCHAR(100) NOT NULL,
     enabled     TINYINT(1)   NOT NULL DEFAULT 1,
@@ -93,7 +136,9 @@ CREATE TABLE department (
     PRIMARY KEY (id),
     UNIQUE KEY uk_department_code (dept_code),
     KEY idx_department_specialty (specialty_id),
-    CONSTRAINT fk_department_specialty FOREIGN KEY (specialty_id) REFERENCES specialty_category (id)
+    KEY idx_department_hospital (hospital_id),
+    CONSTRAINT fk_department_specialty FOREIGN KEY (specialty_id) REFERENCES specialty_category (id),
+    CONSTRAINT fk_department_hospital FOREIGN KEY (hospital_id) REFERENCES hospital (id)
 ) ENGINE = InnoDB COMMENT = '科室主数据';
 
 CREATE TABLE staff_account (

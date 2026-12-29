@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
@@ -9,14 +9,18 @@ import { checkMyDuplicate } from '../../api/p1b'
 import { getMyCredits } from '../../api/p1b'
 import { listMyPatients } from '../../api/patient'
 import { useAuthStore } from '../../stores/auth'
+import { useHospitalStore } from '../../stores/hospital'
+import { localizedHospitalAddress, localizedHospitalName } from '../../utils/hospital'
 import CancelDeadlineNotice from '../../components/CancelDeadlineNotice.vue'
 import RegistrationExplorer from '../../components/RegistrationExplorer.vue'
 import RuleInfoButton from '../../components/RuleInfoButton.vue'
 import { loadP1bPolicy } from '../../utils/p1bRules'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const auth = useAuthStore()
+const hospitalStore = useHospitalStore()
+const currentHospital = computed(() => hospitalStore.selected)
 
 const departments = ref<any[]>([])
 const specialtyCategories = ref<any[]>([])
@@ -36,7 +40,8 @@ const duplicateWarnings = ref<any[]>([])
 const credits = ref<any[]>([])
 
 async function loadDepartments() {
-  const res: any = await getPublicDepartments()
+  const hospitalId = hospitalStore.selected?.id
+  const res: any = await getPublicDepartments(hospitalId ? { hospitalId } : undefined)
   departments.value = res.list || []
 }
 
@@ -48,7 +53,8 @@ async function loadSpecialtyCategories() {
 async function loadSchedules() {
   loading.value = true
   try {
-    const res: any = await getPublicSchedules({})
+    const hospitalId = hospitalStore.selected?.id
+    const res: any = await getPublicSchedules(hospitalId ? { hospitalId } : {})
     schedules.value = res.list || []
   } catch (e: any) {
     ElMessage.error(e.message || t('common.failed'))
@@ -125,6 +131,11 @@ function goMyRegistrations() {
 }
 
 onMounted(async () => {
+  try {
+    await hospitalStore.ensureLoaded()
+  } catch {
+    // 院区列表不可用时回退到旧版全量号源查询，不阻塞挂号主流程
+  }
   // 独立数据并行请求：政策/信誉/科室/目录/排班互不阻塞，显著降低冷启动窗口。
   const supporting = (async () => {
     await loadP1bPolicy()
@@ -141,6 +152,22 @@ onMounted(async () => {
 </script>
 
 <template>
+  <section v-if="currentHospital" class="campus-banner" data-testid="home-campus-banner">
+    <div class="campus-banner-main">
+      <span class="campus-badge">{{ t('portal.hospital.currentCampus') }}</span>
+      <strong data-testid="home-campus-name">{{ localizedHospitalName(currentHospital, locale) }}</strong>
+      <span class="campus-address">{{ localizedHospitalAddress(currentHospital, locale) }}</span>
+    </div>
+    <div class="campus-banner-actions">
+      <router-link class="campus-pill primary" to="/hospitals" data-testid="home-choose-campus">
+        {{ t('portal.hospital.chooseNearest') }} →
+      </router-link>
+      <router-link class="campus-pill" :to="`/hospitals/${currentHospital.id}`" data-testid="home-campus-messages">
+        {{ t('portal.hospital.campusMessages') }} →
+      </router-link>
+    </div>
+  </section>
+
   <section class="hero">
     <div class="hero-copy">
       <span class="eyebrow">{{ auth.isPublic ? t('portal.home.eyebrowLogged', { name: auth.publicAccount?.name || '' }) : t('portal.home.eyebrowGuest') }}</span>
@@ -257,6 +284,79 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.campus-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 11px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: 0 6px 18px rgba(15, 61, 58, 0.05);
+}
+.campus-banner-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  min-width: 0;
+}
+.campus-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--color-bg-soft);
+  color: var(--color-brand-ink);
+  font-size: 0.74em;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.campus-banner-main strong {
+  color: var(--color-text);
+  font-size: 0.94em;
+}
+.campus-address {
+  color: var(--color-text-2);
+  font-size: 0.8em;
+  line-height: 1.5;
+}
+.campus-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.campus-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-2);
+  text-decoration: none;
+  font-size: 0.78em;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.campus-pill:hover {
+  border-color: var(--color-brand-2);
+  color: var(--color-brand-ink);
+}
+.campus-pill.primary {
+  background: var(--color-brand);
+  border-color: var(--color-brand);
+  color: #fff;
+}
+.campus-pill.primary:hover {
+  background: var(--color-brand-ink);
+  border-color: var(--color-brand-ink);
+  color: #fff;
+}
 .hero {
   position: relative;
   overflow: hidden;

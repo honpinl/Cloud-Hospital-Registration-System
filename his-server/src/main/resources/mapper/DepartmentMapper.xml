@@ -7,6 +7,9 @@
     <select id="listEnabled" resultType="com.neusoft.his.domain.Department">
         SELECT * FROM department WHERE enabled = 1 ORDER BY id
     </select>
+    <select id="listEnabledByHospital" resultType="com.neusoft.his.domain.Department">
+        SELECT * FROM department WHERE enabled = 1 AND hospital_id = #{hospitalId} ORDER BY id
+    </select>
     <select id="selectById" resultType="com.neusoft.his.domain.Department">
         SELECT * FROM department WHERE id = #{id}
     </select>

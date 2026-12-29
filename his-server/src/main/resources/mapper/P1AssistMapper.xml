@@ -10,9 +10,13 @@
          #{language}, #{content}, #{status}, #{provider}, #{simulatedSentAt}, #{createdAt})
     </insert>
     <select id="listSmsByAccount" resultType="com.neusoft.his.domain.SmsNotification">
-        SELECT * FROM sms_notification
-        WHERE patient_account_id = #{patientAccountId}
-        ORDER BY simulated_sent_at DESC, id DESC
+        SELECT n.*, h.id AS hospital_id, h.name_zh AS hospital_name_zh, h.name_en AS hospital_name_en
+        FROM sms_notification n
+        LEFT JOIN registration r ON n.registration_id = r.id
+        LEFT JOIN department d ON r.department_id = d.id
+        LEFT JOIN hospital h ON d.hospital_id = h.id
+        WHERE n.patient_account_id = #{patientAccountId}
+        ORDER BY n.simulated_sent_at DESC, n.id DESC
     </select>
     <update id="markSimulatedArrival">
         UPDATE settlement
