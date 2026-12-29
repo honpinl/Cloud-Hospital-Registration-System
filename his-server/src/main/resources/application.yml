@@ -36,6 +36,8 @@ app:
     max-answer-length: 2000
     trust-forwarded-for: ${APP_AI_TRUST_FORWARDED_FOR:false}
     allow-insecure-loopback: ${APP_AI_ALLOW_INSECURE_LOOPBACK:false}
+    # 调用外部模型时的客户端标识（OpenCode Go 等网关要求非通用 HTTP 库的 User-Agent）
+    user-agent: ${APP_AI_USER_AGENT:his-ai-qa/1.0}
 
 logging:
   level:

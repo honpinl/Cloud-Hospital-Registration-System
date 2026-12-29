@@ -44,6 +44,7 @@
 > 默认关闭。不配置时始终保持离线知识库直答；配置后仅对命中审定知识的流程问题由大模型增强表达，事实依据仍以 `resources/ai/knowledge-base.json` 为上限。
 
 1. 准备一个 **OpenAI-compatible** 对话补全服务（`POST {base-url}/chat/completions`），例如 DeepSeek `https://api.deepseek.com/v1`、通义千问兼容模式 `https://dashscope.aliyuncs.com/compatible-mode/v1`、智谱、Moonshot、OpenAI，或本机 Ollama `http://127.0.0.1:11434/v1` / vLLM。确认服务支持 `Authorization: Bearer <key>` 与模型名。
+   - **OpenCode Go 提供的 DeepSeek**：`base-url: https://opencode.ai/inference/go/openai/v1`，`model: deepseek-v4.1-flash`，`timeout-ms: 15000` 或 `20000`（实测单次约 3～5 秒）。OpenCode Go 网关要求客户端自带非通用 HTTP 库名的 `User-Agent`（默认 `his-ai-qa/1.0`，可用 `app.ai.user-agent` / `APP_AI_USER_AGENT` 修改）和聊天请求的 `x-opencode-session` 会话头；服务端对 `opencode.ai` 域名自动附加稳定会话 ID，无需手工配置。普通 OpenCode（按余额计费）端点为 `https://opencode.ai/inference/openai/v1`，Go 订阅密钥请使用带 `/go/` 的端点。
 2. 复制模板并填写（该文件已被 `.gitignore` 忽略，**不要提交真实密钥**）：
 
    ```bat

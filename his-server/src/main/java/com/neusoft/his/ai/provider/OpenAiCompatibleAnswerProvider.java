@@ -41,8 +41,12 @@ public class OpenAiCompatibleAnswerProvider implements AiAnswerProvider {
             citedKnowledgeKeys must be a non-empty subset of the supplied entry keys. Do not use markdown code fences.
             """;
 
+    /** OpenCode inference 网关要求客户端自带稳定会话标识；按后端进程生成一次，所有单轮问答复用。 */
+    private static final String OPENCODE_SESSION_HEADER = "x-opencode-session";
+
     private final AiProperties properties;
     private final ObjectMapper objectMapper;
+    private final String sessionId = java.util.UUID.randomUUID().toString();
 
     public OpenAiCompatibleAnswerProvider(AiProperties properties) {
         this.properties = properties;
@@ -97,14 +101,28 @@ public class OpenAiCompatibleAnswerProvider implements AiAnswerProvider {
 
     private HttpResponse<String> send(HttpClient client, URI endpoint, String apiKey, String json, long timeoutMs)
             throws IOException, InterruptedException {
-        HttpRequest request = HttpRequest.newBuilder(endpoint)
+        String userAgent = properties.getUserAgent() == null ? "" : properties.getUserAgent().trim();
+        if (userAgent.isEmpty()) {
+            userAgent = "his-ai-qa/1.0";
+        }
+        HttpRequest.Builder builder = HttpRequest.newBuilder(endpoint)
                 .timeout(Duration.ofMillis(timeoutMs))
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json")
                 .header("Authorization", "Bearer " + apiKey)
+                .header("User-Agent", userAgent);
+        if (isOpenCodeEndpoint(endpoint)) {
+            builder.header(OPENCODE_SESSION_HEADER, sessionId);
+        }
+        HttpRequest request = builder
                 .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
                 .build();
         return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+    }
+
+    static boolean isOpenCodeEndpoint(URI endpoint) {
+        String host = endpoint.getHost() == null ? "" : endpoint.getHost().toLowerCase(Locale.ROOT);
+        return "opencode.ai".equals(host) || host.endsWith(".opencode.ai");
     }
 
     private Map<String, Object> buildRequestBody(String model, AiPromptContext context) {

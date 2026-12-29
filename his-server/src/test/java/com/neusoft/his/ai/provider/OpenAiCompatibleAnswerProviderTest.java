@@ -55,10 +55,14 @@ class OpenAiCompatibleAnswerProviderTest {
         AtomicReference<String> body = new AtomicReference<>();
         AtomicReference<String> auth = new AtomicReference<>();
         AtomicReference<String> path = new AtomicReference<>();
+        AtomicReference<String> userAgent = new AtomicReference<>();
+        AtomicReference<String> openCodeSession = new AtomicReference<>();
         String modelContent = "{\\\"answerText\\\":\\\"挂号后可在规定时间窗内退号，请以页面说明为准。\\\",\\\"citedKnowledgeKeys\\\":[\\\"cancel.registration\\\"]}";
         HttpServer server = startServer(exchange -> {
             path.set(exchange.getRequestURI().getPath());
             auth.set(exchange.getRequestHeaders().getFirst("Authorization"));
+            userAgent.set(exchange.getRequestHeaders().getFirst("User-Agent"));
+            openCodeSession.set(exchange.getRequestHeaders().getFirst("x-opencode-session"));
             body.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             String response = "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"" + modelContent + "\"}}]}";
             byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
@@ -76,6 +80,8 @@ class OpenAiCompatibleAnswerProviderTest {
             assertThat(answer.getCitedKnowledgeKeys()).containsExactly("cancel.registration");
             assertThat(path.get()).isEqualTo("/v1/chat/completions");
             assertThat(auth.get()).isEqualTo("Bearer test-key-do-not-leak");
+            assertThat(userAgent.get()).isEqualTo("his-ai-qa/1.0");
+            assertThat(openCodeSession.get()).isNull();
             assertThat(body.get()).contains("[PHONE_REDACTED]").doesNotContain("13800138000");
             assertThat(body.get()).contains("cancel.registration").contains("approvedEntries").contains("test-model");
             assertThat(body.get()).doesNotContain("test-key-do-not-leak");
@@ -125,6 +131,14 @@ class OpenAiCompatibleAnswerProviderTest {
         remoteHttp.setBaseUrl("http://example.com/v1");
         assertThatThrownBy(() -> new OpenAiCompatibleAnswerProvider(remoteHttp).generate(context()))
                 .isInstanceOf(AiProviderException.class).hasMessageContaining("HTTPS");
+    }
+
+    @Test
+    void recognizesOpenCodeEndpointHostsForSessionHeader() {
+        assertThat(OpenAiCompatibleAnswerProvider.isOpenCodeEndpoint(java.net.URI.create("https://opencode.ai/inference/go/openai/v1"))).isTrue();
+        assertThat(OpenAiCompatibleAnswerProvider.isOpenCodeEndpoint(java.net.URI.create("https://opencode.ai/inference/openai/v1"))).isTrue();
+        assertThat(OpenAiCompatibleAnswerProvider.isOpenCodeEndpoint(java.net.URI.create("https://api.example.com/v1"))).isFalse();
+        assertThat(OpenAiCompatibleAnswerProvider.isOpenCodeEndpoint(java.net.URI.create("https://evil-opencode.ai/v1"))).isFalse();
     }
 
     @Test

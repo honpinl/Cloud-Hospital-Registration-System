@@ -20,6 +20,8 @@ public class AiProperties {
     private int maxAnswerLength = 2000;
     private boolean trustForwardedFor = false;
     private boolean allowInsecureLoopback = false;
+    /** 调用外部模型时标识本应用的 User-Agent（OpenCode Go 等网关要求使用自己的客户端标识，而非通用 HTTP 库名）。 */
+    private String userAgent = "his-ai-qa/1.0";
 
     public boolean isLlmEnabled() {
         return llmEnabled;
@@ -107,5 +109,13 @@ public class AiProperties {
 
     public void setAllowInsecureLoopback(boolean allowInsecureLoopback) {
         this.allowInsecureLoopback = allowInsecureLoopback;
+    }
+
+    public String getUserAgent() {
+        return userAgent;
+    }
+
+    public void setUserAgent(String userAgent) {
+        this.userAgent = userAgent;
     }
 }
