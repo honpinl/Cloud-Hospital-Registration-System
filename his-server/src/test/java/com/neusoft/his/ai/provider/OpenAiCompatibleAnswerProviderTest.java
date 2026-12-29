@@ -126,4 +126,40 @@ class OpenAiCompatibleAnswerProviderTest {
         assertThatThrownBy(() -> new OpenAiCompatibleAnswerProvider(remoteHttp).generate(context()))
                 .isInstanceOf(AiProviderException.class).hasMessageContaining("HTTPS");
     }
+
+    @Test
+    void retriesOnceWithoutResponseFormatWhenProviderRejectsThatParameter() throws Exception {
+        java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+        String modelContent = "{\\\"answerText\\\":\\\"挂号后可在规定时间窗内退号。\\\",\\\"citedKnowledgeKeys\\\":[\\\"cancel.registration\\\"]}";
+        String okResponse = "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"" + modelContent + "\"}}]}";
+        HttpServer server = startServer(exchange -> {
+            String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            calls.incrementAndGet();
+            if (body.contains("response_format")) {
+                byte[] err = "{\"error\":\"response_format is not supported\"}".getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().add("Content-Type", "application/json; charset=utf-8");
+                exchange.sendResponseHeaders(400, err.length);
+                try (OutputStream out = exchange.getResponseBody()) {
+                    out.write(err);
+                }
+                return;
+            }
+            byte[] bytes = okResponse.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json; charset=utf-8");
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(bytes);
+            }
+        });
+        try {
+            int port = server.getAddress().getPort();
+            OpenAiCompatibleAnswerProvider provider = new OpenAiCompatibleAnswerProvider(props(port));
+            AiGeneratedAnswer answer = provider.generate(context());
+            assertThat(answer.getAnswerText()).contains("规定时间窗内退号");
+            assertThat(answer.getCitedKnowledgeKeys()).containsExactly("cancel.registration");
+            assertThat(calls.get()).isEqualTo(2);
+        } finally {
+            server.stop(0);
+        }
+    }
 }

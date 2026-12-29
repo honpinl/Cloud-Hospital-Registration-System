@@ -173,7 +173,7 @@ shixun/
   - 离线知识库 `resources/ai/knowledge-base.json`（**20条双语条目，`knowledgeVersion=1.1.0`**；P1-A完成逐条自审：修订支付三方式及读卡授权、退号倒计时、到院真实流程、退费进度/异常复核、位置指引、适老说明等，新增`notifications.simulated`模拟短信条目与`NOTIFICATIONS`白名单；关键词检索 TopK≤3；紧急/涉医/提示注入/隐私/代办固定拒答；无命中安全兜底）；审校台账见个人工作区`P1-A加分项验收-20261228/AI知识库V1.1.0审校记录.md`。
   - 隐私与安全：`AiPrivacyMasker` 外发模型前脱敏手机号/证件号/银行卡/邮箱；`AiRateLimiter` 每客户端默认 10 次/分钟（超限返回 `RestBean.status=429`，HTTP 仍 200）；输入空/超 300 字返回 `status=400`；可选 `LLM_RAG` 默认关闭，异常/超时/非法输出/伪造引用降级为 `KNOWLEDGE_BASE`。
   - 前端：`src/api/public/ai.ts` 仅调 `/api/public/ai/qa`；`components/PortalAiAssistant.vue` 挂载在 `PortalLayout.vue` `<main>` 后（仅公众端）；白名单路由 `SCHEDULE_SEARCH→/`、`MY_REGISTRATIONS→/my-registrations`、`PREFERENCES→/preferences`；关闭即清空会话，不写 `localStorage`/`sessionStorage`；`zh-CN.ts`/`en-US.ts` 已补齐 `ai.*`、`tech.*`、`doctor.*`、枚举与日志词条。
-  - 配置：`app.ai.*`（`llm-enabled` 默认 false、`base-url`/`api-key`/`model` 默认空、超时/限流/TopK 可调）；不配置密钥即可离线运行，不新增 Maven 模块/端口/表。
+  - 配置：`app.ai.*`（`llm-enabled` 默认 false、`base-url`/`api-key`/`model` 默认空、超时/限流/TopK 可调）；不配置密钥即可离线运行，不新增 Maven 模块/端口/表。要启用真实大模型（`LLM_RAG`），复制 `his-server/src/main/resources/application-local.example.yml` 为 `application-local.yml`（已被 `.gitignore` 忽略，不要提交密钥）并填写，或设置 `APP_AI_*` 环境变量后用 `start-backend.bat`（带 `local` profile）启动；详见 `docs/AI公开接入预留说明.md` 第 4 节。服务端对不支持 `response_format` 的兼容服务会去掉该参数重试一次，仍失败则降级 `KNOWLEDGE_BASE`。
 
 ### 4.8 张鹏飞集成：药房药库域（FR-32 / BR-08 / FR-33 / AP-01）
 
@@ -231,7 +231,7 @@ shixun/
 - **张鹏飞范围内未做/边界**：AP-01 已确认归药房管理员，`POST/PUT /api/staff/drugs` 已落地（仅改目录不改库存与历史价格快照）；退药按 V1 口径整张处方退药；库存并发控制依赖数据库行锁 + CAS，未引入 Redis/MQ。
 - **李陈继范围内未做/边界**：
   - FR-28 医技字典维护写界面（P1-B 教学候选，**已实现**）：ROOT 侧栏“医技项目维护”可新增/改名/改价/启停；`GET /api/staff/tech-items` 对普通医生/医技角色只读启用目录，`GET /api/staff/tech-items/admin/all`、`POST /api/staff/tech-items`、`PUT /api/staff/tech-items/{id}` 仅 ROOT 可用（普通医生/收费员写接口 403）；AP-02 正式权限口径仍待确认，不开放排班/挂号价格/医生资料维护。
-  - AI 在线模型 `LLM_RAG` 默认关闭（`app.ai.llm-enabled` 默认 false，密钥/模型默认空），自动化仅以本地假 Provider / 本机 loopback 验证超时、非法输出与降级，未配置真实密钥或调用真实第三方模型。
+  - AI 在线模型 `LLM_RAG` 默认关闭（`app.ai.llm-enabled` 默认 false，密钥/模型默认空），自动化仅以本地假 Provider / 本机 loopback 验证超时、非法输出与降级，仓库未内置真实密钥或调用真实第三方模型；本机启用步骤见 `docs/AI公开接入预留说明.md` 第 4 节（密钥不入库）。
   - AI 限流为单实例内存滑动窗口（默认 10 次/分钟/客户端，无 Redis/MQ），超限沿用本工程“HTTP 200 + `RestBean.status=429`”约定。
   - `tech-ai-smoke.py` 已优先调用真实门诊接诊接口（`POST /api/staff/outpatient/registrations/1/accept`）把种子挂号单由 `WAIT_CONSULTATION` 置为 `IN_CONSULTATION` 验证开立/作废；脚本结束仅通过数据库直连把种子挂号单恢复为 `WAIT_CONSULTATION`（缺少接诊接口的旧后端才回退数据库直连）；生产页面联调与范天辰接诊后状态一致。
 - **P1-A加分项（教学候选，已自验）**：FR-13退号倒计时、FR-35身份证模拟读卡、FR-36医保卡演示、FR-37医生端草稿、FR-19模拟短信、FR-17退费进度/异常复核、FR-16模拟位置指引、FR-34知识库自审。仍为教学模拟，不接真实设备/医保/银行/运营商。

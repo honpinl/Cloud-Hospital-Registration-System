@@ -1,0 +1,35 @@
+# 本机秘密配置模板：复制本文件为 application-local.yml（已被 .gitignore 忽略，不要提交真实密钥）。
+# 启用方式：把 application-local.yml 放在本文件同一目录，或复制到 his/ 目录下；
+# 启动后端时加 --spring.profiles.active=local（his/start-backend.bat 已默认带上，其它启动方式请自行添加）。
+#
+# 也可不改文件，直接用环境变量（优先级高于 yml）：
+#   APP_AI_LLM_ENABLED=true
+#   APP_AI_BASE_URL=https://api.deepseek.com/v1
+#   APP_AI_API_KEY=sk-xxxxxxxx
+#   APP_AI_MODEL=deepseek-chat
+#   APP_AI_TIMEOUT_MS=8000
+#   APP_AI_ALLOW_INSECURE_LOOPBACK=false
+
+spring:
+  config:
+    activate:
+      on-profile: local
+
+app:
+  ai:
+    # 在线大模型为可选增强，默认关闭；未配置 llm-enabled=true 或缺少 base-url/api-key/model 时，
+    # 或调用超时/限流/返回非结构化输出/引用越界时，自动降级为离线审定知识库直答 KNOWLEDGE_BASE。
+    llm-enabled: false
+    # 仅后端使用 OpenAI-compatible HTTPS 服务（POST {base-url}/chat/completions），不要写进前端构建变量。
+    base-url: ""        # 例：https://api.deepseek.com/v1 ；通义千问兼容模式 https://dashscope.aliyuncs.com/compatible-mode/v1
+    model: ""           # 例：deepseek-chat ；qwen-plus
+    api-key: ""         # 只填在本机这个文件或环境变量中，不进入仓库、截图或日志
+    timeout-ms: 8000    # 连接 + 读取总预算；超时立即降级为知识库直答
+    # 仅本机 HTTP 服务（如 Ollama http://127.0.0.1:11434/v1、vLLM）需要设为 true；公网服务必须保持 HTTPS。
+    allow-insecure-loopback: false
+    # 可选调优项（默认值见 application.yml）：
+    # rate-limit-per-minute: 10
+    # top-k: 3
+    # max-question-length: 300
+    # max-answer-length: 2000
+    # trust-forwarded-for: false   # 仅在可信反向代理之后才可开启

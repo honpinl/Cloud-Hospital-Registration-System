@@ -9,6 +9,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -70,14 +71,15 @@ public class OpenAiCompatibleAnswerProvider implements AiAnswerProvider {
                     .connectTimeout(Duration.ofMillis(timeoutMs))
                     .followRedirects(HttpClient.Redirect.NEVER)
                     .build();
-            HttpRequest request = HttpRequest.newBuilder(endpoint)
-                    .timeout(Duration.ofMillis(timeoutMs))
-                    .header("Content-Type", "application/json")
-                    .header("Accept", "application/json")
-                    .header("Authorization", "Bearer " + apiKey)
-                    .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
-                    .build();
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            HttpResponse<String> response = send(client, endpoint, apiKey, json, timeoutMs);
+            // 部分 OpenAI-compatible 服务不支持 response_format：仅对参数类 400/422 去掉该字段重试一次，
+            // 依赖固定系统提示词约束 JSON 输出，服务端解析与校验逻辑不变。
+            if ((response.statusCode() == 400 || response.statusCode() == 422) && body.containsKey("response_format")) {
+                Map<String, Object> withoutFormat = new LinkedHashMap<>(body);
+                withoutFormat.remove("response_format");
+                String retryJson = objectMapper.writeValueAsString(withoutFormat);
+                response = send(client, endpoint, apiKey, retryJson, timeoutMs);
+            }
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 throw new AiProviderException("provider returned HTTP " + response.statusCode());
             }
@@ -91,6 +93,18 @@ public class OpenAiCompatibleAnswerProvider implements AiAnswerProvider {
             // 不把底层异常消息（可能含请求/响应片段）向上抛出，只保留异常类型
             throw new AiProviderException("provider call failed: " + ex.getClass().getSimpleName(), ex);
         }
+    }
+
+    private HttpResponse<String> send(HttpClient client, URI endpoint, String apiKey, String json, long timeoutMs)
+            throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(endpoint)
+                .timeout(Duration.ofMillis(timeoutMs))
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/json")
+                .header("Authorization", "Bearer " + apiKey)
+                .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
+                .build();
+        return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
     private Map<String, Object> buildRequestBody(String model, AiPromptContext context) {

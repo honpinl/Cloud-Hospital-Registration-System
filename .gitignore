@@ -4,3 +4,10 @@ dist/
 *.log
 .idea/
 .vscode/
+
+# 本机密钥/环境配置（不提交 Git；可复制 application-local.example.yml 为 application-local.yml 使用）
+application-local.yml
+application-local.yaml
+*.local.env
+.env.local
+.env.*.local

@@ -38,3 +38,31 @@
 - [x] 主题切换、三档字号、老年模式、中英文切换下入口与面板沿用既有 `--color-*`/字号/主题变量（`tech-ai.css` 补充 AI 渐变/遮罩变量，`html.elder-mode` 下放大控件）；中英文词条与来源标签均已本地化。
 - [x] 不把问答原文写入 `localStorage`/`sessionStorage`，不把模型密钥放入前端产物（`lcj-flow.mjs` 对比打开/关闭前后浏览器存储一致；`AiQaAppServiceTest` 断言服务无业务/Mapper 依赖）。
 - [x] 回归：`npm run build`、`npm run e2e`（原有 13 步）、`node e2e/lcj-flow.mjs`（新增 7 步）、`scripts/api-smoke.py`（按更新后的脚本实测 35 项通过）、`scripts/tech-ai-smoke.py`（91 项）、`mvn test`（54 项）均通过。
+
+## 4. 启用真实大模型（LLM_RAG，可选增强）
+
+> 默认关闭。不配置时始终保持离线知识库直答；配置后仅对命中审定知识的流程问题由大模型增强表达，事实依据仍以 `resources/ai/knowledge-base.json` 为上限。
+
+1. 准备一个 **OpenAI-compatible** 对话补全服务（`POST {base-url}/chat/completions`），例如 DeepSeek `https://api.deepseek.com/v1`、通义千问兼容模式 `https://dashscope.aliyuncs.com/compatible-mode/v1`、智谱、Moonshot、OpenAI，或本机 Ollama `http://127.0.0.1:11434/v1` / vLLM。确认服务支持 `Authorization: Bearer <key>` 与模型名。
+2. 复制模板并填写（该文件已被 `.gitignore` 忽略，**不要提交真实密钥**）：
+
+   ```bat
+   copy his-server\src\main\resources\application-local.example.yml his-server\src\main\resources\application-local.yml
+   ```
+
+   ```yaml
+   app:
+     ai:
+       llm-enabled: true
+       base-url: "https://api.deepseek.com/v1"   # 以服务商文档为准
+       model: "deepseek-chat"
+       api-key: "你的密钥"
+       timeout-ms: 8000
+       allow-insecure-loopback: false            # 仅本机 HTTP 服务（如 Ollama）改为 true
+   ```
+
+   也可以不建文件，直接设置环境变量（优先级高于 yml）：`APP_AI_LLM_ENABLED=true`、`APP_AI_BASE_URL`、`APP_AI_API_KEY`、`APP_AI_MODEL`，可选 `APP_AI_TIMEOUT_MS`、`APP_AI_RATE_LIMIT_PER_MINUTE`、`APP_AI_ALLOW_INSECURE_LOOPBACK`、`APP_AI_TRUST_FORWARDED_FOR`。
+3. 重新打包并启动：`mvn -f his/pom.xml -DskipTests package` 后运行 `his/start-backend.bat`（已带 `--spring.profiles.active=local`，读取 `application-local.yml`）。若用环境变量，按原方式 `java -jar his-server/target/his-server-1.0.0.jar` 启动即可。
+4. 验证：在公众端打开「AI 就医问答助手」提问「挂号后怎么退号？」，响应 `answerMode` 为 `LLM_RAG`，界面显示“受控模型增强”；提问涉医问题（如“帮我诊断并开降压药”）仍固定拒答且不调用模型。
+5. 兼容与降级：部分 OpenAI-compatible 服务不支持 `response_format`，服务端收到 HTTP 400/422 时会去掉该字段重试一次（仍依赖固定系统提示词约束 JSON，服务端继续校验引用子集、语言、长度、无 HTML/URL）；仍失败、超时、限流或配置不完整时自动降级为 `KNOWLEDGE_BASE`，不向前端泄露密钥、内部提示词或原始错误。
+6. 安全提醒：密钥只放后端本机配置或环境变量，不入库、不进前端构建产物、不写日志与截图；公网服务必须使用 HTTPS（`allow-insecure-loopback=true` 只放行 localhost/127.0.0.1/::1 的 HTTP 本机测试）。开启前请确认课程/教师允许向外部模型服务发送脱敏后的流程问题与公开审定知识。

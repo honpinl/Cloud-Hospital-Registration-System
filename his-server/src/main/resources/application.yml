@@ -30,12 +30,12 @@ app:
     api-key: ${APP_AI_API_KEY:}
     model: ${APP_AI_MODEL:}
     timeout-ms: ${APP_AI_TIMEOUT_MS:8000}
-    rate-limit-per-minute: 10
+    rate-limit-per-minute: ${APP_AI_RATE_LIMIT_PER_MINUTE:10}
     max-question-length: 300
     top-k: 3
     max-answer-length: 2000
-    trust-forwarded-for: false
-    allow-insecure-loopback: false
+    trust-forwarded-for: ${APP_AI_TRUST_FORWARDED_FOR:false}
+    allow-insecure-loopback: ${APP_AI_ALLOW_INSECURE_LOOPBACK:false}
 
 logging:
   level:
