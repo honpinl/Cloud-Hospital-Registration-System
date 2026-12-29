@@ -18,10 +18,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PrescriptionLifecycleTest {
 
     @Test
-    void p0PaymentPolicyOnlyOpensCashAndOnlineInsuranceDemoIsReserved() {
+    void p1PaymentPolicyOpensCashOnlineAndInsuranceCardDemo() {
         assertTrue(PaymentMethod.SIMULATED_CASH.isAvailableNow());
         assertTrue(PaymentMethod.SIMULATED_ONLINE.isAvailableNow());
-        assertFalse(PaymentMethod.MEDICAL_INSURANCE_CARD_DEMO.isAvailableNow());
+        assertTrue(PaymentMethod.MEDICAL_INSURANCE_CARD_DEMO.isAvailableNow());
     }
 
     private Prescription prescription(PrescriptionStatus status) {

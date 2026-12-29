@@ -39,13 +39,15 @@ public class PatientAccountAppService {
     private final UserPreferenceMapper preferenceMapper;
     private final AuthSessionService sessionService;
     private final BusinessLogService businessLogService;
+    private final P1bAppService p1bAppService;
 
     public PatientAccountAppService(PatientAccountMapper accountMapper, UserPreferenceMapper preferenceMapper,
-                                    AuthSessionService sessionService, BusinessLogService businessLogService) {
+                                    AuthSessionService sessionService, BusinessLogService businessLogService, P1bAppService p1bAppService) {
         this.accountMapper = accountMapper;
         this.preferenceMapper = preferenceMapper;
         this.sessionService = sessionService;
         this.businessLogService = businessLogService;
+        this.p1bAppService = p1bAppService;
     }
 
     @Transactional
@@ -99,6 +101,8 @@ public class PatientAccountAppService {
             throw BusinessException.badRequest("auth.account.disabled");
         }
         accountMapper.updateLastLogin(account.getId(), LocalDateTime.now());
+        // P1-B：登录时惰性结算已过期预约的爽约事实（与定时任务幂等）。
+        p1bAppService.settleDueNoShows();
         UserPreference preference = ensurePreference(account.getId());
         String token = sessionService.issue(account.getId(), AuthPrincipal.CHANNEL_PUBLIC);
         return new PublicLoginVO(token, toAccountVO(account, preference));

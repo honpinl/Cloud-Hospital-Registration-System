@@ -10,6 +10,7 @@ import {
   resetStaffPassword,
   updateStaffAccount
 } from '../../api/admin'
+import { fuzzyFilter } from '../../utils/fuzzySearch'
 
 const { t } = useI18n()
 const list = ref<any[]>([])
@@ -17,6 +18,7 @@ const roles = ref<any[]>([])
 const departments = ref<any[]>([])
 const loading = ref(false)
 const filters = reactive({ keyword: '', roleCode: '' })
+const filteredList = computed(() => fuzzyFilter(list.value, filters.keyword, (row) => row))
 
 const dialogVisible = ref(false)
 const saving = ref(false)
@@ -40,7 +42,6 @@ async function load() {
   loading.value = true
   try {
     const params: any = {}
-    if (filters.keyword) params.keyword = filters.keyword
     if (filters.roleCode) params.roleCode = filters.roleCode
     const res: any = await listStaffAccounts(params)
     list.value = res.list || []
@@ -140,7 +141,7 @@ onMounted(async () => {
     <h1 class="page-title">{{ t('staff.admin.staff.title') }}</h1>
     <p class="page-subtitle">{{ t('staff.admin.staff.subtitle') }}</p>
     <div class="toolbar">
-      <el-input v-model="filters.keyword" :placeholder="t('staff.patient.keyword')" clearable style="width: 220px" @keyup.enter="load" />
+    <el-input v-model="filters.keyword" data-testid="admin-staff-keyword" :placeholder="t('staff.patient.keyword')" clearable style="width: 220px" @keyup.enter="load" />
       <el-select v-model="filters.roleCode" :placeholder="t('staff.admin.staff.role')" clearable style="width: 180px">
         <el-option v-for="r in roles" :key="r.roleCode" :label="t(`staff.admin.staff.role.${r.roleCode}`)" :value="r.roleCode" />
       </el-select>
@@ -149,7 +150,8 @@ onMounted(async () => {
       <el-button type="success" @click="openCreate">{{ t('staff.admin.staff.create') }}</el-button>
     </div>
 
-    <el-table :data="list" v-loading="loading" stripe>
+    <p class="search-hint">{{ t('search.fuzzyHint') }}<template v-if="filters.keyword.trim()"> · {{ t('search.matched', { count: filteredList.length }) }}</template></p>
+    <el-table :data="filteredList" v-loading="loading" stripe>
       <el-table-column :label="t('staff.admin.staff.staffNo')" prop="staffNo" width="150" />
       <el-table-column :label="t('staff.admin.staff.loginName')" prop="loginName" min-width="110" />
       <el-table-column :label="t('staff.admin.staff.nameZh')" prop="nameZh" min-width="100" />

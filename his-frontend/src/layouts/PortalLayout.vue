@@ -17,6 +17,8 @@ const navItems = [
   { path: '/', key: 'portal.nav.home' },
   { path: '/my-registrations', key: 'portal.nav.myRegistrations' },
   { path: '/my-settlements', key: 'portal.nav.mySettlements' },
+  { path: '/notifications', key: 'portal.nav.notifications' },
+  { path: '/replacement-offers', key: 'portal.nav.replacementOffers' },
   { path: '/patients', key: 'portal.nav.patients' },
   { path: '/account', key: 'portal.nav.account' },
   { path: '/preferences', key: 'portal.nav.preferences' }

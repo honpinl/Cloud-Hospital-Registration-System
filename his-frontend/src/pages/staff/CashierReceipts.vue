@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { getStaffSettlement, listStaffSettlements, sendReceiptEmail } from '../../api/settlement'
+import { fuzzyFilter } from '../../utils/fuzzySearch'
 
 const { t } = useI18n()
 const list = ref<any[]>([])
 const loading = ref(false)
 const filters = reactive({ status: '', sourceType: '', keyword: '' })
+const filteredList = computed(() => fuzzyFilter(list.value, filters.keyword, (row) => row))
 
 const dialogVisible = ref(false)
 const detail = ref<any>(null)
@@ -24,7 +26,6 @@ async function load() {
     const params: any = {}
     if (filters.status) params.status = filters.status
     if (filters.sourceType) params.sourceType = filters.sourceType
-    if (filters.keyword) params.keyword = filters.keyword
     const res: any = await listStaffSettlements(params)
     list.value = res.list || []
   } catch (e: any) {
@@ -84,12 +85,13 @@ onMounted(load)
         <el-option :label="t('enum.sourceType.TECH_ORDER')" value="TECH_ORDER" />
         <el-option :label="t('enum.sourceType.PRESCRIPTION')" value="PRESCRIPTION" />
       </el-select>
-      <el-input v-model="filters.keyword" :placeholder="t('staff.settlement.searchPlaceholder')" clearable style="width: 260px" @keyup.enter="load" />
+    <el-input v-model="filters.keyword" data-testid="cashier-receipt-keyword" :placeholder="t('staff.settlement.searchPlaceholder')" clearable style="width: 260px" @keyup.enter="load" />
       <el-button type="primary" @click="load">{{ t('common.query') }}</el-button>
       <el-button @click="reset">{{ t('common.reset') }}</el-button>
     </div>
 
-    <el-table :data="list" v-loading="loading" stripe>
+    <p class="search-hint">{{ t('search.fuzzyHint') }}<template v-if="filters.keyword.trim()"> · {{ t('search.matched', { count: filteredList.length }) }}</template></p>
+    <el-table :data="filteredList" v-loading="loading" stripe>
       <el-table-column :label="t('portal.settlement.settlementNo')" min-width="170">
         <template #default="{ row }">{{ row.settlementNo }}</template>
       </el-table-column>

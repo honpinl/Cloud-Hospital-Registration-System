@@ -9,19 +9,21 @@ public final class RoleMenus {
     public static final String ADMIN_STAFF = "admin.staff";
     public static final String ADMIN_ROLES = "admin.roles";
     public static final String ADMIN_LOGS = "admin.logs";
+    public static final String ADMIN_TECH_ITEMS = "admin.tech-items";
     public static final String CASHIER_SCHEDULES = "cashier.schedules";
     public static final String CASHIER_PATIENTS = "cashier.patients";
     public static final String CASHIER_REGISTRATION = "cashier.registration";
     public static final String CASHIER_SETTLEMENTS = "cashier.settlements";
     public static final String CASHIER_REFUNDS = "cashier.refunds";
     public static final String CASHIER_RECEIPTS = "cashier.receipts";
+    public static final String CASHIER_REPLACEMENTS = "cashier.replacements";
     public static final String DOCTOR_WORKBENCH = "doctor.workbench";
     public static final String TECH_WORKBENCH = "tech.workbench";
     public static final String PHARMACY_WORKBENCH = "pharmacy.workbench";
 
     public static final List<String> ALL = List.of(
-            ADMIN_STAFF, ADMIN_ROLES, ADMIN_LOGS,
-            CASHIER_SCHEDULES, CASHIER_PATIENTS, CASHIER_REGISTRATION, CASHIER_SETTLEMENTS, CASHIER_REFUNDS, CASHIER_RECEIPTS,
+            ADMIN_STAFF, ADMIN_ROLES, ADMIN_LOGS, ADMIN_TECH_ITEMS,
+            CASHIER_SCHEDULES, CASHIER_PATIENTS, CASHIER_REGISTRATION, CASHIER_SETTLEMENTS, CASHIER_REFUNDS, CASHIER_RECEIPTS, CASHIER_REPLACEMENTS,
             DOCTOR_WORKBENCH, TECH_WORKBENCH, PHARMACY_WORKBENCH);
 
     public static final Set<String> ALL_SET = Set.copyOf(ALL);

@@ -7,7 +7,7 @@ import path from 'node:path'
 
 const BASE = process.env.HIS_WEB_BASE || 'http://127.0.0.1:5173'
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
-const shotsDir = path.resolve(process.cwd(), '../docs/screenshots')
+const shotsDir = process.env.E2E_SCREENSHOT_DIR ? path.resolve(process.env.E2E_SCREENSHOT_DIR) : path.resolve(process.cwd(), '../docs/screenshots')
 fs.mkdirSync(shotsDir, { recursive: true })
 
 function ok(msg) { console.log('  [PASS]', msg) }
@@ -24,12 +24,15 @@ async function waitMessage(text) {
 }
 
 try {
-  // 1. 公众端首页与号源查询
+  // 1. 公众端新版分科挂号导航（旧全表/全部科室/全科兜底均已删除）
   await page.goto(BASE + '/', { waitUntil: 'networkidle' })
-  await page.getByRole('heading', { name: '查询号源并预约' }).waitFor({ timeout: 10000 })
-  const rows = await page.locator('.el-table__body tr').count()
-  if (rows < 1) fail('public home has no schedule rows')
-  ok(`public home renders ${rows} schedule rows`)
+  const explorer = page.locator('[data-testid="registration-explorer"]')
+  await explorer.locator('[data-testid="registration-date-strip"] .date-card').first().waitFor({ timeout: 10000 })
+  const categoryTexts = (await explorer.locator('.category-chip strong').allInnerTexts()).map((x) => x.trim())
+  const dateCards = await explorer.locator('[data-testid="registration-date-strip"] .date-card').count()
+  if (dateCards !== 7 || categoryTexts.length !== 10 || categoryTexts[0] !== '内科' || !categoryTexts.includes('康复医学科')) fail(`new public registration explorer unexpected: ${categoryTexts} / ${dateCards}`)
+  if (await page.locator('.el-table').count() !== 0) fail('legacy public schedule table is still rendered')
+  ok('public home renders guided registration: 10 top-level categories and 7-day availability strip')
   await page.screenshot({ path: path.join(shotsDir, 'portal-home.png'), fullPage: false })
 
   // 2. 公众登录（原型风格分栏登录页）
@@ -56,13 +59,21 @@ try {
   await page.getByText('王建国').first().waitFor({ timeout: 10000 })
   ok('public login and header shows account name')
 
-  // 3. 线上预约（不预付）
-  await page.locator('.el-table__body tr').first().getByRole('button', { name: '预约', exact: true }).click()
+  // 3. 线上预约（不预付）：新导航默认内科今日→陈医生→上午号源
+  const doctorCard = explorer.locator('[data-testid="registration-doctors"] .doctor-card').first()
+  await doctorCard.locator('.doctor-card-head').click()
+  await doctorCard.locator('[data-testid="doctor-slot-details"]').getByRole('button', { name: '预约', exact: true }).first().click()
   const bookDialog = page.locator('.el-dialog', { hasText: '确认预约' })
   await bookDialog.waitFor({ timeout: 5000 })
   await bookDialog.locator('.el-select').click()
   await page.locator('.el-select-dropdown__item:visible').first().click()
   await bookDialog.getByRole('button', { name: '确认预约', exact: true }).click()
+  // P1-B FR-14：王建国同日已有有效挂号，先显示新提示，用户确认后仍走原预约/退号主链。
+  const duplicateDialog = page.locator('.el-dialog').filter({ hasText: '同日重复挂号提示' })
+  await duplicateDialog.waitFor({ timeout: 8000 })
+  const duplicateText = await duplicateDialog.innerText()
+  if (!duplicateText.includes('王建国') || !duplicateText.includes('REG-DEMO-0001') || !duplicateText.includes('爽约信誉')) throw new Error('P1-B duplicate warning incomplete')
+  await duplicateDialog.getByRole('button', { name: '已知晓，仍继续预约', exact: true }).click()
   await page.getByText('预约成功，已占用 1 个号源').first().waitFor({ timeout: 10000 })
   ok('online appointment succeeded without prepayment')
   await page.screenshot({ path: path.join(shotsDir, 'portal-book-success.png'), fullPage: false })

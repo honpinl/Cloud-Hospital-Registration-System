@@ -4,6 +4,8 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { getStaffSettlement, listStaffSettlements, paySettlement } from '../../api/settlement'
+import MedicalCardDemoReader from '../../components/MedicalCardDemoReader.vue'
+import { fuzzyFilter } from '../../utils/fuzzySearch'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -11,6 +13,7 @@ const route = useRoute()
 const filters = reactive({ status: 'WAIT_PAY', sourceType: '', keyword: '', registrationId: undefined as number | undefined })
 const list = ref<any[]>([])
 const loading = ref(false)
+const filteredList = computed(() => fuzzyFilter(list.value, filters.keyword, (row) => row))
 
 const detailVisible = ref(false)
 const detail = ref<any>(null)
@@ -19,6 +22,8 @@ const detailLoading = ref(false)
 const payVisible = ref(false)
 const payForm = reactive({ paymentMethod: '', changeReason: '', patientConfirmedChange: false })
 const paying = ref(false)
+const medicalToken = ref('')
+const medicalReader = ref<InstanceType<typeof MedicalCardDemoReader> | null>(null)
 
 function methodLabel(method: string | null) {
   return method ? t(`enum.paymentMethod.${method}`) : '-'
@@ -41,7 +46,6 @@ async function load() {
     const params: any = {}
     if (filters.status) params.status = filters.status
     if (filters.sourceType) params.sourceType = filters.sourceType
-    if (filters.keyword) params.keyword = filters.keyword
     if (filters.registrationId) params.registrationId = filters.registrationId
     const res: any = await listStaffSettlements(params)
     list.value = res.list || []
@@ -78,6 +82,7 @@ function openPay() {
   payForm.paymentMethod = detail.value.selectedPaymentMethod || 'SIMULATED_CASH'
   payForm.changeReason = ''
   payForm.patientConfirmedChange = false
+  medicalReader.value?.reset()
   payVisible.value = true
 }
 
@@ -92,18 +97,26 @@ async function confirmPay() {
       return
     }
   }
+  if (payForm.paymentMethod === 'MEDICAL_INSURANCE_CARD_DEMO' && !medicalToken.value) {
+    ElMessage.warning(t('demo.medicalCard.mustRead'))
+    return
+  }
   paying.value = true
   try {
     const res: any = await paySettlement(detail.value.id, {
       paymentMethod: payForm.paymentMethod,
       changeReason: selectedDiffers.value ? payForm.changeReason : null,
-      patientConfirmedChange: selectedDiffers.value ? payForm.patientConfirmedChange : null
+      patientConfirmedChange: selectedDiffers.value ? payForm.patientConfirmedChange : null,
+      demoMedicalCardToken: payForm.paymentMethod === 'MEDICAL_INSURANCE_CARD_DEMO' ? medicalToken.value : null
     })
     detail.value = res.list[0]
     payVisible.value = false
+    medicalReader.value?.reset()
     ElMessage.success(t('staff.settlement.paySuccess'))
     await load()
   } catch (e: any) {
+    // 授权令牌可能过期/已用；清除后要求重新模拟读卡，后端保证未发生收费。
+    if (payForm.paymentMethod === 'MEDICAL_INSURANCE_CARD_DEMO') medicalReader.value?.reset()
     ElMessage.error(e.message || t('common.failed'))
   } finally {
     paying.value = false
@@ -140,12 +153,13 @@ onMounted(async () => {
         <el-option :label="t('enum.sourceType.TECH_ORDER')" value="TECH_ORDER" />
         <el-option :label="t('enum.sourceType.PRESCRIPTION')" value="PRESCRIPTION" />
       </el-select>
-      <el-input v-model="filters.keyword" :placeholder="t('staff.settlement.searchPlaceholder')" clearable style="width: 260px" @keyup.enter="load" />
+    <el-input v-model="filters.keyword" data-testid="cashier-settlement-keyword" :placeholder="t('staff.settlement.searchPlaceholder')" clearable style="width: 260px" @keyup.enter="load" />
       <el-button type="primary" @click="load">{{ t('common.query') }}</el-button>
       <el-button @click="reset">{{ t('common.reset') }}</el-button>
     </div>
 
-    <el-table :data="list" v-loading="loading" stripe>
+    <p class="search-hint">{{ t('search.fuzzyHint') }}<template v-if="filters.keyword.trim()"> · {{ t('search.matched', { count: filteredList.length }) }}</template></p>
+    <el-table :data="filteredList" v-loading="loading" stripe>
       <el-table-column :label="t('portal.settlement.settlementNo')" min-width="170">
         <template #default="{ row }">{{ row.settlementNo }}</template>
       </el-table-column>
@@ -256,8 +270,15 @@ onMounted(async () => {
           <el-radio-group v-model="payForm.paymentMethod">
             <el-radio-button value="SIMULATED_CASH">{{ t('enum.paymentMethod.SIMULATED_CASH') }}</el-radio-button>
             <el-radio-button value="SIMULATED_ONLINE">{{ t('enum.paymentMethod.SIMULATED_ONLINE') }}</el-radio-button>
+            <el-radio-button value="MEDICAL_INSURANCE_CARD_DEMO">{{ t('enum.paymentMethod.MEDICAL_INSURANCE_CARD_DEMO') }}</el-radio-button>
           </el-radio-group>
         </el-form-item>
+        <MedicalCardDemoReader
+          v-if="payForm.paymentMethod === 'MEDICAL_INSURANCE_CARD_DEMO'"
+          ref="medicalReader"
+          v-model:token="medicalToken"
+          :disabled="paying"
+        />
         <template v-if="selectedDiffers">
           <el-alert type="warning" :closable="false" :title="t('staff.settlement.changeHint')" style="margin-bottom: 12px" />
           <el-form-item :label="t('staff.settlement.changeReason')">

@@ -11,4 +11,7 @@ public interface TechItemMapper {
     List<TechItemVO> listEnabledVo(@Param("techType") String techType, @Param("keyword") String keyword);
     List<TechItem> findByIds(@Param("ids") Collection<Long> ids);
     List<TechItem> findAll();
+    List<TechItemVO> listAllVoForAdmin();
+    int insert(TechItem item);
+    int updateCatalog(TechItem item);
 }

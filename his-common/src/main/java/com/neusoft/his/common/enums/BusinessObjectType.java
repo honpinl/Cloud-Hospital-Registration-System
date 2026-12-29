@@ -10,5 +10,9 @@ public enum BusinessObjectType {
     DRUG,
     PATIENT,
     STAFF_ACCOUNT,
-    PATIENT_ACCOUNT
+    PATIENT_ACCOUNT,
+    TECH_ITEM,
+    ATTENDANCE,
+    PATIENT_CREDIT,
+    REPLACEMENT_OFFER
 }

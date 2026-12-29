@@ -3,12 +3,20 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { getMySettlement, listMySettlements } from '../../api/settlement'
+import { getMyRefundProgress, reportMyRefundException } from '../../api/p1'
 
 const { t } = useI18n()
 const list = ref<any[]>([])
 const loading = ref(false)
 const detailVisible = ref(false)
 const detail = ref<any>(null)
+const progressVisible = ref(false)
+const progressLoading = ref(false)
+const progress = ref<any>(null)
+const progressTarget = ref<any>(null)
+const reportVisible = ref(false)
+const reportReason = ref('')
+const reporting = ref(false)
 
 function methodLabel(method: string | null) {
   return method ? t(`enum.paymentMethod.${method}`) : '-'
@@ -40,6 +48,52 @@ async function openDetail(row: any) {
     detailVisible.value = true
   } catch (e: any) {
     ElMessage.error(e.message || t('common.failed'))
+  }
+}
+
+function stageTagType(stage: string) {
+  if (stage === 'ARRIVED_SIMULATED') return 'success'
+  if (stage === 'EXCEPTION_REVIEW') return 'warning'
+  return 'primary'
+}
+
+async function openProgress(row: any) {
+  progressTarget.value = row
+  progress.value = null
+  progressVisible.value = true
+  progressLoading.value = true
+  try {
+    const res: any = await getMyRefundProgress(row.id)
+    progress.value = res.list[0]
+  } catch (e: any) {
+    ElMessage.error(e.message || t('common.failed'))
+    progressVisible.value = false
+  } finally {
+    progressLoading.value = false
+  }
+}
+
+function openReport() {
+  reportReason.value = ''
+  reportVisible.value = true
+}
+
+async function submitReport() {
+  const reason = reportReason.value.trim()
+  if (!reason) {
+    ElMessage.warning(t('refund.exception.reasonRequired'))
+    return
+  }
+  reporting.value = true
+  try {
+    const res: any = await reportMyRefundException(progressTarget.value.id, reason)
+    progress.value = res.list[0]
+    reportVisible.value = false
+    ElMessage.success(res.msg || t('refund.exception.reported'))
+  } catch (e: any) {
+    ElMessage.error(e.message || t('common.failed'))
+  } finally {
+    reporting.value = false
   }
 }
 
@@ -81,9 +135,10 @@ onMounted(load)
           <el-tag :type="statusType(row.status)" effect="plain">{{ t(`enum.settlementStatus.${row.status}`) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column :label="t('common.actions')" width="120">
+      <el-table-column :label="t('common.actions')" width="200">
         <template #default="{ row }">
           <el-button link type="primary" @click="openDetail(row)">{{ t('common.viewDetail') }}</el-button>
+          <el-button v-if="row.status === 'REFUNDED'" link type="warning" @click="openProgress(row)">{{ t('refund.progress.action') }}</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -134,6 +189,78 @@ onMounted(load)
           <template #default="{ row }">{{ t(`portal.settlement.sendStatus.${row.sendStatus}`) }}</template>
         </el-table-column>
       </el-table>
+    </template>
+  </el-dialog>
+
+  <el-dialog v-model="progressVisible" :title="t('refund.progress.title')" width="760px">
+    <div v-loading="progressLoading" data-testid="public-refund-progress">
+      <template v-if="progress">
+        <el-alert type="info" :closable="false" show-icon :title="t('refund.progress.demoNotice')" style="margin-bottom: 12px" />
+        <el-descriptions :column="2" border>
+          <el-descriptions-item :label="t('portal.settlement.settlementNo')">{{ progress.settlementNo }}</el-descriptions-item>
+          <el-descriptions-item :label="t('common.status')">
+            <el-tag :type="stageTagType(progress.stage)" effect="plain">{{ t(`refund.stage.${progress.stage}`) }}</el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('refund.progress.refundedAmount')">¥{{ Number(progress.refundedAmount).toFixed(2) }}</el-descriptions-item>
+          <el-descriptions-item :label="t('portal.settlement.actualMethod')">{{ methodLabel(progress.paymentMethod) }}</el-descriptions-item>
+          <el-descriptions-item :label="t('refund.progress.acceptedAt')">{{ progress.refundedAt }}</el-descriptions-item>
+          <el-descriptions-item :label="t('refund.progress.expectedAt')">{{ progress.expectedArrivalAt }}</el-descriptions-item>
+        </el-descriptions>
+        <el-alert
+          v-if="progress.stage === 'PROCESSING_SIMULATED'"
+          type="info"
+          :closable="false"
+          show-icon
+          :title="t('refund.progress.within24Hours', { time: progress.expectedArrivalAt })"
+          style="margin-top: 12px"
+        />
+        <el-alert
+          v-if="progress.openException"
+          type="warning"
+          :closable="false"
+          show-icon
+          :title="t('refund.progress.exceptionOpen')"
+          :description="progress.openException.reason"
+          style="margin-top: 12px"
+        />
+        <h3 class="section-title">{{ t('refund.progress.timelineTitle') }}</h3>
+        <el-timeline>
+          <el-timeline-item
+            v-for="step in progress.timeline"
+            :key="step.code"
+            :type="step.completed ? 'success' : 'info'"
+            :hollow="!step.completed"
+            :timestamp="step.occurredAt || (step.estimatedAt ? `${t('refund.progress.estimated')} ${step.estimatedAt}` : '')"
+          >
+            {{ t(`refund.step.${step.code}`) }}
+          </el-timeline-item>
+        </el-timeline>
+        <p class="hint">{{ t('refund.progress.actualFundsFalse') }}</p>
+      </template>
+    </div>
+    <template #footer>
+      <el-button @click="progressVisible = false">{{ t('common.close') }}</el-button>
+      <el-button
+        v-if="progress?.stage === 'PROCESSING_SIMULATED'"
+        type="warning"
+        plain
+        @click="openReport"
+      >
+        {{ t('refund.report.button') }}
+      </el-button>
+    </template>
+  </el-dialog>
+
+  <el-dialog v-model="reportVisible" :title="t('refund.report.title')" width="540px">
+    <el-alert type="info" :closable="false" show-icon :title="t('refund.report.help')" style="margin-bottom: 12px" />
+    <el-form label-position="top">
+      <el-form-item :label="t('refund.report.reason')">
+        <el-input v-model="reportReason" type="textarea" :rows="3" maxlength="200" show-word-limit :placeholder="t('refund.report.placeholder')" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="reportVisible = false">{{ t('common.cancel') }}</el-button>
+      <el-button type="primary" :loading="reporting" @click="submitReport">{{ t('refund.report.submit') }}</el-button>
     </template>
   </el-dialog>
 </template>

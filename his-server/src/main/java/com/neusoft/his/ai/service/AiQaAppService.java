@@ -339,6 +339,7 @@ public class AiQaAppService {
             case SCHEDULE_SEARCH -> en ? "Search schedules / Book" : "去查号源 / 预约";
             case MY_REGISTRATIONS -> en ? "Go to My Registrations" : "前往我的挂号 / 退号";
             case PREFERENCES -> en ? "Open preferences" : "前往偏好设置";
+            case NOTIFICATIONS -> en ? "View simulated SMS notices" : "查看模拟短信通知";
         };
     }
 

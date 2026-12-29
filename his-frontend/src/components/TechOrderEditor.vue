@@ -10,6 +10,8 @@ import {
   type TechOrderType,
   type TechOrderVO,
 } from '../api/tech'
+import FormDraftBanner from './FormDraftBanner.vue'
+import { useFormDraft } from '../composables/useFormDraft'
 
 const props = defineProps<{ registrationId: number }>()
 const emit = defineEmits<{ (event: 'created', orders: TechOrderVO[]): void }>()
@@ -17,8 +19,8 @@ const emit = defineEmits<{ (event: 'created', orders: TechOrderVO[]): void }>()
 const { t } = useI18n()
 
 const TYPES: TechOrderType[] = ['CHECK', 'LAB', 'TREATMENT']
-// 负责人决定：医保卡演示暂不开放；枚举仅为后续预留，界面仅展示两种已实现方式。
-const PAYMENT_METHODS: PaymentMethod[] = ['SIMULATED_CASH', 'SIMULATED_ONLINE']
+// P1-A：医生只记录患者选择；医保卡（演示）实际收费时须在收费窗口完成模拟读卡授权。
+const PAYMENT_METHODS: PaymentMethod[] = ['SIMULATED_CASH', 'SIMULATED_ONLINE', 'MEDICAL_INSURANCE_CARD_DEMO']
 
 const items = ref<TechItemVO[]>([])
 const itemsLoading = ref(false)
@@ -27,12 +29,37 @@ const selectedItemIds = ref<number[]>([])
 const paymentMethod = ref<PaymentMethod | ''>('')
 const submitting = ref(false)
 const errorText = ref('')
+let applyingDraft = false
+interface TechOrderDraft {
+  selectedType: TechOrderType
+  selectedItemIds: number[]
+  paymentMethod: PaymentMethod | ''
+}
 
 const availableItems = computed(() => items.value.filter((item) => item.techType === selectedType.value && item.enabled))
 
 watch(selectedType, () => {
+  if (applyingDraft) return
   selectedItemIds.value = []
+}, { flush: 'sync' })
+
+const { pendingDraft, savedAt, restoreDraft, discardDraft, clearDraft, scheduleDraft } = useFormDraft<TechOrderDraft>({
+  namespace: 'staff-tech-order',
+  scope: () => props.registrationId,
+  enabled: () => !submitting.value,
+  onRestore: (data) => {
+    applyingDraft = true
+    selectedType.value = TYPES.includes(data.selectedType) ? data.selectedType : 'CHECK'
+    selectedItemIds.value = Array.isArray(data.selectedItemIds) ? data.selectedItemIds.filter((id) => Number.isInteger(id)) : []
+    paymentMethod.value = PAYMENT_METHODS.includes(data.paymentMethod as PaymentMethod) ? data.paymentMethod as PaymentMethod : ''
+    applyingDraft = false
+  }
 })
+
+watch([selectedType, selectedItemIds, paymentMethod], () => {
+  if (applyingDraft || submitting.value) return
+  scheduleDraft({ selectedType: selectedType.value, selectedItemIds: [...selectedItemIds.value], paymentMethod: paymentMethod.value })
+}, { deep: true, flush: 'sync' })
 
 async function loadItems(): Promise<void> {
   itemsLoading.value = true
@@ -56,8 +83,21 @@ function toggleItem(id: number, checked: boolean): void {
 }
 
 function reset(): void {
+  applyingDraft = true
   selectedItemIds.value = []
   paymentMethod.value = ''
+  applyingDraft = false
+  errorText.value = ''
+  clearDraft()
+}
+
+function abandonDraft(): void {
+  discardDraft()
+  applyingDraft = true
+  selectedType.value = 'CHECK'
+  selectedItemIds.value = []
+  paymentMethod.value = ''
+  applyingDraft = false
   errorText.value = ''
 }
 
@@ -108,6 +148,7 @@ onMounted(() => {
       <h2>{{ t('doctor.editorTitle') }}</h2>
       <span class="tag-demo">{{ t('doctor.paymentLabel') }}</span>
     </div>
+    <FormDraftBanner :pending="!!pendingDraft" :saved-at="pendingDraft?.savedAt || savedAt" :disabled="submitting" @restore="restoreDraft" @discard="abandonDraft" />
 
     <div class="field">
       <span class="field-label">{{ t('doctor.typeLabel') }}</span>

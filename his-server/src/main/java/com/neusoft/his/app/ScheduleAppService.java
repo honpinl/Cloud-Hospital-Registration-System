@@ -4,9 +4,11 @@ import com.neusoft.his.common.BusinessException;
 import com.neusoft.his.domain.Schedule;
 import com.neusoft.his.mapper.DepartmentMapper;
 import com.neusoft.his.mapper.ScheduleMapper;
+import com.neusoft.his.mapper.SpecialtyCategoryMapper;
 import com.neusoft.his.support.DateFormats;
 import com.neusoft.his.vo.DepartmentVO;
 import com.neusoft.his.vo.ScheduleVO;
+import com.neusoft.his.vo.SpecialtyCategoryVO;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -18,10 +20,13 @@ public class ScheduleAppService {
 
     private final ScheduleMapper scheduleMapper;
     private final DepartmentMapper departmentMapper;
+    private final SpecialtyCategoryMapper specialtyCategoryMapper;
 
-    public ScheduleAppService(ScheduleMapper scheduleMapper, DepartmentMapper departmentMapper) {
+    public ScheduleAppService(ScheduleMapper scheduleMapper, DepartmentMapper departmentMapper,
+                              SpecialtyCategoryMapper specialtyCategoryMapper) {
         this.scheduleMapper = scheduleMapper;
         this.departmentMapper = departmentMapper;
+        this.specialtyCategoryMapper = specialtyCategoryMapper;
     }
 
     public List<ScheduleVO> listAvailable(Long departmentId, Long doctorId, String workDate, String period) {
@@ -45,7 +50,15 @@ public class ScheduleAppService {
 
     public List<DepartmentVO> listDepartments() {
         return departmentMapper.listEnabled().stream()
-                .map(d -> new DepartmentVO(d.getId(), d.getDeptCode(), d.getDeptType(), d.getNameZh(), d.getNameEn()))
+                .map(d -> new DepartmentVO(d.getId(), d.getDeptCode(), d.getDeptType(), d.getNameZh(), d.getNameEn(), d.getSpecialtyId()))
+                .toList();
+    }
+
+    /** 公众分科导航目录：平面返回启用节点，前端按parentId组树并按实际科室/排班计算有号汇总。 */
+    public List<SpecialtyCategoryVO> listSpecialtyCategories() {
+        return specialtyCategoryMapper.listEnabled().stream()
+                .map(c -> new SpecialtyCategoryVO(c.getId(), c.getParentId(), c.getCategoryCode(),
+                        c.getNameZh(), c.getNameEn(), c.getLevelNo(), c.getSortNo()))
                 .toList();
     }
 

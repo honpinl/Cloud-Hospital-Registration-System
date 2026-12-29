@@ -319,6 +319,57 @@ public class MessageService {
         add("prescription.created", "处方已开立，当前为待缴费；请按现场流程缴费", "Prescription created and awaiting payment; follow the on-site payment procedure");
         add("prescription.void.success", "未缴费处方已作废，对应的待收费单已取消", "The unpaid prescription and its pending settlement have been cancelled");
         add("prescription.void.visitNotInConsultation", "仅在本诊次就诊中可作废未缴费处方：{0}", "Unpaid prescriptions can only be voided during the active consultation: {0}");
+
+        // ---------- P1-A：模拟外设、医保卡演示授权、模拟短信与退费进度 ----------
+        add("demo.idCard.success", "身份证模拟读卡成功（固定教学数据，未连接真实读卡器）", "Simulated ID card read succeeded (fixed teaching data; no physical reader)");
+        add("demo.medicalCard.readSuccess", "医保卡模拟读卡成功，演示授权120秒内有效且仅可使用一次", "Simulated medical card read succeeded. The demo authorization is valid for 120 seconds and can be used once");
+        add("demo.medicalCard.readFailed", "医保卡模拟读卡失败，未生成支付授权，未发生收费；请重试成功后再收费", "Simulated medical card read failed. No payment authorization was issued and no charge occurred; retry successfully before payment");
+        add("demo.medicalCard.invalidScenario", "模拟读卡场景不合法，仅支持SUCCESS或FAILURE", "Invalid simulated card-read scenario; only SUCCESS or FAILURE is supported");
+        add("settlement.medicalCard.verificationRequired", "医保卡（演示）须先完成当前收费员的成功模拟读卡；授权缺失、已使用或无效，未发生收费", "The medical insurance card (demo) requires a successful simulated read by this cashier. Authorization is missing, already used or invalid; no charge occurred");
+        add("settlement.medicalCard.expired", "医保卡模拟读卡授权已过期，未发生收费；请重新模拟读卡", "The simulated medical card authorization expired; no charge occurred. Read the demo card again");
+        add("settlement.medicalCard.notOwner", "该医保卡模拟读卡授权不属于当前收费员；未发生收费，请本人重新模拟读卡", "This simulated medical card authorization belongs to another cashier; no charge occurred. Read the demo card again yourself");
+        add("refund.progress.notRefunded", "该收费单尚未完成退费，暂无退款进度", "This settlement has not been refunded; no refund progress is available");
+        add("refund.exception.reported", "已提交退费异常复核（模拟队列），请等待收费员处理", "Refund exception submitted to the simulated review queue");
+        add("refund.exception.alreadyArrived", "该退费已模拟到账，不能再报告未到账异常", "The simulated refund has already arrived; an arrival exception cannot be reported");
+        add("refund.exception.alreadyOpen", "该退费已有待处理的异常复核，请勿重复提交", "An exception review is already open for this refund");
+        add("refund.exception.reasonRequired", "请填写退费异常的具体情况", "Describe the refund exception");
+        add("refund.exception.reasonTooLong", "退费异常说明不能超过200字符", "The refund exception description must be at most 200 characters");
+        add("refund.review.resultInvalid", "复核结果取值不合法，仅支持CONFIRMED_ARRIVED或KEEP_PROCESSING", "Invalid review result; use CONFIRMED_ARRIVED or KEEP_PROCESSING");
+        add("refund.review.noteRequired", "人工复核必须填写处理说明", "A manual review note is required");
+        add("refund.review.noteTooLong", "复核处理说明不能超过200字符", "The review note must be at most 200 characters");
+        add("refund.review.notFound", "退费异常复核记录不存在", "Refund exception review record not found");
+        add("refund.review.alreadyHandled", "该退费异常已由工作人员处理，请刷新查看", "This refund exception has already been handled; refresh to view it");
+        add("refund.review.resolved", "退费异常复核已处理（模拟）", "Refund exception review resolved (simulated)");
+        add("refund.arrival.openException", "该退费存在待处理异常复核，请先在复核队列处理", "This refund has an open exception review; resolve it in the review queue first");
+        add("refund.arrival.alreadyArrived", "该退费已标记模拟到账，不能重复操作", "This simulated refund has already arrived");
+        add("refund.arrival.simulated", "已标记模拟到账并记录模拟短信（不发生真实资金变动）", "Marked as simulated as arrived and recorded a simulated SMS (no real funds moved)");
+
+        // ---------- P1-B教学候选：取号签到、同日冲突、信誉、替诊 ----------
+        add("p1b.attendance.actionInvalid", "到院动作只能是 PICKUP（取号）或 CHECKIN（签到）", "Attendance action must be PICKUP or CHECKIN");
+        add("p1b.attendance.statusInvalid", "当前挂号状态不能取号或签到（需到院确认/现场缴费后的待诊状态）：{0}", "Pickup/check-in requires WAIT_CONSULTATION after arrival/payment; current status: {0}");
+        add("p1b.attendance.notToday", "取号和签到仅限预约就诊当天办理", "Pickup and check-in are only available on the appointment date");
+        add("p1b.attendance.alreadyRecorded", "该挂号单已完成 {0}，不能重复记录", "This registration already has {0} recorded");
+        add("p1b.patient.notOwned", "只能为本人账号名下的实际就诊人操作", "You may only act for a patient owned by your account");
+        add("p1b.credit.restricted", "信誉分 {0} 低于限制阈值 {1}，公众线上预约受限至 {2}；可到窗口咨询或完成就诊恢复信誉（教学规则）", "Credit {0} is below the threshold {1}; online booking is restricted until {2}. Visit the counter or complete visits to recover (teaching rule)");
+        add("p1b.duplicate.confirmRequired", "该实际就诊人同日已有有效挂号，请先查看重复挂号/爽约提示并确认是否继续", "This patient already has an active same-day registration; review the duplicate/no-show warning and confirm before continuing");
+        add("p1b.replacement.required", "替诊登记必须选择原挂号单、更高等级替诊排班并填写非患者原因", "Choose an original registration, a higher-level replacement schedule and a non-patient reason");
+        add("p1b.replacement.reasonTooLong", "替诊原因不能超过280字", "Replacement reason must be at most 280 characters");
+        add("p1b.replacement.noteTooLong", "人工跟进记录不能超过450字", "Follow-up note must be at most 450 characters");
+        add("p1b.replacement.statusInvalid", "当前挂号状态不能发起替诊：{0}", "Replacement cannot be initiated in registration status {0}");
+        add("p1b.replacement.exists", "该挂号单已有替诊告知，不能重复发起", "A replacement offer already exists for this registration");
+        add("p1b.replacement.scheduleUnavailable", "所选替诊排班已停诊、日期已过或号源不足", "The proposed replacement schedule is disabled, past or has no slots");
+        add("p1b.replacement.notHigherLevel", "替诊医生的等级必须严格高于原预约医生", "The replacement doctor's level must be strictly higher than the original doctor");
+        add("p1b.replacement.notOwned", "只能处理本账号名下患者的替诊告知", "You may only handle replacement offers for patients owned by your account");
+        add("p1b.replacement.alreadyResponded", "该替诊告知已经选择，不能重复接受或拒绝", "This replacement offer already has a response");
+        add("p1b.replacement.followUpRequired", "请填人工跟进处理记录后再关闭", "Enter a manual follow-up note before closing");
+        add("p1b.replacement.notFound", "替诊告知单不存在", "Replacement offer not found");
+        add("p1b.replacement.followUpNotOpen", "只有患者已拒绝且等待人工跟进的替诊单可以登记处理", "Only rejected offers awaiting manual follow-up can be closed");
+        add("tech.item.admin.forbidden", "当前仅为ROOT开放医技项目教学维护，其余角色只读", "Tech-item teaching maintenance is ROOT-only; other roles are read-only");
+        add("tech.item.admin.departmentMismatch", "执行科室不存在、已停用或不匹配项目类型（检查/检验/处置须选择对应科室）", "Executing department is missing, disabled or does not match the item type");
+        add("tech.item.admin.codeExists", "医技项目编码已存在：{0}", "A tech item with this code already exists: {0}");
+        add("tech.item.admin.created", "医技项目已创建并写入审计日志", "Tech item created and audit-logged");
+        add("tech.item.admin.updated", "医技项目已更新；历史业务单价快照不回写", "Tech item updated; historical price snapshots remain unchanged");
+        add("tech.item.codeTypeMismatch", "项目编码前缀必须匹配项目类型：{0}", "Item code prefix must match its type: {0}");
     }
 
     private static void add(String key, String zh, String en) {

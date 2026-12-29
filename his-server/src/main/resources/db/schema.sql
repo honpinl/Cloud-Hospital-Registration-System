@@ -11,6 +11,15 @@ CREATE DATABASE IF NOT EXISTS his_cloud
 USE his_cloud;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS replacement_offer;
+DROP TABLE IF EXISTS no_show_record;
+DROP TABLE IF EXISTS credit_ledger;
+DROP TABLE IF EXISTS patient_credit;
+DROP TABLE IF EXISTS attendance_record;
+DROP TABLE IF EXISTS doctor_profile;
+DROP TABLE IF EXISTS p1b_policy;
+DROP TABLE IF EXISTS sms_notification;
+DROP TABLE IF EXISTS refund_exception;
 DROP TABLE IF EXISTS business_log;
 DROP TABLE IF EXISTS receipt;
 DROP TABLE IF EXISTS charge_item;
@@ -33,6 +42,7 @@ DROP TABLE IF EXISTS patient;
 DROP TABLE IF EXISTS patient_account;
 DROP TABLE IF EXISTS staff_account;
 DROP TABLE IF EXISTS department;
+DROP TABLE IF EXISTS specialty_category;
 DROP TABLE IF EXISTS staff_role;
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -51,17 +61,38 @@ CREATE TABLE staff_role (
     UNIQUE KEY uk_staff_role_code (role_code)
 ) ENGINE = InnoDB COMMENT = '员工角色';
 
+CREATE TABLE specialty_category (
+    id            BIGINT       NOT NULL AUTO_INCREMENT,
+    parent_id     BIGINT       NULL,
+    category_code VARCHAR(30)  NOT NULL,
+    name_zh       VARCHAR(80)  NOT NULL,
+    name_en       VARCHAR(120) NOT NULL,
+    level_no      TINYINT      NOT NULL COMMENT '1..4，分类树最多四级',
+    sort_no       INT          NOT NULL DEFAULT 0,
+    enabled       TINYINT(1)   NOT NULL DEFAULT 1,
+    created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_specialty_category_code (category_code),
+    KEY idx_specialty_parent (parent_id),
+    CONSTRAINT fk_specialty_parent FOREIGN KEY (parent_id) REFERENCES specialty_category (id),
+    CONSTRAINT chk_specialty_level CHECK (level_no BETWEEN 1 AND 4)
+) ENGINE = InnoDB COMMENT = '公众挂号科室分类树（教学演示目录，最多四级）';
+
 CREATE TABLE department (
     id          BIGINT       NOT NULL AUTO_INCREMENT,
     dept_code   VARCHAR(30)  NOT NULL,
     dept_type   VARCHAR(20)  NOT NULL COMMENT 'CLINICAL/CHECK/LAB/TREATMENT/PHARMACY',
+    specialty_id BIGINT      NULL COMMENT '可挂号科室映射到分类树叶子；非挂号/历史科室可为空',
     name_zh     VARCHAR(60)  NOT NULL,
     name_en     VARCHAR(100) NOT NULL,
     enabled     TINYINT(1)   NOT NULL DEFAULT 1,
     created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    UNIQUE KEY uk_department_code (dept_code)
+    UNIQUE KEY uk_department_code (dept_code),
+    KEY idx_department_specialty (specialty_id),
+    CONSTRAINT fk_department_specialty FOREIGN KEY (specialty_id) REFERENCES specialty_category (id)
 ) ENGINE = InnoDB COMMENT = '科室主数据';
 
 CREATE TABLE staff_account (
@@ -209,6 +240,7 @@ CREATE TABLE settlement (
     refund_reason               VARCHAR(255)  NULL,
     refunded_by                 BIGINT        NULL,
     refunded_at                 DATETIME      NULL,
+    simulated_arrival_at        DATETIME      NULL COMMENT 'P1-A模拟退款到账时间（仅演示，不是真实资金）',
     cancel_reason               VARCHAR(255)  NULL COMMENT '未缴费来源单据作废/取消导致收费单取消的原因',
     cancelled_by                BIGINT        NULL,
     cancelled_at                DATETIME      NULL,
@@ -252,6 +284,50 @@ CREATE TABLE receipt (
     KEY idx_receipt_settlement (settlement_id),
     CONSTRAINT fk_receipt_settlement FOREIGN KEY (settlement_id) REFERENCES settlement (id)
 ) ENGINE = InnoDB COMMENT = '收费凭据（纸质默认；电子版模拟发送）';
+
+-- ------------------------------------------------------------
+-- P1-A 加分项：模拟短信、退款异常复核（全部为教学模拟，不接真实网关/资金）
+-- ------------------------------------------------------------
+CREATE TABLE sms_notification (
+    id                    BIGINT       NOT NULL AUTO_INCREMENT,
+    notification_no       VARCHAR(40)  NOT NULL,
+    patient_account_id    BIGINT       NULL,
+    patient_id            BIGINT       NULL,
+    registration_id       BIGINT       NULL,
+    recipient_phone_mask  VARCHAR(40)  NOT NULL,
+    template_code         VARCHAR(50)  NOT NULL COMMENT 'REGISTRATION_SUCCESS/CANCEL_WINDOW/REGISTRATION_CANCELLED/REFUND_ACCEPTED/REFUND_ARRIVED',
+    language              VARCHAR(10)  NOT NULL DEFAULT 'zh-CN',
+    content               VARCHAR(600) NOT NULL,
+    status                VARCHAR(24)  NOT NULL COMMENT 'SIMULATED_SENT/SKIPPED_NO_PHONE',
+    provider              VARCHAR(30)  NOT NULL DEFAULT 'DEMO_SMS_GATEWAY',
+    simulated_sent_at     DATETIME     NOT NULL,
+    created_at            DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_sms_notification_no (notification_no),
+    KEY idx_sms_patient_account (patient_account_id, simulated_sent_at),
+    KEY idx_sms_registration (registration_id, simulated_sent_at)
+) ENGINE = InnoDB COMMENT = '模拟短信发送记录（不接真实短信网关，仅保存脱敏手机号）';
+
+CREATE TABLE refund_exception (
+    id                    BIGINT       NOT NULL AUTO_INCREMENT,
+    exception_no          VARCHAR(40)  NOT NULL,
+    settlement_id         BIGINT       NOT NULL,
+    reported_by_account   BIGINT       NOT NULL,
+    reason                VARCHAR(255) NOT NULL,
+    status                VARCHAR(20)  NOT NULL DEFAULT 'OPEN' COMMENT 'OPEN/RESOLVED',
+    review_result         VARCHAR(30)  NULL COMMENT 'SIMULATED_ARRIVED_CONFIRMED/KEEP_PROCESSING',
+    review_note           VARCHAR(255) NULL,
+    reviewed_by           BIGINT       NULL,
+    reviewed_at           DATETIME     NULL,
+    created_at            DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at            DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_refund_exception_no (exception_no),
+    KEY idx_refund_exception_settlement (settlement_id, status),
+    CONSTRAINT fk_refund_exception_settlement FOREIGN KEY (settlement_id) REFERENCES settlement (id),
+    CONSTRAINT fk_refund_exception_account FOREIGN KEY (reported_by_account) REFERENCES patient_account (id),
+    CONSTRAINT fk_refund_exception_reviewer FOREIGN KEY (reviewed_by) REFERENCES staff_account (id)
+) ENGINE = InnoDB COMMENT = '退费异常人工复核队列（模拟，不接真实银行或支付机构）';
 
 -- ------------------------------------------------------------
 -- 以下为全组共享表结构（其他成员按本基线实现各自领域）
@@ -500,3 +576,126 @@ CREATE TABLE business_log (
     KEY idx_business_log_registration (registration_id),
     KEY idx_business_log_time (occurred_at)
 ) ENGINE = InnoDB COMMENT = '业务操作审计日志（只追加）';
+
+-- ------------------------------------------------------------
+-- P1-B 教学候选：取号签到 / 同日冲突 / 爽约信誉 / 替诊 / 规则配置
+-- 以下参数是可配置的教学演示默认值，不是已获业务负责人确认的正式规则。
+-- ------------------------------------------------------------
+CREATE TABLE p1b_policy (
+    id                  TINYINT      NOT NULL,
+    initial_score       INT          NOT NULL,
+    no_show_deduction   INT          NOT NULL,
+    restrict_threshold  INT          NOT NULL,
+    restriction_days    INT          NOT NULL,
+    recovery_bonus      INT          NOT NULL,
+    duplicate_scope     VARCHAR(20)  NOT NULL DEFAULT 'SAME_DAY',
+    duplicate_mode      VARCHAR(20)  NOT NULL DEFAULT 'WARN_CONFIRM',
+    note                VARCHAR(300) NOT NULL,
+    updated_at          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT chk_p1b_policy_single CHECK (id = 1),
+    CONSTRAINT chk_p1b_policy_values CHECK (initial_score BETWEEN 1 AND 100 AND no_show_deduction > 0
+        AND restrict_threshold BETWEEN 0 AND 100 AND restriction_days > 0 AND recovery_bonus > 0)
+) ENGINE = InnoDB COMMENT = 'P1-B教学默认规则（可配置，待业务正式确认）';
+
+CREATE TABLE doctor_profile (
+    staff_id   BIGINT      NOT NULL,
+    level_code VARCHAR(30) NOT NULL COMMENT 'ATTENDING/ASSOCIATE_CHIEF/CHIEF',
+    level_rank TINYINT     NOT NULL COMMENT '2住院/主治教学基础；3副主任；4主任。数值越大等级越高',
+    PRIMARY KEY (staff_id),
+    CONSTRAINT fk_doctor_profile_staff FOREIGN KEY (staff_id) REFERENCES staff_account (id),
+    CONSTRAINT chk_doctor_level CHECK (level_code IN ('ATTENDING', 'ASSOCIATE_CHIEF', 'CHIEF') AND level_rank IN (2, 3, 4))
+) ENGINE = InnoDB COMMENT = 'P1-B教学医生等级（替诊更高等级校验用）';
+
+CREATE TABLE attendance_record (
+    id            BIGINT      NOT NULL AUTO_INCREMENT,
+    registration_id BIGINT    NOT NULL,
+    action_type   VARCHAR(20) NOT NULL COMMENT 'PICKUP取号 / CHECKIN签到',
+    channel       VARCHAR(30) NOT NULL COMMENT 'WINDOW/PUBLIC_SELF_SERVICE',
+    operator_type VARCHAR(20) NOT NULL COMMENT 'STAFF/PATIENT',
+    operator_id   BIGINT      NULL,
+    occurred_at   DATETIME    NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_attendance_reg_action (registration_id, action_type),
+    CONSTRAINT fk_attendance_registration FOREIGN KEY (registration_id) REFERENCES registration (id),
+    CONSTRAINT chk_attendance_action CHECK (action_type IN ('PICKUP', 'CHECKIN'))
+) ENGINE = InnoDB COMMENT = 'P1-B取号/签到事实记录（两项独立）';
+
+CREATE TABLE patient_credit (
+    patient_id       BIGINT      NOT NULL,
+    score            INT         NOT NULL,
+    restricted_until DATETIME    NULL,
+    updated_at       DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (patient_id),
+    CONSTRAINT fk_credit_patient FOREIGN KEY (patient_id) REFERENCES patient (id),
+    CONSTRAINT chk_credit_score CHECK (score BETWEEN 0 AND 100)
+) ENGINE = InnoDB COMMENT = 'P1-B实际就诊人信誉分（教学演示）';
+
+CREATE TABLE credit_ledger (
+    id              BIGINT      NOT NULL AUTO_INCREMENT,
+    patient_id      BIGINT      NOT NULL,
+    registration_id BIGINT      NULL,
+    event_type      VARCHAR(30) NOT NULL COMMENT 'NO_SHOW_DEDUCTION/VISIT_RECOVERY',
+    delta           INT         NOT NULL COMMENT '带符号分值变化',
+    score_after     INT         NOT NULL,
+    note            VARCHAR(300) NULL,
+    occurred_at     DATETIME    NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_credit_event_registration (registration_id, event_type),
+    KEY idx_credit_patient (patient_id, occurred_at),
+    CONSTRAINT fk_credit_ledger_patient FOREIGN KEY (patient_id) REFERENCES patient (id),
+    CONSTRAINT fk_credit_ledger_registration FOREIGN KEY (registration_id) REFERENCES registration (id),
+    CONSTRAINT chk_credit_delta CHECK (delta <> 0),
+    CONSTRAINT chk_credit_event CHECK (event_type IN ('NO_SHOW_DEDUCTION', 'VISIT_RECOVERY'))
+) ENGINE = InnoDB COMMENT = 'P1-B信誉分变动流水（只追加）';
+
+CREATE TABLE no_show_record (
+    id              BIGINT      NOT NULL AUTO_INCREMENT,
+    registration_id BIGINT      NOT NULL,
+    patient_id      BIGINT      NOT NULL,
+    deducted        INT         NOT NULL,
+    score_after     INT         NOT NULL,
+    settled_at      DATETIME    NOT NULL,
+    created_at      DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_no_show_registration (registration_id),
+    KEY idx_no_show_patient (patient_id, settled_at),
+    CONSTRAINT fk_no_show_registration FOREIGN KEY (registration_id) REFERENCES registration (id),
+    CONSTRAINT fk_no_show_patient FOREIGN KEY (patient_id) REFERENCES patient (id)
+) ENGINE = InnoDB COMMENT = 'P1-B爽约事实（每挂号单最多一次）';
+
+CREATE TABLE replacement_offer (
+    id                    BIGINT       NOT NULL AUTO_INCREMENT,
+    offer_no              VARCHAR(40)  NOT NULL,
+    registration_id       BIGINT       NOT NULL,
+    patient_id            BIGINT       NOT NULL,
+    original_schedule_id  BIGINT       NOT NULL,
+    original_doctor_id    BIGINT       NOT NULL,
+    original_doctor_level VARCHAR(30)  NOT NULL,
+    original_doctor_rank  TINYINT      NOT NULL,
+    proposed_schedule_id  BIGINT       NOT NULL,
+    proposed_doctor_id    BIGINT       NOT NULL,
+    proposed_doctor_level VARCHAR(30)  NOT NULL,
+    proposed_doctor_rank  TINYINT      NOT NULL,
+    original_fee          DECIMAL(10,2) NOT NULL,
+    reason                VARCHAR(300) NOT NULL COMMENT '非患者原因说明',
+    status                VARCHAR(30)  NOT NULL DEFAULT 'PENDING_PATIENT' COMMENT 'PENDING_PATIENT/ACCEPTED/REJECTED/MANUAL_CLOSED',
+    follow_up_status      VARCHAR(20)  NOT NULL DEFAULT 'NONE' COMMENT 'NONE/OPEN/CLOSED；仅拒绝后人工跟进',
+    follow_up_note        VARCHAR(500) NULL,
+    created_by            BIGINT       NOT NULL,
+    created_at            DATETIME     NOT NULL,
+    responded_at          DATETIME     NULL,
+    follow_up_at          DATETIME     NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_replacement_offer_no (offer_no),
+    UNIQUE KEY uk_replacement_registration (registration_id),
+    KEY idx_replacement_patient (patient_id, created_at),
+    CONSTRAINT fk_replacement_registration FOREIGN KEY (registration_id) REFERENCES registration (id),
+    CONSTRAINT fk_replacement_patient FOREIGN KEY (patient_id) REFERENCES patient (id),
+    CONSTRAINT fk_replacement_original_schedule FOREIGN KEY (original_schedule_id) REFERENCES schedule (id),
+    CONSTRAINT fk_replacement_proposed_schedule FOREIGN KEY (proposed_schedule_id) REFERENCES schedule (id),
+    CONSTRAINT fk_replacement_original_doctor FOREIGN KEY (original_doctor_id) REFERENCES staff_account (id),
+    CONSTRAINT fk_replacement_proposed_doctor FOREIGN KEY (proposed_doctor_id) REFERENCES staff_account (id),
+    CONSTRAINT chk_replacement_higher_level CHECK (proposed_doctor_rank > original_doctor_rank),
+    CONSTRAINT chk_replacement_status CHECK (status IN ('PENDING_PATIENT', 'ACCEPTED', 'REJECTED', 'MANUAL_CLOSED'))
+) ENGINE = InnoDB COMMENT = 'P1-B非患者原因替诊告知与选择';

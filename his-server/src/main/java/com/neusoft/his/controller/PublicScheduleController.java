@@ -5,6 +5,7 @@ import com.neusoft.his.common.RestBean;
 import com.neusoft.his.support.MessageService;
 import com.neusoft.his.vo.DepartmentVO;
 import com.neusoft.his.vo.ScheduleVO;
+import com.neusoft.his.vo.SpecialtyCategoryVO;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -35,5 +36,10 @@ public class PublicScheduleController {
     @GetMapping("/departments")
     public RestBean<DepartmentVO> departments() {
         return RestBean.ok(scheduleAppService.listDepartments(), messageService.resolve("common.success"));
+    }
+
+    @GetMapping("/specialty-categories")
+    public RestBean<SpecialtyCategoryVO> specialtyCategories() {
+        return RestBean.ok(scheduleAppService.listSpecialtyCategories(), messageService.resolve("common.success"));
     }
 }

@@ -27,11 +27,11 @@ class AiKnowledgeBaseTest {
 
     @Test
     void loadsVersionedBilingualApprovedKnowledge() {
-        assertThat(knowledgeBase.knowledgeVersion()).isEqualTo("1.0.1");
+        assertThat(knowledgeBase.knowledgeVersion()).isEqualTo("1.1.0");
         assertThat(knowledgeBase.updatedAt()).isEqualTo("2026-12-28");
         assertThat(knowledgeBase.enabledEntries()).hasSizeBetween(15, 20);
-        assertThat(knowledgeBase.enabledEntries()).hasSize(19);
-        assertThat(knowledgeBase.allEntries()).hasSize(19);
+        assertThat(knowledgeBase.enabledEntries()).hasSize(20);
+        assertThat(knowledgeBase.allEntries()).hasSize(20);
 
         Set<String> keys = new HashSet<>();
         Set<String> categories = new HashSet<>();
@@ -85,6 +85,29 @@ class AiKnowledgeBaseTest {
                 .isEqualTo("language.switch");
         assertThat(knowledgeBase.search(new AiRetrievalQuery("what can you do", "en-US", 3)).get(0).getKey())
                 .isEqualTo("assistant.greeting");
+    }
+
+    @Test
+    void p1ReviewedAnswersUseCurrentInsuranceRefundAndNotificationFacts() {
+        AiKnowledgeEntry payment = knowledgeBase.search(new AiRetrievalQuery("医保卡怎么付？", "zh-CN", 3)).get(0);
+        assertThat(payment.getKey()).isEqualTo("payment.methods");
+        assertThat(payment.getAnswerZh()).contains("模拟读卡成功", "120秒", "读卡失败").doesNotContain("暂未开放", "入口已隐藏");
+
+        AiKnowledgeEntry cancel = knowledgeBase.search(new AiRetrievalQuery("退号倒计时还剩多久？", "zh-CN", 3)).get(0);
+        assertThat(cancel.getKey()).isEqualTo("cancel.registration");
+        assertThat(cancel.getAnswerZh()).contains("实时倒计时", "服务端");
+        assertThat(cancel.getAnswerEn()).contains("live countdown", "server");
+
+        AiKnowledgeEntry refund = knowledgeBase.search(new AiRetrievalQuery("退费进度怎么看，可以报告异常吗？", "zh-CN", 3)).get(0);
+        assertThat(refund.getKey()).isEqualTo("calendar.refund.progress");
+        assertThat(refund.getAnswerZh()).contains("费用与凭据", "异常复核", "actualFundsMoved").doesNotContain("即时显示");
+        assertThat(refund.getAnswerZh()).contains("模拟处理中");
+
+        AiKnowledgeEntry sms = knowledgeBase.search(new AiRetrievalQuery("在哪里看模拟短信通知？", "zh-CN", 3)).get(0);
+        assertThat(sms.getKey()).isEqualTo("notifications.simulated");
+        assertThat(sms.getRouteKeys()).containsExactly("NOTIFICATIONS");
+        assertThat(sms.getAnswerZh()).contains("不连接运营商", "已模拟发送");
+        assertThat(sms.getAnswerEn()).contains("No carrier is connected", "Simulated as sent");
     }
 
     @Test

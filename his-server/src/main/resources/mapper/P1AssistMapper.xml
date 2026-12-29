@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.P1AssistMapper">
+    <insert id="insertSmsNotification" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sms_notification
+        (notification_no, patient_account_id, patient_id, registration_id, recipient_phone_mask, template_code,
+         language, content, status, provider, simulated_sent_at, created_at)
+        VALUES
+        (#{notificationNo}, #{patientAccountId}, #{patientId}, #{registrationId}, #{recipientPhoneMask}, #{templateCode},
+         #{language}, #{content}, #{status}, #{provider}, #{simulatedSentAt}, #{createdAt})
+    </insert>
+    <select id="listSmsByAccount" resultType="com.neusoft.his.domain.SmsNotification">
+        SELECT * FROM sms_notification
+        WHERE patient_account_id = #{patientAccountId}
+        ORDER BY simulated_sent_at DESC, id DESC
+    </select>
+    <update id="markSimulatedArrival">
+        UPDATE settlement
+        SET simulated_arrival_at = #{arrivedAt}, updated_at = NOW()
+        WHERE id = #{settlementId} AND status = 'REFUNDED' AND simulated_arrival_at IS NULL
+    </update>
+    <insert id="insertRefundException" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO refund_exception
+        (exception_no, settlement_id, reported_by_account, reason, status, created_at, updated_at)
+        VALUES
+        (#{exceptionNo}, #{settlementId}, #{reportedByAccount}, #{reason}, #{status}, #{createdAt}, #{updatedAt})
+    </insert>
+    <select id="selectRefundExceptionById" resultType="com.neusoft.his.domain.RefundException">
+        SELECT * FROM refund_exception WHERE id = #{id}
+    </select>
+    <select id="selectOpenRefundException" resultType="com.neusoft.his.domain.RefundException">
+        SELECT * FROM refund_exception
+        WHERE settlement_id = #{settlementId} AND status = 'OPEN'
+        ORDER BY id DESC LIMIT 1
+    </select>
+    <select id="listRefundExceptions" resultType="com.neusoft.his.domain.RefundException">
+        SELECT * FROM refund_exception
+        <where>
+            <if test="status != null and status != ''">status = #{status}</if>
+        </where>
+        ORDER BY CASE WHEN status = 'OPEN' THEN 0 ELSE 1 END, created_at DESC, id DESC
+    </select>
+    <update id="resolveRefundException">
+        UPDATE refund_exception
+        SET status = 'RESOLVED', review_result = #{reviewResult}, review_note = #{reviewNote},
+            reviewed_by = #{reviewedBy}, reviewed_at = #{reviewedAt}, updated_at = #{reviewedAt}
+        WHERE id = #{id} AND status = 'OPEN'
+    </update>
+</mapper>

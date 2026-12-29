@@ -35,12 +35,14 @@ public class OutpatientAppService {
     private final RegistrationMapper registrationMapper;
     private final MedicalRecordMapper medicalRecordMapper;
     private final BusinessLogService businessLogService;
+    private final P1bAppService p1bAppService;
 
     public OutpatientAppService(RegistrationMapper registrationMapper, MedicalRecordMapper medicalRecordMapper,
-                                BusinessLogService businessLogService) {
+                                BusinessLogService businessLogService, P1bAppService p1bAppService) {
         this.registrationMapper = registrationMapper;
         this.medicalRecordMapper = medicalRecordMapper;
         this.businessLogService = businessLogService;
+        this.p1bAppService = p1bAppService;
     }
 
     /** 当前医生本人的待诊与就诊中队列；不返回其他医生、已退号或已完成记录。 */
@@ -175,6 +177,9 @@ public class OutpatientAppService {
         String fromStatus = registration.getStatus() == null ? null : registration.getStatus().name();
         registration.complete(doctor.getId(), now);
         registrationMapper.update(registration);
+        // P1-B：完成一次按时就诊后按教学规则恢复少量信誉（每挂号单只记一次）。
+        // 旧单元测试以Mockito手工构造本服务时没有该新协作对象；生产Spring上下文始终注入。
+        if (p1bAppService != null) p1bAppService.rewardCompletedVisit(registration.getId());
         MedicalRecord record = medicalRecordMapper.selectByRegistrationId(registration.getId());
         businessLogService.log(BusinessObjectType.REGISTRATION, registration.getId(), "COMPLETE_CONSULTATION",
                 fromStatus, registration.getStatus().name(), OperatorType.STAFF, doctor.getId(),

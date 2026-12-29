@@ -75,7 +75,7 @@ public class StaffAccountAdminAppService {
 
     public List<DepartmentVO> listDepartments() {
         return departmentMapper.listAll().stream()
-                .map(d -> new DepartmentVO(d.getId(), d.getDeptCode(), d.getDeptType(), d.getNameZh(), d.getNameEn()))
+                .map(d -> new DepartmentVO(d.getId(), d.getDeptCode(), d.getDeptType(), d.getNameZh(), d.getNameEn(), d.getSpecialtyId()))
                 .toList();
     }
 

@@ -1,21 +1,28 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { getPublicDepartments, getPublicSchedules } from '../../api/schedule'
+import { getPublicDepartments, getPublicSchedules, getPublicSpecialtyCategories } from '../../api/schedule'
 import { createPublicRegistration } from '../../api/registration'
+import { checkMyDuplicate } from '../../api/p1b'
+import { getMyCredits } from '../../api/p1b'
 import { listMyPatients } from '../../api/patient'
 import { useAuthStore } from '../../stores/auth'
+import CancelDeadlineNotice from '../../components/CancelDeadlineNotice.vue'
+import RegistrationExplorer from '../../components/RegistrationExplorer.vue'
+import RuleInfoButton from '../../components/RuleInfoButton.vue'
+import { loadP1bPolicy } from '../../utils/p1bRules'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const router = useRouter()
 const auth = useAuthStore()
 
 const departments = ref<any[]>([])
+const specialtyCategories = ref<any[]>([])
+// 挂号导航只从真实启用排班读取/汇总；公众页不再提供按全表逐条找号的旧入口。
 const schedules = ref<any[]>([])
 const loading = ref(false)
-const filters = reactive({ departmentId: undefined as number | undefined, workDate: '' as string, period: '' as string })
 
 const bookDialogVisible = ref(false)
 const booking = ref(false)
@@ -23,33 +30,30 @@ const currentSchedule = ref<any>(null)
 const myPatients = ref<any[]>([])
 const selectedPatientId = ref<number | undefined>(undefined)
 const bookedResult = ref<any>(null)
+const duplicateVisible = ref(false)
+const duplicateWarnings = ref<any[]>([])
+const credits = ref<any[]>([])
 
 async function loadDepartments() {
   const res: any = await getPublicDepartments()
   departments.value = res.list || []
 }
 
+async function loadSpecialtyCategories() {
+  const res: any = await getPublicSpecialtyCategories()
+  specialtyCategories.value = res.list || []
+}
+
 async function loadSchedules() {
   loading.value = true
   try {
-    const params: any = {}
-    if (filters.departmentId) params.departmentId = filters.departmentId
-    if (filters.workDate) params.workDate = filters.workDate
-    if (filters.period) params.period = filters.period
-    const res: any = await getPublicSchedules(params)
+    const res: any = await getPublicSchedules({})
     schedules.value = res.list || []
   } catch (e: any) {
     ElMessage.error(e.message || t('common.failed'))
   } finally {
     loading.value = false
   }
-}
-
-function resetFilters() {
-  filters.departmentId = undefined
-  filters.workDate = ''
-  filters.period = ''
-  loadSchedules()
 }
 
 async function openBook(schedule: any) {
@@ -81,19 +85,37 @@ async function confirmBook() {
   }
   booking.value = true
   try {
-    const res: any = await createPublicRegistration({
-      patientId: selectedPatientId.value,
-      scheduleId: currentSchedule.value.id,
-      language: auth.publicAccount?.preference?.language || 'zh-CN'
-    })
-    bookedResult.value = res.list[0]
-    ElMessage.success(res.msg || t('portal.home.bookSuccess'))
-    loadSchedules()
+    const duplicate: any = await checkMyDuplicate(selectedPatientId.value, currentSchedule.value.id)
+    const check = duplicate.list?.[0]
+    if (check?.requiresConfirmation) {
+      duplicateWarnings.value = check.warnings || []
+      duplicateVisible.value = true
+      return
+    }
+    await submitBook(false)
   } catch (e: any) {
     ElMessage.error(e.message || t('common.failed'))
   } finally {
     booking.value = false
   }
+}
+
+async function submitBook(confirmDuplicate: boolean) {
+    const res: any = await createPublicRegistration({
+      patientId: selectedPatientId.value,
+      scheduleId: currentSchedule.value.id,
+      language: auth.publicAccount?.preference?.language || 'zh-CN',
+      confirmDuplicate
+    })
+    bookedResult.value = res.list[0]
+    ElMessage.success(res.msg || t('portal.home.bookSuccess'))
+    await loadSchedules()
+    duplicateVisible.value = false
+}
+
+async function confirmDuplicateBooking() {
+  booking.value = true
+  try { await submitBook(true) } catch (e: any) { ElMessage.error(e.message || t('common.failed')) } finally { booking.value = false }
 }
 
 function goMyRegistrations() {
@@ -102,8 +124,13 @@ function goMyRegistrations() {
 }
 
 onMounted(async () => {
+  await loadP1bPolicy()
+  if (auth.isPublic) {
+    try { const c: any = await getMyCredits(); credits.value = c.list || [] } catch { /* 信誉摘要不阻塞挂号 */ }
+  }
   try {
     await loadDepartments()
+    await loadSpecialtyCategories()
     await loadSchedules()
   } catch (e: any) {
     ElMessage.error(e.message || t('common.failed'))
@@ -136,63 +163,33 @@ onMounted(async () => {
     </div>
   </section>
 
-  <section id="schedule-list" class="page-card">
-    <h1 class="page-title">{{ t('portal.home.title') }}</h1>
-    <p class="page-subtitle">{{ t('portal.home.subtitle') }}</p>
-
-    <div class="toolbar">
-      <el-select v-model="filters.departmentId" :placeholder="t('portal.home.allDepartments')" clearable style="width: 200px">
-        <el-option v-for="d in departments" :key="d.id" :label="`${d.nameZh} / ${d.nameEn}`" :value="d.id" />
-      </el-select>
-      <el-date-picker
-        v-model="filters.workDate"
-        type="date"
-        value-format="YYYY-MM-DD"
-        :placeholder="t('portal.home.date')"
-        style="width: 170px"
-      />
-      <el-select v-model="filters.period" :placeholder="t('portal.home.allPeriods')" clearable style="width: 150px">
-        <el-option :label="t('period.AM')" value="AM" />
-        <el-option :label="t('period.PM')" value="PM" />
-      </el-select>
-      <el-button type="primary" @click="loadSchedules">{{ t('common.query') }}</el-button>
-      <el-button @click="resetFilters">{{ t('common.reset') }}</el-button>
+  <section class="p1b-home-rules" aria-label="就医规则说明">
+    <div v-if="auth.isPublic" class="home-credit-bar" data-testid="home-credit-summary">
+      <strong>我的就医信誉</strong>
+      <span v-for="c in credits" :key="c.patientId" :class="['credit-pill', { restricted: c.restricted }]">{{ c.patientName }} <b>{{ c.score }}</b>/100{{ c.restricted ? ' · 线上预约受限' : ' · 正常' }}</span>
+      <span class="credit-explain">按实际就诊人分别计算；完成就诊可恢复。</span>
+      <RuleInfoButton kind="credit" label="信誉规则" test-id="rule-credit-home" />
+      <router-link to="/account" class="credit-link">查看个人信誉与流水 →</router-link>
     </div>
-
-    <div v-if="!loading && schedules.length === 0" class="hint">{{ t('portal.home.noSchedule') }}</div>
-
-    <el-table :data="schedules" v-loading="loading" stripe style="width: 100%">
-      <el-table-column :label="t('portal.home.date')" width="120">
-        <template #default="{ row }">{{ row.workDate }}</template>
-      </el-table-column>
-      <el-table-column :label="t('portal.home.period')" width="90">
-        <template #default="{ row }">{{ t(`period.${row.period}`) }}</template>
-      </el-table-column>
-      <el-table-column :label="t('portal.home.department')" min-width="150">
-        <template #default="{ row }">{{ locale === 'en-US' ? row.departmentNameEn : row.departmentNameZh }}</template>
-      </el-table-column>
-      <el-table-column :label="t('portal.reg.doctor')" min-width="130">
-        <template #default="{ row }">{{ locale === 'en-US' ? row.doctorNameEn : row.doctorNameZh }}</template>
-      </el-table-column>
-      <el-table-column :label="t('portal.home.remaining')" width="100">
-        <template #default="{ row }">
-          <span :class="{ 'sold-out': row.remainingSlots <= 0 }">{{ row.remainingSlots }} / {{ row.totalSlots }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column :label="t('portal.home.fee')" width="120">
-        <template #default="{ row }">
-          <span class="amount">{{ Number(row.registrationFee) > 0 ? `¥${Number(row.registrationFee).toFixed(2)}` : t('portal.home.free') }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column :label="t('common.actions')" width="130">
-        <template #default="{ row }">
-          <el-button type="primary" :disabled="row.remainingSlots <= 0" @click="openBook(row)">
-            {{ row.remainingSlots <= 0 ? t('portal.home.soldOut') : t('portal.home.book') }}
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <div class="rule-buttons">
+      <span>就医规则（点击查看）</span>
+      <RuleInfoButton kind="duplicate" label="重复挂号" test-id="rule-duplicate-home" />
+      <RuleInfoButton kind="attendance" label="取号签到" test-id="rule-attendance-home" />
+      <RuleInfoButton kind="credit" label="爽约信誉" test-id="rule-credit-public-home" />
+      <RuleInfoButton kind="replacement" label="替诊安排" test-id="rule-replacement-home" />
+    </div>
   </section>
+
+  <div id="schedule-list">
+    <RegistrationExplorer
+      :departments="departments"
+      :schedules="schedules"
+      :categories="specialtyCategories"
+      :loading="loading"
+      @book="openBook"
+      @refresh="loadSchedules"
+    />
+  </div>
 
   <el-dialog v-model="bookDialogVisible" :title="bookedResult ? t('portal.home.bookSuccess') : t('portal.home.bookTitle')" width="560px">
     <template v-if="!bookedResult">
@@ -224,6 +221,7 @@ onMounted(async () => {
         <div>{{ t('portal.reg.status') }}：{{ t(`enum.registrationStatus.${bookedResult.status}`) }}</div>
         <div>{{ t('portal.reg.visitTime') }}：{{ bookedResult.workDate }} {{ t(`period.${bookedResult.period}`) }}</div>
       </div>
+      <CancelDeadlineNotice :registration="bookedResult" />
       <div class="rule-box">{{ t('portal.home.bookNotice') }}</div>
     </template>
     <template #footer>
@@ -237,6 +235,21 @@ onMounted(async () => {
         <el-button @click="bookDialogVisible = false">{{ t('portal.home.continueBook') }}</el-button>
         <el-button type="primary" @click="goMyRegistrations">{{ t('portal.home.goMyRegistrations') }}</el-button>
       </template>
+    </template>
+  </el-dialog>
+  <el-dialog v-model="duplicateVisible" title="同日重复挂号提示（P1-B教学候选）" width="620px" data-testid="duplicate-warning-dialog">
+    <div class="rule-box">同一实际就诊人同一天已有有效挂号。请核对下列记录；继续预约可能造成重复就诊/占用号源，并按教学规则影响爽约信誉。规则为待确认候选：当前仅提示，确认后仍允许提交。</div>
+    <el-table :data="duplicateWarnings" size="small" data-testid="duplicate-warning-table">
+      <el-table-column prop="registrationNo" label="挂号单号" min-width="140" />
+      <el-table-column prop="patientName" label="实际就诊人" min-width="85" />
+      <el-table-column prop="departmentNameZh" label="科室" min-width="100" />
+      <el-table-column prop="doctorNameZh" label="医生" min-width="80" />
+      <el-table-column label="日期/时段" min-width="120"><template #default="{ row }">{{ row.workDate }} {{ row.period }}</template></el-table-column>
+      <el-table-column prop="status" label="状态" min-width="125" />
+    </el-table>
+    <template #footer>
+      <el-button @click="duplicateVisible = false">返回修改</el-button>
+      <el-button type="warning" :loading="booking" data-testid="duplicate-confirm-continue" @click="confirmDuplicateBooking">已知晓，仍继续预约</el-button>
     </template>
   </el-dialog>
 </template>
@@ -336,4 +349,11 @@ onMounted(async () => {
 }
 .book-info { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
 .sold-out { color: var(--color-danger); font-weight: 600; }
+.p1b-home-rules { margin: 14px 0 2px; display: flex; flex-direction: column; gap: 8px; }
+.rule-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--color-text-2); font-size: .88em; }
+.home-credit-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 14px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); color: var(--color-text); }
+.credit-pill { padding: 3px 9px; border-radius: 7px; background: var(--color-success-soft, #e7f6ef); color: var(--color-success, #087f5b); font-size: .88em; }
+.credit-pill.restricted { background: var(--color-warning-soft); color: var(--color-warn); font-weight: 700; }
+.credit-explain { color: var(--color-text-2); font-size: .82em; }
+.credit-link { margin-left: auto; color: var(--color-brand-ink); font-size: .84em; font-weight: 700; text-decoration: none; }
 </style>

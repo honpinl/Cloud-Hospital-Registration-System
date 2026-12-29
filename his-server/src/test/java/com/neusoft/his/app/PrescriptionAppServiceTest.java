@@ -154,16 +154,28 @@ class PrescriptionAppServiceTest {
     }
 
     @Test
-    void reservedInsuranceDemoTokenIsNotOpenInP0() {
+    void insuranceCardDemoCanBeSelectedByDoctorWithoutCollectingPayment() {
         when(registrationMapper.selectByIdForUpdate(1L)).thenReturn(registration());
+        when(drugMapper.selectById(20L)).thenReturn(drug());
+        when(noGenerator.nextPrescriptionNo()).thenReturn("RX-TEST-INSURANCE");
+        doAnswer(invocation -> {
+            Prescription prescription = invocation.getArgument(0);
+            prescription.setId(102L);
+            return 1;
+        }).when(prescriptionMapper).insert(any(Prescription.class));
+        when(settlementMapper.selectBySource(SettlementSourceType.PRESCRIPTION.name(), 102L)).thenReturn(null);
         CreatePrescriptionsCommand command = new CreatePrescriptionsCommand(1L,
                 List.of(new PrescriptionDraft(PaymentMethod.MEDICAL_INSURANCE_CARD_DEMO,
                         List.of(new PrescriptionItemDraft(20L, 1, "口服", "1片", "每日1次", 1)))));
-        BusinessException e = assertThrows(BusinessException.class, () -> service.createPrescriptions(command));
-        assertEquals("prescription.paymentMethod.unsupported", e.getMessageKey());
-        verify(prescriptionMapper, never()).insert(any());
-        verify(prescriptionItemMapper, never()).insert(any());
-        verify(settlementAppService, never()).createPendingSettlement(any(), any(), anyLong(), any());
+        List<PrescriptionVO> result = service.createPrescriptions(command);
+        assertEquals(1, result.size());
+        assertEquals(PrescriptionStatus.WAIT_PAY.name(), result.get(0).getStatus());
+        assertEquals(PaymentMethod.MEDICAL_INSURANCE_CARD_DEMO.name(), result.get(0).getSelectedPaymentMethod());
+        // 医生只记录患者所选方式，不实际收款；实际医保卡收费必须由收费员模拟读卡成功取得授权。
+        assertNull(result.get(0).getPaymentMethod());
+        verify(prescriptionMapper).insert(any(Prescription.class));
+        verify(settlementAppService).createPendingSettlement(any(), eq(OperatorType.STAFF), eq(3L), eq("李医生"));
+        verify(settlementAppService, never()).pay(anyLong(), any());
     }
 
     @Test

@@ -32,6 +32,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -51,11 +52,14 @@ public class RegistrationAppService {
     private final NoGenerator noGenerator;
     private final BusinessLogService businessLogService;
     private final SettlementAppService settlementAppService;
+    private final SimulatedNotificationService notificationService;
+    private final P1bAppService p1bAppService;
 
     public RegistrationAppService(RegistrationMapper registrationMapper, ScheduleMapper scheduleMapper,
                                   SettlementMapper settlementMapper,
                                   ReceiptMapper receiptMapper, PatientMapper patientMapper, NoGenerator noGenerator,
-                                  BusinessLogService businessLogService, SettlementAppService settlementAppService) {
+                                  BusinessLogService businessLogService, SettlementAppService settlementAppService,
+                                  SimulatedNotificationService notificationService, P1bAppService p1bAppService) {
         this.registrationMapper = registrationMapper;
         this.scheduleMapper = scheduleMapper;
         this.settlementMapper = settlementMapper;
@@ -64,6 +68,8 @@ public class RegistrationAppService {
         this.noGenerator = noGenerator;
         this.businessLogService = businessLogService;
         this.settlementAppService = settlementAppService;
+        this.notificationService = notificationService;
+        this.p1bAppService = p1bAppService;
     }
 
     // ------------------------------------------------------------------ register
@@ -112,6 +118,9 @@ public class RegistrationAppService {
         if (schedule.getRemainingSlots() == null || schedule.getRemainingSlots() <= 0) {
             throw BusinessException.badRequest("schedule.slotsExhausted");
         }
+        // P1-B：线上过线信誉先校验；预约与窗口均按实际就诊人检查同日有效挂号，须用户确认后才继续。
+        p1bAppService.assertBookingAllowed(patient.getId(), schedule.getId(), Boolean.TRUE.equals(command.confirmDuplicate()),
+                channel == RegistrationChannel.PUBLIC_SELF_SERVICE);
         int updated = scheduleMapper.decrementSlot(schedule.getId());
         if (updated != 1) {
             throw BusinessException.badRequest("schedule.slotsExhausted");
@@ -145,7 +154,11 @@ public class RegistrationAppService {
         if (channel == RegistrationChannel.WINDOW && registration.hasFee()) {
             createRegistrationFeeSettlement(registration, now, operatorType, operatorId, operatorName);
         }
-        return toVO(registrationMapper.selectById(registration.getId()));
+        // P1-A：业务记录写入成功后保存教学模拟短信（不接真实网关；不是真实送达）。
+        // 重新读取带科室/医生/排班日期的联表对象，保证通知模板使用真实业务节点而不是空显示字段。
+        Registration enriched = registrationMapper.selectById(registration.getId());
+        notificationService.registrationCreated(enriched, schedule, patient, now);
+        return toVO(enriched);
     }
 
     /** 窗口有费挂号/线上预约到院缴费时通过统一入口生成唯一挂号费待收费单（BR-03：每来源至多一张）。 */
@@ -184,7 +197,7 @@ public class RegistrationAppService {
                     operator.getId(), operator.getDisplayName());
             // 与窗口挂号费收费共用同一收费用例，保证收据、状态迁移、日志与幂等规则一致
             settlementAppService.pay(settlement.getId(),
-                    new PaySettlementCommand(command.paymentMethod(), command.changeReason(), null));
+            new PaySettlementCommand(command.paymentMethod(), command.changeReason(), null, command.demoMedicalCardToken()));
         } else {
             registration.confirmArrival(now);
             registrationMapper.update(registration);
@@ -248,11 +261,13 @@ public class RegistrationAppService {
                     SettlementStatus.PAID.name(), SettlementStatus.REFUNDED.name(), operatorType, operatorId,
                     operatorName, registration.getPatientId(), registration.getId(), feeSettlement.getRefundedAmount(),
                     refundReason, "退号联动退挂号费，method=" + feeSettlement.getPaymentMethod());
+            notificationService.refundAccepted(feeSettlement, registration.getPatientId(), now);
         }
         businessLogService.log(BusinessObjectType.REGISTRATION, registration.getId(), "CANCEL",
                 fromStatus.name(), RegistrationStatus.CANCELLED.name(), operatorType, operatorId, operatorName,
                 registration.getPatientId(), registration.getId(), registration.getRegistrationFee(),
                 reason == null || reason.isBlank() ? null : reason.trim(), "释放号源 1 个，原排队号作废");
+        notificationService.registrationCancelled(registration, now);
         return toVO(registrationMapper.selectById(registrationId));
     }
 
@@ -296,12 +311,19 @@ public class RegistrationAppService {
         LocalDateTime now = LocalDateTime.now();
         boolean canCancel = false;
         String cancellableUntil = null;
+        long cancelRemainingSeconds = 0L;
+        String cancelRuleCode = "NOT_CANCELLABLE";
         if (r.getScheduleWorkDate() != null && r.getCreatedAt() != null) {
             LocalDateTime beforeWorkDate = r.getScheduleWorkDate().atStartOfDay().minusSeconds(1);
             LocalDateTime withinFiveMinutes = r.getCreatedAt().plusMinutes(Registration.CANCEL_WINDOW_MINUTES);
             LocalDateTime deadline = beforeWorkDate.isAfter(withinFiveMinutes) ? beforeWorkDate : withinFiveMinutes;
             cancellableUntil = DateFormats.format(deadline);
             canCancel = r.canCancel(r.getScheduleWorkDate(), now);
+            if (canCancel) {
+                cancelRemainingSeconds = Math.max(0L, Duration.between(now, deadline).getSeconds());
+                cancelRuleCode = now.toLocalDate().isBefore(r.getScheduleWorkDate())
+                        ? "BEFORE_VISIT_DAY" : "SAME_DAY_FIVE_MINUTES";
+            }
         }
         Settlement feeSettlement = settlementMapper.selectBySource(SettlementSourceType.REGISTRATION_FEE.name(), r.getId());
         String receiptNo = null;
@@ -311,6 +333,11 @@ public class RegistrationAppService {
                     receiptNo = receipt.getReceiptNo();
                 }
             }
+        }
+        String pickupAt = null, pickupChannel = null, checkinAt = null, checkinChannel = null;
+        for (P1bAppService.AttendanceVO attendance : p1bAppService.listAttendance(r.getId())) {
+            if ("PICKUP".equals(attendance.actionType())) { pickupAt = attendance.occurredAt(); pickupChannel = attendance.channel(); }
+            if ("CHECKIN".equals(attendance.actionType())) { checkinAt = attendance.occurredAt(); checkinChannel = attendance.channel(); }
         }
         return new RegistrationVO(
                 r.getId(), r.getRegistrationNo(), r.getPatientId(), r.getPatientName(),
@@ -326,7 +353,9 @@ public class RegistrationAppService {
                 feeSettlement == null || feeSettlement.getStatus() == null ? null : feeSettlement.getStatus().name(),
                 feeSettlement == null || feeSettlement.getSelectedPaymentMethod() == null ? null : feeSettlement.getSelectedPaymentMethod().name(),
                 feeSettlement == null || feeSettlement.getPaymentMethod() == null ? null : feeSettlement.getPaymentMethod().name(),
-                receiptNo);
+                receiptNo, cancelRemainingSeconds, cancelRuleCode,
+                pickupAt, pickupChannel, checkinAt, checkinChannel,
+                p1bAppService.isNoShow(r.getId()), p1bAppService.hasReplacement(r.getId()));
     }
 
     private static String trimToNull(String value) {
