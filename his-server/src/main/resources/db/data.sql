@@ -6,7 +6,7 @@ USE his_cloud;
 
 -- 角色与菜单
 INSERT INTO staff_role (id, role_code, name_zh, name_en, menu_codes) VALUES
-(1, 'ROOT', '系统管理员', 'System Administrator', 'admin.staff,admin.roles,admin.logs,admin.tech-items'),
+(1, 'ROOT', '系统管理员', 'System Administrator', 'admin.staff,admin.roles,admin.logs,admin.dashboard,admin.tech-items'),
 (2, 'REGISTRATION_CASHIER', '挂号收费员', 'Registration Cashier', 'cashier.schedules,cashier.patients,cashier.registration,cashier.settlements,cashier.refunds,cashier.receipts,cashier.replacements'),
 (3, 'OUTPATIENT_DOCTOR', '门诊医生', 'Outpatient Doctor', 'doctor.workbench'),
 (4, 'CHECK_DOCTOR', '检查医生', 'Examination Doctor', 'tech.workbench'),
