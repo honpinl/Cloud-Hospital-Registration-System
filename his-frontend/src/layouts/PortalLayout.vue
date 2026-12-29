@@ -17,6 +17,8 @@ const navItems = [
   { path: '/', key: 'portal.nav.home' },
   { path: '/my-registrations', key: 'portal.nav.myRegistrations' },
   { path: '/my-settlements', key: 'portal.nav.mySettlements' },
+  { path: '/notifications', key: 'portal.nav.notifications' },
+  { path: '/replacement-offers', key: 'portal.nav.replacementOffers' },
   { path: '/patients', key: 'portal.nav.patients' },
   { path: '/account', key: 'portal.nav.account' },
   { path: '/preferences', key: 'portal.nav.preferences' }
@@ -370,6 +372,18 @@ function isActive(path: string) {
 }
 
 @media (max-width: 560px) {
+  .portal-head-inner {
+    padding: 10px 8px;
+  }
+  .portal-brand {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .portal-brand b,
+  .portal-brand small {
+    overflow-wrap: anywhere;
+  }
   .portal-brand b {
     font-size: 1em;
   }

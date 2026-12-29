@@ -29,4 +29,10 @@ public class NoGenerator {
     public String nextTechOrderNo() { return next("TO-"); }
     public String nextDispenseNo() { return next("DSP"); }
     public String nextReturnOrderNo() { return next("RO"); }
+    /** P1-A 模拟短信发送记录号。 */
+    public String nextNotificationNo() { return next("SMS"); }
+    /** P1-A 退费异常复核单号。 */
+    public String nextRefundExceptionNo() { return next("RFE"); }
+    /** P1-B 非患者原因替诊告知单号。 */
+    public String nextReplacementOfferNo() { return next("RPO"); }
 }

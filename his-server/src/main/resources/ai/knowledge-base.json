@@ -1,5 +1,5 @@
 {
-  "knowledgeVersion": "1.0.1",
+  "knowledgeVersion": "1.1.0",
   "updatedAt": "2026-12-28",
   "entries": [
     {
@@ -7,8 +7,8 @@
       "category": "AI_BOUNDARY",
       "questionZh": "你能做什么？",
       "questionEn": "What can you help with?",
-      "answerZh": "我是东软云医院的 AI 就医问答助手，只做系统操作与就医流程指引。\n你可以问我：怎么预约挂号、到院后如何取号签到、退号/退费/退药规则、支付方式和凭据、医技结果与取药流程，以及老年友好版、字号、主题和中英文切换。\n我不做病情专业诊断，不解读个人检查结果，不推荐药物或剂量，也不能替你挂号、缴费、退号、退费或修改任何记录。",
-      "answerEn": "I am the AI visit assistant of Dongruan Cloud Hospital. I only explain how to use the system and navigate care processes.\nYou can ask about appointment booking, arrival ticket collection and check-in, cancellation/refund/return rules, payment and receipts, results and medicine pick-up, or elder-friendly mode, font size, theme and language.\nI do not provide professional medical diagnosis, interpret personal test results, recommend medicines or doses, or book, pay, cancel, refund or change any record for you.",
+      "answerZh": "我是东软云医院的 AI 就医问答助手，只做系统操作与就医流程指引。\n你可以问我：怎么预约挂号、到院如何办理、退号规则与当日倒计时、退费/退药规则、支付方式和凭据、模拟短信通知、医技结果与取药流程、模拟就医位置指引，以及老年友好模式、字号、主题和中英文切换。\n我只解释公开流程，不读取个人业务记录；不做病情专业诊断，不解读个人检查结果，不推荐药物或剂量，也不能替你挂号、缴费、退号、退费或修改任何记录。",
+      "answerEn": "I am the AI visit assistant of Dongruan Cloud Hospital. I only explain how to use the system and navigate care processes.\nYou can ask about appointment booking, what to do on arrival, cancellation rules and the same-day countdown, refunds and medicine returns, payment and receipts, simulated SMS notices, diagnostic results and medicine pick-up, the simulated visit location guide, and elder-friendly mode, font size, theme and language.\nI only explain public processes and never read personal business records. I do not provide professional medical diagnosis, interpret personal test results, recommend medicines or doses, or book, pay, cancel, refund or change any record for you.",
       "keywordsZh": [
         "你能做什么",
         "你会什么",
@@ -30,8 +30,8 @@
       "category": "REGISTRATION",
       "questionZh": "怎么查询号源？",
       "questionEn": "How do I search for an appointment?",
-      "answerZh": "在公众端点击“查号源 / 预约”，可按科室、日期筛选已启用的排班。每张排班卡会显示医生、日期、时段、剩余号源、挂号费和诊室位置。\n窗口与公众端看到的是同一个号源池；余号为 0 时不能挂号。游客可以查询号源，真正提交预约需要先登录公众账号并选择实际就诊人。",
-      "answerEn": "Open “Search schedules / Book” on the public portal and filter enabled schedules by department and date. Each card shows the doctor, date, time period, remaining slots, registration fee and room location.\nThe public portal and the cashier window share one slot pool. Booking is unavailable when no slots remain. Guests can search, but must sign in and choose the actual patient before submitting a booking.",
+      "answerZh": "在公众端首页的号源列表，可按科室、日期和时段筛选已启用的排班。列表展示医生、日期、时段、剩余号源和挂号费。\n窗口与公众端共享同一个号源池，余号为 0 时对应排班不能再预约。游客可以查询，提交预约需先登录公众账号并选择实际就诊人。\n预约成功后可在“我的挂号”点击“查看指引”，获取根据该挂号科室/医生/时段生成的模拟就医位置指引；该位置不是实时导航。",
+      "answerEn": "On the public portal home, filter enabled schedules by department, date and time period. The list shows the doctor, date, period, remaining slots and registration fee.\nThe public portal and cashier window share one slot pool; a schedule with zero remaining slots cannot be booked. Guests may search, but submitting a booking requires signing in and selecting the actual patient.\nAfter booking, open “My Registrations” and choose “View guide” for simulated location guidance based on that registration's department, doctor and time. This is not live navigation.",
       "keywordsZh": [
         "查号源",
         "查排班",
@@ -41,7 +41,13 @@
         "怎么挂号",
         "预约挂号",
         "选科室",
-        "约满"
+        "约满",
+        "就医指引",
+        "位置指引",
+        "怎么走",
+        "诊室在哪",
+        "在哪个诊室",
+        "短信通知"
       ],
       "keywordsEn": [
         "find appointment",
@@ -49,7 +55,11 @@
         "available slots",
         "how to book",
         "book appointment",
-        "registration"
+        "registration",
+        "visit guide",
+        "location guide",
+        "where is the room",
+        "sms notice"
       ],
       "routeKeys": [
         "SCHEDULE_SEARCH"
@@ -61,8 +71,8 @@
       "category": "PRIVACY",
       "questionZh": "账号可以添加哪些就诊人？",
       "questionEn": "Can I add family members to my account?",
-      "answerZh": "一个公众账号可以管理多名实际就诊人，例如本人、子女或父母。请在登录后进入“就诊人”页面新增，并选择实际就诊人后再预约。\n挂号冲突、退号时间窗等按实际就诊人分别判断，不会因为同一账号的其他成员有号就被误判。公众账号只能查看和维护自己名下的就诊人、预约和凭据，不能访问任何院内员工功能。",
-      "answerEn": "One patient account can manage multiple actual patients, such as yourself, your children or parents. After signing in, add them on the “Patients” page and choose the actual patient before booking.\nSame-day conflicts and cancellation windows are evaluated per actual patient, not per account. A patient account can only view and manage its own patients, bookings and receipts, and can never access staff functions.",
+      "answerZh": "一个公众账号可以管理多名实际就诊人，例如本人、子女或父母。登录后在“就诊人”页面新增或维护档案，预约时选择本次实际就诊人。\n退号时间窗按每张挂号单及其实际就诊人判断，不按账号统一计算。公众账号只能查看和维护自己名下的就诊人、挂号、收费凭据和模拟短信，不能访问任何院内员工功能。",
+      "answerEn": "One patient account can manage multiple actual patients, such as yourself, your children or parents. After signing in, add or maintain records on the “Patients” page and choose the patient for this booking.\nThe cancellation window applies per registration and its actual patient, not per account. A public account can access only its own patients, bookings, payment receipts and simulated SMS records, and can never access staff functions.",
       "keywordsZh": [
         "添加就诊人",
         "家属",
@@ -89,8 +99,8 @@
       "category": "REGISTRATION",
       "questionZh": "线上预约要预先付款吗？",
       "questionEn": "Do I pay in advance when booking online?",
-      "answerZh": "不用。线上预约成功只占用 1 个号源并生成预约/挂号记录，不生成线上应付款、不扣费，也不会跳到支付页面。\n请到就诊当日来院完成“取号”和“签到”，两项都完成后，按现场流程缴纳挂号费；未缴挂号费不能进入待诊（免费号除外）。后续做检查或取药时，也分别在对应环节现场缴费。",
-      "answerEn": "No. An online booking only reserves one slot and creates a booking record. It does not create an online payable, does not charge you and does not open a payment page.\nCome to the hospital on the appointment day and complete both “ticket collection” and “check-in”. After both are done, pay the registration fee onsite as instructed. You cannot enter the waiting list before paying it, unless the visit is free. Diagnostic services and medicines are also paid onsite at their respective stages.",
+      "answerZh": "不用预先付款。线上预约成功只占用 1 个号源并生成预约/挂号记录，不生成线上应付款、不扣费，也不会跳转真实支付。\n线上预约初始为“已预约（RESERVED）”。请在预约就诊当日到院，由挂号收费窗口办理到院确认：有挂号费的，按现场缴费流程选择支付方式并完成模拟收费后进入“待诊”；免费号确认后直接进入“待诊”。\n后续检查、化验、处置和取药分别在对应收费环节现场缴费。预约成功后会生成模拟短信，可在“短信通知”查看，不代表运营商真实送达。",
+      "answerEn": "No advance payment is taken. A successful online booking only reserves one slot and creates a booking/registration record. It creates no online payable, takes no money and opens no real payment page.\nThe online booking starts as “Booked (RESERVED)”. Come on the appointment day and complete arrival at the registration/cashier window. If a fee applies, use the on-site payment process with a simulated method; after payment the status becomes “Waiting for consultation”. Free bookings enter that status directly after confirmation.\nDiagnostics, laboratory tests, treatment and medicines are paid on site at their respective stages. A simulated SMS record is created after booking and is visible under “SMS notices”; it is not a real carrier delivery.",
       "keywordsZh": [
         "线上预约",
         "预约要付",
@@ -120,8 +130,8 @@
       "category": "REGISTRATION",
       "questionZh": "预约后到院要做什么？",
       "questionEn": "What should I do when I arrive?",
-      "answerZh": "在预约就诊当天，登录公众账号进入“我的挂号”，对当日预约依次点击“到院取号”和“到院签到”（两个动作都要完成）。两项记录完成后：\n• 有挂号费：生成现场挂号费待收费单，请到门诊收费处缴费，缴费后状态变为“待诊”；\n• 免费号：直接进入“待诊”。\n候诊请前往排班卡标示的诊室。若只是完成了其中一项，还不算完成到院签到。预约日之前或非预约当天不能提前签到。\n（到院后先缴费还是先取号的细节仍以 P-14 最终确认口径为准。）",
-      "answerEn": "On the appointment day, sign in and open “My Registrations”. For your same-day booking, complete both “Collect ticket” and “Check in”.\n• If a registration fee applies, an onsite registration-fee payable is created. Pay at the Outpatient Cashier; your visit then becomes “Waiting for consultation”.\n• Free visits go directly to “Waiting for consultation”.\nGo to the room shown on the schedule card. Completing only one of the arrival actions is not enough, and you cannot check in before the appointment day.\n(The exact order of payment and ticket collection on arrival remains subject to P-14 confirmation.)",
+      "answerZh": "线上预约不预付费。请按预约的日期和时段到院，到挂号收费窗口办理到院确认；当前公众端没有独立的“到院取号”和“到院签到”两个自助按钮，不要把旧交互原型当成已上线功能。\n有挂号费的线上预约：收费员按现场流程选择支付方式并完成模拟收费后，状态变为“待诊”；免费号：到院确认后直接进入“待诊”。预约日之前通常不能提前办理到院确认。\n如需找科室，可在“我的挂号”点击“查看指引”，查看依据该挂号生成的模拟位置与路线。涉及是否迟到、过号处理等未确认规则，本助手不作承诺，请以现场工作人员为准。",
+      "answerEn": "Online bookings are not prepaid. Arrive on the booked date and within the booked period and complete arrival at the registration/cashier window. The current public portal does not provide separate self-service “collect ticket” and “check in” buttons; do not treat the old prototype as a released feature.\nFor a paid online booking, the cashier collects the registration fee with a simulated payment method, after which the status becomes “Waiting for consultation”. Free bookings enter that status after arrival confirmation. Arrival normally cannot be completed before the appointment date.\nTo find the department, open “My Registrations” and choose “View guide” for a simulated location and route derived from that registration. Rules for late arrival or missed queue numbers are not yet confirmed, so the assistant makes no promise; ask on-site staff.",
       "keywordsZh": [
         "到院",
         "取号",
@@ -152,8 +162,8 @@
       "category": "REFUND",
       "questionZh": "什么情况下可以退号？",
       "questionEn": "When can I cancel an appointment?",
-      "answerZh": "尚未接诊，且不属于“已生成挂号费待缴单但未缴费”的挂号或预约，在以下任一时间内可退号：\n① 退号时早于预约日期；或\n② 自预约/挂号成功时刻起 5 分钟以内（含 5 分钟）。\n只过了 5 分钟但预约日还没到，仍满足①，可以退；预约当日超过 5 分钟通常已不可退。已接诊、已完成、已退号均不能退。已生成挂号费待缴单且未缴费的不能退号。\n退号成功：释放 1 个号源、原排队号作废且不可恢复。已缴挂号费按原收费单原路退回（模拟），线上预约未预付费则无费可退。可在“我的挂号”的详情里看到当前是否可退及原因。",
-      "answerEn": "If the visit has not been accepted and it is not an unpaid registration-fee-pending record, you may cancel when either condition holds:\n① It is before the appointment date; or\n② It is within 5 minutes (inclusive) after successful booking.\nIf 5 minutes have passed but the appointment day is still in the future, condition ① still applies. Same-day bookings past 5 minutes are normally not cancellable. Accepted, completed and already cancelled visits cannot be cancelled. An unpaid registration-fee-pending visit cannot be cancelled either.\nOn success: one slot is released, the old queue number becomes invalid and cannot be restored. Any paid registration fee is refunded to the original simulated payment path; an unpaid online booking has no fee to refund. “My Registrations” shows whether your record is currently eligible and why.",
+      "answerZh": "尚未接诊，且不属于“已生成挂号费待缴单但未缴费”的挂号或预约，在以下任一情况下可退号：\n① 退号时早于预约日期；或\n② 自预约/挂号成功时刻起 5 分钟以内（含）。\n预约日在未来时，只过了 5 分钟仍可按①退号；就诊当日挂号/预约超过成功后 5 分钟通常已不可退。已接诊、已完成、已退号、待缴挂号费均不可退。\n“我的挂号”会显示当前是否可退、最晚可退时间；就诊当日5分钟窗口显示实时倒计时，按服务端剩余秒数校准。倒计时到期按钮/提示不可退，最终结果以提交退号时服务端校验为准。\n退号成功释放 1 个号源，原排队号作废不可恢复；已缴挂号费按原模拟支付方式退回并生成模拟短信。",
+      "answerEn": "A registration may be cancelled only if it has not been accepted and is not an unpaid registration-fee-pending record, and either condition applies:\n① Cancellation occurs before the appointment date; or\n② It is within 5 minutes (inclusive) after successful booking/registration.\nIf the appointment is on a future date, condition ① still permits cancellation after 5 minutes. For a same-day booking, the 5-minute window normally controls after it expires. Accepted, completed, cancelled and unpaid registration-fee-pending records cannot be cancelled.\n“My Registrations” shows whether cancellation is currently available and the latest deadline. For a same-day booking it shows a live countdown calibrated from the server's remaining seconds. When it reaches zero, the page no longer offers cancellation; the server remains the final authority when you submit.\nOn success, one slot is released and the old queue number is void permanently. Any paid registration fee is refunded through its original simulated method and a simulated SMS is generated.",
       "keywordsZh": [
         "退号",
         "取消预约",
@@ -163,7 +173,10 @@
         "五分钟",
         "退号规则",
         "退号时间",
-        "释放号源"
+        "释放号源",
+        "退号倒计时",
+        "倒计时",
+        "最晚可退"
       ],
       "keywordsEn": [
         "cancel appointment",
@@ -173,7 +186,9 @@
         "cancel booking",
         "5 minutes",
         "five minutes",
-        "refund booking"
+        "refund booking",
+        "cancellation countdown",
+        "deadline"
       ],
       "routeKeys": [
         "MY_REGISTRATIONS"
@@ -276,8 +291,8 @@
       "category": "PAYMENT",
       "questionZh": "支持哪些支付方式？由谁选择？",
       "questionEn": "Which payment methods are supported? Who chooses?",
-      "answerZh": "P0当前仅开放两种教学模拟支付方式：模拟现金、模拟线上。它们只是教学模拟，不连接真实支付、医保网络或读卡设备，不发生真实扣款或医保结算。医保卡（演示）暂未开放，相关入口已隐藏，后端也不受理；待后续实现完整的模拟读卡成功/失败反馈并由负责人确认后再启用。\n医生开立需要缴费的检查、检验、处置申请或处方前，会先询问患者希望使用哪种方式，再由医生在系统中选择并记录；医生只选择方式，不实际收款。到收费处后，收费员按医生已选方式实际收款，不能擅自改选；若支付失败或患者要求变更，须重新征询患者并记录。\n挂号费发生在接诊前，暂由挂号收费员询问并选择（P-23 仍待最终确认）。支付前、支付后和凭据都会显示“所选方式”和“实际方式”。",
-      "answerEn": "P0 currently offers only two simulated teaching payment methods: simulated cash and simulated online. They are teaching simulations only; no real payment, insurance network or card reader is connected, and no real charge or insurance settlement occurs. The medical insurance card (demo) is not yet available: its UI entry is hidden and the backend rejects it. It may be enabled later only after complete simulated card-read success/failure feedback is delivered and approved by the project owner.\nBefore prescribing a paid diagnostic service or medicine, the doctor asks which method the patient prefers and records that choice in the system. Choosing a method is not collecting money. At the cashier, the actual payment must follow the doctor-recorded choice; the cashier cannot change it without re-asking the patient and recording why.\nThe registration fee occurs before consultation and is provisionally chosen by the registration cashier after asking the patient (P-23 still pending). Before payment, after payment and on receipts, both “selected method” and “actual method” are shown.",
+      "answerZh": "P1-A开放三种教学模拟支付方式：模拟现金、模拟线上、医保卡（演示）。三者都只是教学模拟，不连接真实支付、医保网络或读卡设备，不发生真实扣款或医保结算。\n医生开立需缴费的检查、检验、处置申请或处方前，先询问患者并从这三种方式中选择记录；医生只选择，不实际收款。\n到收费处后，收费员按医生已选方式实际收费，不能擅自改选；若改选须患者确认并记录原因。选择医保卡（演示）时，收费员还必须做“模拟读卡成功”，系统才发出绑定该收费员、120秒内有效、仅可使用一次的演示授权；读卡失败、授权缺失/过期/已用或不是本人授权时后端拒绝收费，处方/申请与收费单状态不变。失败后可重试模拟读卡，不需要真实医保卡。收费成功后所选方式和实际方式分别留痕，凭据也会显示。\n挂号费同样由收费员询问患者并从可用模拟方式中选择；医保卡方式同样需要模拟读卡授权。",
+      "answerEn": "P1-A offers three simulated teaching payment methods: simulated cash, simulated online and the medical insurance card (demo). All three are teaching simulations only: no real payment, insurance network or card reader is connected, and no real charge or insurance settlement occurs.\nBefore ordering a paid diagnostic service, prescription or treatment, the doctor asks the patient and records one of these three choices. The doctor only records the choice and does not collect money.\nAt the cashier, the cashier collects using the doctor-selected method and may not silently change it; a change requires patient confirmation and a recorded reason. If the insurance card (demo) is used as the actual payment method, the cashier must also perform a successful simulated card read. Only then does the system issue a one-time demo authorization bound to that cashier and valid for 120 seconds. A failed read or a missing, expired, already-used or another cashier's authorization is rejected by the backend without changing prescription/order or settlement state. You may retry the simulated read; no real insurance card is required. After successful payment, selected and actual methods are recorded separately and both appear on receipts.\nFor registration fees the cashier also asks the patient and selects an available simulated method; paying by insurance card (demo) likewise requires a successful simulated card-read authorization.",
       "keywordsZh": [
         "支付方式",
         "怎么付",
@@ -288,7 +303,10 @@
         "收费员能改",
         "支付失败",
         "模拟支付",
-        "可以刷医保"
+        "可以刷医保",
+        "模拟读卡",
+        "读卡失败",
+        "医保卡演示"
       ],
       "keywordsEn": [
         "payment method",
@@ -297,7 +315,10 @@
         "cash",
         "online payment",
         "who chooses payment",
-        "payment failed"
+        "payment failed",
+        "simulated card read",
+        "card read failed",
+        "insurance demo"
       ],
       "routeKeys": [
         "MY_REGISTRATIONS"
@@ -408,8 +429,8 @@
       "category": "ACCESSIBILITY",
       "questionZh": "怎么切换老年友好版、字号和深浅色？",
       "questionEn": "How do I change elder-friendly mode, font size or theme?",
-      "answerZh": "在公众端右上角或“偏好设置”中可以手动选择：\n• 老年友好版：更大字号、更宽松间距、更明显的大按钮，流程和号源与普通版完全相同；首次进入时字号会调整为“大”。\n• 主题：浅色或深色，默认浅色。\n• 字号：标准、大、特大三档，所有主要文字和按钮随字号调整。\n游客的选择保存在本机；登录后会写入本人偏好，同一账号换设备登录可同步。不同账号不会互相覆盖，切换设置不会清空已填写的业务表单。",
-      "answerEn": "Use the controls in the public portal header or “Preferences”:\n• Elder-friendly mode: larger text, roomier spacing and clearer large buttons. It uses exactly the same workflow and slot pool as the standard mode; on first entry the font size switches to “Large”.\n• Theme: light or dark, default light.\n• Font size: Standard, Large or Extra large; key text and buttons scale accordingly.\nGuest choices stay on this device. After sign-in they are saved to your preferences and can sync on another device with the same account. Different accounts do not overwrite each other, and changing display settings never clears a form you are filling in.",
+      "answerZh": "在公众端右上角或“偏好设置”中可以手动选择：\n• 老年友好版：放大主要文字、控件与间距，仍使用同一号源池和业务流程；需要更大字号时请在字号选项中手动选择“大”或“特大”，系统不会自动改动你的字型设置。\n• 主题：浅色或深色，默认浅色。深色下表格斑马行和hover均可辨认。\n• 字号：标准、大、特大三档，主要文字和按钮随字号调整。\n游客的选择保存在本机；登录后写入本人偏好并在同一账号登录时同步。切换显示设置不会清空正在填写的业务表单或本机未提交草稿。",
+      "answerEn": "Use the controls in the public portal header or “Preferences”:\n• Elder-friendly mode: enlarges key text, controls and spacing while using the same slot pool and workflow. If you need larger text, manually choose “Large” or “Extra large” under font size; the system will not silently change your typography setting.\n• Theme: light or dark, default light. In dark mode, striped table rows and hover remain distinguishable.\n• Font size: Standard, Large or Extra large; key text and buttons scale accordingly.\nGuest choices stay on this device. After sign-in they are saved to your preferences and synced when the same account signs in. Changing display settings does not clear a business form you are editing or an unsubmitted local draft.",
       "keywordsZh": [
         "老年友好版",
         "老年版",
@@ -473,8 +494,8 @@
       "category": "REFUND",
       "questionZh": "怎么查看退费进度？多久到账？",
       "questionEn": "How do I check refund progress? How long does it take?",
-      "answerZh": "登录后在“我的挂号 / 费用与退费”可以查看退费所处阶段和结果，例如已提交、待药房/医技处理、退款处理中、已退回原支付路径或异常复核中。\n正常退费很快处理，自退费成功受理起 24 小时内退回原支付路径（演示中即时显示“已退回原支付路径”）；异常记录应显示复核状态，并由人员跟进。\n请留意：退药核收后、收费员退费前，退药单会停留在“待退费”，这不是退款已到账；收费员完成后才显示退费成功并同步给短信通知。",
-      "answerEn": "After signing in, open “My Registrations / Fees & Refunds” to see the current refund stage and outcome, such as submitted, awaiting pharmacy/diagnostic handling, refund processing, returned to the original payment path, or exception review.\nNormal refunds are processed quickly and returned to the original simulated payment path within 24 hours of acceptance (the demo shows “returned” immediately). Exception records should show a review status and be followed up by staff.\nNote: after the pharmacy accepts a medicine return but before the cashier refunds, the return order stays “Awaiting refund”. That is not a completed refund; success appears only after the cashier finishes.",
+      "answerZh": "登录公众端后进入“费用与凭据”，对已退费（REFUNDED）的收费单点击“退费进度”。页面会显示模拟金额、原实际模拟支付方式、受理时间、最迟预计到账时间、当前阶段和进度轨迹。\n这是教学模拟：自退费受理起24小时内为预计到账窗口；初始阶段是“模拟处理中”，收费员可在工作台执行“标记模拟到账”，到达预计期限时也按模拟到账展示。页面始终声明 actualFundsMoved 为 false，即没有真实资金变动，不连接银行或第三方支付机构。\n若仍在模拟处理中且认为有异常，公众可点击“报告未到账/金额异常”填写说明，提交后进入收费员的异常复核队列，阶段显示“异常复核中”；收费员必须填写复核说明并选择“确认模拟到账并办结”或“维持模拟处理中”。确认模拟到账会记录模拟短信；异常不会产生真实追款或投诉工单。\n请留意：药房退药核收后、收费员退费前，退药单仍是“待退费”，并不代表退款已受理；收费员完成退费后才出现退费进度。",
+      "answerEn": "Sign in to the public portal, open “Fees & Receipts”, and choose “Refund progress” for a refunded (REFUNDED) settlement. It shows the simulated amount, original actual simulated payment method, acceptance time, latest expected arrival time, current stage and progress timeline.\nThis is a teaching simulation: the expected arrival window is within 24 hours after refund acceptance. It starts as “Simulated processing”. A cashier may perform “Mark simulated arrival” in the staff workbench, or the page shows simulated arrival when the expected deadline is reached. The page always states that actualFundsMoved is false and no real funds move; no bank or third-party payment provider is connected.\nWhile a refund is still simulated-processing, a member of the public may choose “Report missing arrival or amount issue” and enter a description. This enters the cashier's exception review queue and the stage becomes “Exception review”. The cashier must enter a review note and choose either “Confirm simulated arrival and resolve” or “Keep processing and resolve”. Confirming simulated arrival records a simulated SMS; exceptions do not create real recovery cases or complaints.\nRemember: after pharmacy return acceptance but before the cashier refunds, the return order still says “Awaiting refund”; that is not an accepted refund. Refund progress appears only after the cashier completes the refund.",
       "keywordsZh": [
         "退费进度",
         "钱多久到",
@@ -483,7 +504,10 @@
         "怎么看退款",
         "退药待退费",
         "异常复核",
-        "退款状态"
+        "退款状态",
+        "异常报告",
+        "模拟到账",
+        "退款到账"
       ],
       "keywordsEn": [
         "refund progress",
@@ -491,7 +515,10 @@
         "how long refund",
         "refund status",
         "money back",
-        "pending refund"
+        "pending refund",
+        "report refund issue",
+        "simulated arrival",
+        "refund arrived"
       ],
       "routeKeys": [
         "MY_REGISTRATIONS"
@@ -566,8 +593,8 @@
       "category": "PRIVACY",
       "questionZh": "员工角色分别负责什么？",
       "questionEn": "What do the staff roles do?",
-      "answerZh": "门诊由六类业务角色协同，root 不属于业务角色：\n• 挂号收费员：建档/查档、窗口挂号退号、全部收费退费与凭据，不接诊不开方。\n• 门诊医生：接诊本人排班患者、病历与诊断、开立/作废未缴费的医技申请和处方、查看本人患者正式完成的医技结果、结束就诊，不收款。\n• 检查/检验/处置医生：分别只处理本科室、本类型已缴费待执行申请，保存草稿、正式提交结果。\n• 药房管理员：发药与扣库存、退药核收与回补、入库与库存调整，不做退费。\n• root：账号、权限、已明确授权的基础数据与只读审计，不代行业务。\n• 公众用户：使用公众端，不是员工角色；AI 不是角色，无业务权限。",
-      "answerEn": "Six business roles collaborate in outpatient care; root is a system administrator, not a business role:\n• Registration cashier: patient records, window booking/cancellation, all payments/refunds and receipts; never diagnoses or prescribes.\n• Outpatient doctor: accepts own scheduled patients, writes records and diagnoses, orders/voids unpaid services and prescriptions, views formally completed results for own patients, completes visits; never collects money.\n• Check/lab/treatment clinicians: each handles only paid, waiting orders of their own department and type; saves drafts and submits formal results.\n• Pharmacist: dispenses and deducts stock, accepts returned medicines and replenishes stock, stock inbound/adjustment; never refunds money.\n• root: accounts, permissions, explicitly authorized master data and read-only audit; never performs business actions.\n• Public users use the public portal; the AI assistant is not a role and has no business permission.",
+      "answerZh": "门诊由六类业务角色协同，root 不属于业务角色：\n• 挂号收费员：建档/查档、窗口挂号退号、全部收费退费与凭据，不接诊不开方。\n• 门诊医生：接诊本人排班患者、病历与诊断、开立/作废未缴费的医技申请和处方、查看本人患者正式完成的医技结果、结束就诊，不收款。\n• 检查/检验/处置医生：分别只处理本科室、本类型已缴费待执行申请，保存草稿、正式提交结果。\n• 药房管理员：发药与扣库存、退药核收与回补、入库与库存调整，不做退费。\n• root：账号、权限、已明确授权的基础数据与只读审计，不代行业务。\n• 公众用户：使用公众端，不是员工角色；AI 不是角色，无业务权限。\nP1-A补充：收费员还可使用固定虚构数据演示身份证/医保卡模拟读卡及处理退费异常复核；这些都不是真实外设、真实医保或真实资金业务。",
+      "answerEn": "Six business roles collaborate in outpatient care; root is a system administrator, not a business role:\n• Registration cashier: patient records, window booking/cancellation, all payments/refunds and receipts; never diagnoses or prescribes.\n• Outpatient doctor: accepts own scheduled patients, writes records and diagnoses, orders/voids unpaid services and prescriptions, views formally completed results for own patients, completes visits; never collects money.\n• Check/lab/treatment clinicians: each handles only paid, waiting orders of their own department and type; saves drafts and submits formal results.\n• Pharmacist: dispenses and deducts stock, accepts returned medicines and replenishes stock, stock inbound/adjustment; never refunds money.\n• root: accounts, permissions, explicitly authorized master data and read-only audit; never performs business actions.\n• Public users use the public portal; the AI assistant is not a role and has no business permission.\nP1-A additions: the cashier can also use fixed fictional data to demonstrate simulated ID/insurance card reads and handle simulated refund exception reviews. These are not real devices, insurance or financial services.",
       "keywordsZh": [
         "哪些角色",
         "员工角色",
@@ -590,6 +617,35 @@
         "roles"
       ],
       "routeKeys": [],
+      "enabled": true
+    },
+    {
+      "key": "notifications.simulated",
+      "category": "NOTIFICATIONS",
+      "questionZh": "在哪里看模拟短信通知？会真的发到手机吗？",
+      "questionEn": "Where can I view simulated SMS notices? Are they really sent to my phone?",
+      "answerZh": "本演示不发送登录验证码。登录公众账号后，在顶部导航打开“短信通知”，可查看当前账号的模拟短信发送记录：通知编号、模板类型、已脱敏接收号码、内容、生成时间和状态。\n记录由系统在预约/挂号成功（含退号时限提醒）、退号成功、退费受理成功、模拟到账后生成，失败的业务操作不会生成成功通知；没有登记手机号时会显示“未登记手机号，未发送”。\n这些短信只保存在本系统的教学模拟网关记录中，不连接运营商、不向真实手机发送、不产生短信费用；显示“已模拟发送”只表示系统生成了记录，不代表真实送达。窗口临时建档且未绑定公众账号的患者记录不会出现在其他人的列表里。",
+      "answerEn": "This demo does not send login verification codes. After signing in to the public account, open “SMS notices” in the top navigation to view simulated SMS records for this account: notification number, template type, masked recipient number, content, generation time and status.\nRecords are generated after a successful booking/registration (including a cancellation-window reminder), cancellation, accepted refund or simulated refund arrival. Failed business actions do not produce success notices. If no phone number is registered, the record says “No phone number; not sent”.\nThese messages exist only in this teaching simulation gateway. No carrier is connected, no real phone receives a message and no SMS fee is charged. “Simulated as sent” only means the system generated a record, not that a real message was delivered. Records for a temporary window patient not bound to a public account are not shown to anyone else.",
+      "keywordsZh": [
+        "模拟短信",
+        "短信通知",
+        "短信提醒",
+        "验证码",
+        "短信记录",
+        "会发短信吗",
+        "手机上收不到"
+      ],
+      "keywordsEn": [
+        "simulated sms",
+        "sms notification",
+        "text message notice",
+        "sms record",
+        "verification code",
+        "did not receive sms"
+      ],
+      "routeKeys": [
+        "NOTIFICATIONS"
+      ],
       "enabled": true
     }
   ]

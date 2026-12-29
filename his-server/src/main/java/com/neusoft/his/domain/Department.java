@@ -8,6 +8,7 @@ public class Department {
     private Long id;
     private String deptCode;
     private String deptType;
+    private Long specialtyId;
     private String nameZh;
     private String nameEn;
     private Boolean enabled;
@@ -20,6 +21,8 @@ public class Department {
     public void setDeptCode(String deptCode) { this.deptCode = deptCode; }
     public String getDeptType() { return deptType; }
     public void setDeptType(String deptType) { this.deptType = deptType; }
+    public Long getSpecialtyId() { return specialtyId; }
+    public void setSpecialtyId(Long specialtyId) { this.specialtyId = specialtyId; }
     public String getNameZh() { return nameZh; }
     public void setNameZh(String nameZh) { this.nameZh = nameZh; }
     public String getNameEn() { return nameEn; }

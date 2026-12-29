@@ -70,13 +70,16 @@ public class SettlementAppService {
     private final NoGenerator noGenerator;
     private final BusinessLogService businessLogService;
     private final MessageService messageService;
+    private final MedicalCardDemoService medicalCardDemoService;
+    private final SimulatedNotificationService notificationService;
 
     public SettlementAppService(SettlementMapper settlementMapper, ChargeItemMapper chargeItemMapper,
                                 ReceiptMapper receiptMapper, RegistrationMapper registrationMapper,
                                 TechOrderMapper techOrderMapper, PrescriptionMapper prescriptionMapper,
                                 ReturnOrderMapper returnOrderMapper, PatientMapper patientMapper,
                                 PatientAccountMapper patientAccountMapper, NoGenerator noGenerator,
-                                BusinessLogService businessLogService, MessageService messageService) {
+                        BusinessLogService businessLogService, MessageService messageService,
+                        MedicalCardDemoService medicalCardDemoService, SimulatedNotificationService notificationService) {
         this.settlementMapper = settlementMapper;
         this.chargeItemMapper = chargeItemMapper;
         this.receiptMapper = receiptMapper;
@@ -89,6 +92,8 @@ public class SettlementAppService {
         this.noGenerator = noGenerator;
         this.businessLogService = businessLogService;
         this.messageService = messageService;
+        this.medicalCardDemoService = medicalCardDemoService;
+        this.notificationService = notificationService;
     }
 
     // ------------------------------------------------------------------ queries
@@ -363,7 +368,7 @@ public class SettlementAppService {
         if (command == null || command.paymentMethod() == null) {
             throw BusinessException.badRequest("settlement.paymentMethod.required");
         }
-        // P0 支付口径统一：任何收费入口都不得受理尚未实现完整能力的医保卡演示。
+        // P1-A：医保卡（演示）只有取得当前收费员的一次性模拟读卡授权后才可收费；两种原有方式不受影响。
         if (!command.paymentMethod().isAvailableNow()) {
             throw BusinessException.badRequest("settlement.paymentMethod.invalid");
         }
@@ -382,7 +387,6 @@ public class SettlementAppService {
                 && !Boolean.TRUE.equals(command.patientConfirmedChange())) {
             throw BusinessException.badRequest("settlement.paymentMethod.cannotChangeSilently");
         }
-
         Registration registration = registrationMapper.selectById(settlement.getRegistrationId());
         Long patientId = registration == null ? null : registration.getPatientId();
         String fromSourceStatus = null;
@@ -443,6 +447,10 @@ public class SettlementAppService {
             sourceBusinessId = prescription.getId();
         }
 
+        // 验收修正：所有来源状态/金额/选定方式校验通过后才消费一次性医保卡演示令牌；之前任一失败不损耗令牌。
+        if (command.paymentMethod() == PaymentMethod.MEDICAL_INSURANCE_CARD_DEMO) {
+            medicalCardDemoService.consume(operator.getId(), command.demoMedicalCardToken(), now);
+        }
         settlement.pay(command.paymentMethod(), command.changeReason(), operator.getId(), now);
         settlementMapper.update(settlement);
 
@@ -456,6 +464,8 @@ public class SettlementAppService {
                         + ",method=" + settlement.getPaymentMethod()
                         + (settlement.getPaymentMethodChangedReason() == null ? ""
                         : ",changedReason=" + settlement.getPaymentMethodChangedReason())
+                        + (settlement.getPaymentMethod() == PaymentMethod.MEDICAL_INSURANCE_CARD_DEMO
+                        ? ",demoMedicalCard=verified-once" : "")
                         + ",receipt=" + paper.getReceiptNo());
         businessLogService.log(sourceObjectType, sourceBusinessId, "PAY",
                 fromSourceStatus, sourceObjectType == BusinessObjectType.REGISTRATION
@@ -546,6 +556,7 @@ public class SettlementAppService {
                 SettlementStatus.PAID.name(), SettlementStatus.REFUNDED.name(), OperatorType.STAFF, operator.getId(),
                 operator.getDisplayName(), patientId, settlement.getRegistrationId(), settlement.getRefundedAmount(),
                 reason, "method=" + settlement.getPaymentMethod());
+        notificationService.refundAccepted(settlement, patientId, now);
         return detailVO(settlementId);
     }
 
@@ -593,6 +604,7 @@ public class SettlementAppService {
                 SettlementStatus.PAID.name(), SettlementStatus.REFUNDED.name(), OperatorType.STAFF, operator.getId(),
                 operator.getDisplayName(), patientId, settlement.getRegistrationId(), settlement.getRefundedAmount(),
                 reason, "method=" + settlement.getPaymentMethod() + ",returnOrder=" + returnOrder.getReturnNo());
+        notificationService.refundAccepted(settlement, patientId, now);
         return detailVO(settlement.getId());
     }
 

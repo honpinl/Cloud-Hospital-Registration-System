@@ -33,6 +33,7 @@ public class Settlement {
     private String refundReason;
     private Long refundedBy;
     private LocalDateTime refundedAt;
+    private LocalDateTime simulatedArrivalAt;
     private String cancelReason;
     private Long cancelledBy;
     private LocalDateTime cancelledAt;
@@ -160,6 +161,8 @@ public class Settlement {
     public void setRefundedBy(Long refundedBy) { this.refundedBy = refundedBy; }
     public LocalDateTime getRefundedAt() { return refundedAt; }
     public void setRefundedAt(LocalDateTime refundedAt) { this.refundedAt = refundedAt; }
+    public LocalDateTime getSimulatedArrivalAt() { return simulatedArrivalAt; }
+    public void setSimulatedArrivalAt(LocalDateTime simulatedArrivalAt) { this.simulatedArrivalAt = simulatedArrivalAt; }
     public String getCancelReason() { return cancelReason; }
     public void setCancelReason(String cancelReason) { this.cancelReason = cancelReason; }
     public Long getCancelledBy() { return cancelledBy; }

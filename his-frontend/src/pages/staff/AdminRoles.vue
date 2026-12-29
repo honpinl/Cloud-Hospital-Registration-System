@@ -7,8 +7,8 @@ import { listDepartments, listRoles, updateRoleMenus } from '../../api/admin'
 const { t } = useI18n()
 
 const MENU_CODES = [
-  'admin.staff', 'admin.roles', 'admin.logs',
-  'cashier.schedules', 'cashier.patients', 'cashier.registration', 'cashier.settlements', 'cashier.refunds', 'cashier.receipts',
+  'admin.staff', 'admin.roles', 'admin.logs', 'admin.tech-items',
+  'cashier.schedules', 'cashier.patients', 'cashier.registration', 'cashier.settlements', 'cashier.refunds', 'cashier.receipts', 'cashier.replacements',
   'doctor.workbench', 'tech.workbench', 'pharmacy.workbench'
 ]
 
@@ -50,6 +50,7 @@ onMounted(load)
   <section class="page-card">
     <h1 class="page-title">{{ t('staff.admin.roles.title') }}</h1>
     <p class="page-subtitle">{{ t('staff.admin.roles.subtitle') }}</p>
+    <el-alert type="info" :closable="false" show-icon :title="t('staff.admin.roles.menuScopeNotice')" style="margin-bottom: 12px" data-testid="role-menu-scope-notice" />
 
     <el-card v-for="role in roles" :key="role.id" class="role-card" shadow="never">
       <template #header>

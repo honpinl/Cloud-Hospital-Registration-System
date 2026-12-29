@@ -1,7 +1,7 @@
 import http from '../http'
 
 export type AiAnswerMode = 'KNOWLEDGE_BASE' | 'LLM_RAG'
-export type AiRouteKey = 'SCHEDULE_SEARCH' | 'MY_REGISTRATIONS' | 'PREFERENCES'
+export type AiRouteKey = 'SCHEDULE_SEARCH' | 'MY_REGISTRATIONS' | 'PREFERENCES' | 'NOTIFICATIONS'
 
 export interface AskAiQuestionCommand {
   question: string

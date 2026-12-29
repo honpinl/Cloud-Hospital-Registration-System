@@ -28,6 +28,7 @@ const PORTAL_ROUTE_BY_KEY: Record<AiRouteKey, string> = {
   SCHEDULE_SEARCH: '/',
   MY_REGISTRATIONS: '/my-registrations',
   PREFERENCES: '/preferences',
+  NOTIFICATIONS: '/notifications',
 }
 
 const { t } = useI18n()

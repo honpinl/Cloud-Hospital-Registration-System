@@ -1,0 +1,18 @@
+﻿PR #2 review remediation — scheduled no-show transaction verification (2026-12-29, local MySQL his_cloud)
+Change: P1bAppService's @Scheduled self-invocation removed. New independent Spring Bean P1bScheduledJobs calls the injected P1bAppService.settleDueNoShows() through its transactional proxy. Login/query paths still use the same service.
+
+Fixture: a due RESERVED registration (patient 1, schedule 10, created 4 days ago), initial patient_credit score=100, no no_show_record, no credit ledger. Backend restarted so real @Scheduled initialDelay=60s fires.
+
+A. Injected failure after patient_credit UPDATE and before no_show_record INSERT committed:
+- MySQL BEFORE INSERT trigger on no_show_record raises SIGNAL SQLSTATE '45000'.
+- Waited for the actual scheduled invocation. At +77s database state: score=100, no_show_record count=0, credit ledger count=0, registration still RESERVED.
+- performance_schema.events_statements_summary_by_digest confirmed at 10:22:43 the timer path executed:
+  UPDATE patient_credit SET score=?, restricted_until=? WHERE patient_id=? (COUNT_STAR=15)
+  INSERT INTO no_show_record ... (COUNT_STAR=15)
+- Therefore the attempted UPDATE was rolled back together with the failed INSERT; no half-written debit.
+
+B. Removed fault trigger and restarted backend; waited for real timer on the same due fixture:
+- At +67s database state: score=80, no_show_record count=1, credit ledger count=1, registration still RESERVED.
+- Normal scheduled path commits all related writes once.
+
+Note: this uses a temporary fault-injection trigger only inside the local test database; it was removed (information_schema.triggers count=0 for his_cloud).

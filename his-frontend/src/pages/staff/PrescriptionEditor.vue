@@ -13,6 +13,8 @@ import {
   type PrescriptionDraft,
   type PrescriptionVO
 } from '../../api/staff/prescription'
+import FormDraftBanner from '../../components/FormDraftBanner.vue'
+import { useFormDraft } from '../../composables/useFormDraft'
 
 const props = defineProps<{ registrationId: number; inConsultation: boolean }>()
 const { t, locale } = useI18n()
@@ -23,7 +25,8 @@ const loading = ref(false)
 const saving = ref(false)
 const voidingId = ref<number | null>(null)
 const drafts = ref<PrescriptionDraft[]>([newDraft()])
-const paymentOptions: PaymentMethod[] = ['SIMULATED_CASH', 'SIMULATED_ONLINE']
+const paymentOptions: PaymentMethod[] = ['SIMULATED_CASH', 'SIMULATED_ONLINE', 'MEDICAL_INSURANCE_CARD_DEMO']
+let applyingDraft = false
 
 function newItem() {
   return { drugId: null as number | null, quantity: 1, usageMethod: '', dosage: '', frequency: '', days: 1 }
@@ -86,6 +89,44 @@ function addItem(draft: PrescriptionDraft): void {
 function removeItem(draft: PrescriptionDraft, index: number): void {
   if (draft.items.length <= 1) return
   draft.items.splice(index, 1)
+}
+
+function resetLocalDrafts(): void {
+  applyingDraft = true
+  drafts.value = [newDraft()]
+  applyingDraft = false
+}
+
+const { pendingDraft, savedAt, restoreDraft, discardDraft, clearDraft, scheduleDraft } = useFormDraft<PrescriptionDraft[]>({
+  namespace: 'staff-prescription',
+  scope: () => props.registrationId,
+  enabled: () => props.inConsultation && !saving.value,
+  onRestore: (data) => {
+    applyingDraft = true
+    const restored = Array.isArray(data) && data.length ? data : [newDraft()]
+    drafts.value = restored.map((source: any) => ({
+      selectedPaymentMethod: paymentOptions.includes(source?.selectedPaymentMethod) ? source.selectedPaymentMethod : '',
+      items: (Array.isArray(source?.items) && source.items.length ? source.items : [newItem()]).map((item: any) => ({
+        drugId: Number.isInteger(item?.drugId) ? item.drugId : null,
+        quantity: Number.isFinite(Number(item?.quantity)) ? Math.max(1, Math.trunc(Number(item.quantity))) : 1,
+        usageMethod: typeof item?.usageMethod === 'string' ? item.usageMethod : '',
+        dosage: typeof item?.dosage === 'string' ? item.dosage : '',
+        frequency: typeof item?.frequency === 'string' ? item.frequency : '',
+        days: Number.isFinite(Number(item?.days)) ? Math.max(1, Math.trunc(Number(item.days))) : 1
+      }))
+    }))
+    applyingDraft = false
+  }
+})
+
+watch(drafts, () => {
+  if (applyingDraft || saving.value || !props.inConsultation) return
+  scheduleDraft(drafts.value.map((item) => ({ selectedPaymentMethod: item.selectedPaymentMethod, items: item.items.map((line) => ({ ...line })) })))
+}, { deep: true, flush: 'sync' })
+
+function abandonDraft(): void {
+  discardDraft()
+  resetLocalDrafts()
 }
 
 async function loadPrescriptions(): Promise<void> {
@@ -151,7 +192,8 @@ async function submit(): Promise<void> {
   try {
     const result = await createPrescriptions(command)
     ElMessage.success(result.msg || t('prescription.created'))
-    drafts.value = [newDraft()]
+    resetLocalDrafts()
+    clearDraft()
     await loadPrescriptions()
   } catch (error) {
     ElMessage.error(errorMessage(error))
@@ -181,8 +223,8 @@ async function voidOne(prescription: PrescriptionVO): Promise<void> {
   }
 }
 
-watch(() => props.registrationId, () => { drafts.value = [newDraft()]; void loadAll() })
-watch(() => props.inConsultation, (editing) => { if (!editing) drafts.value = [newDraft()] })
+watch(() => props.registrationId, () => { resetLocalDrafts(); void loadAll() })
+watch(() => props.inConsultation, (editing) => { if (!editing) { resetLocalDrafts(); clearDraft() } })
 onMounted(loadAll)
 </script>
 
@@ -198,6 +240,7 @@ onMounted(loadAll)
 
     <div v-if="inConsultation" class="editor-area">
       <el-alert :title="t('outpatient.payment.doctorNotice')" type="info" :closable="false" show-icon />
+      <FormDraftBanner :pending="!!pendingDraft" :saved-at="pendingDraft?.savedAt || savedAt" :disabled="saving" @restore="restoreDraft" @discard="abandonDraft" />
       <div class="free-text-note">{{ t('prescription.editor.freeTextNotice') }}</div>
       <article v-for="(draft, draftIndex) in drafts" :key="draftIndex" class="draft-card">
         <header class="draft-head">

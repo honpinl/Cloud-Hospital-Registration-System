@@ -26,7 +26,7 @@ async function waitMessage(text) {
 try {
   // 1. 公众端 AI 助手：游客可用、离线知识库直答、白名单导航、关闭即清空
   await page.goto(BASE + '/', { waitUntil: 'networkidle' })
-  await page.getByRole('heading', { name: '查询号源并预约' }).waitFor({ timeout: 10000 })
+  await page.locator('[data-testid="registration-explorer"]').waitFor({ timeout: 12000 })
   await page.locator('.ai-fab').waitFor({ state: 'visible', timeout: 10000 })
   const storageBefore = await page.evaluate(() => JSON.stringify({
     local: Object.entries(localStorage).sort(),

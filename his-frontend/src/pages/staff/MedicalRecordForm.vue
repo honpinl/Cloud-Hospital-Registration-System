@@ -3,6 +3,8 @@ import { reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { saveMedicalRecord, type MedicalRecordVO, type SaveMedicalRecordCommand } from '../../api/staff/outpatient'
+import FormDraftBanner from '../../components/FormDraftBanner.vue'
+import { useFormDraft } from '../../composables/useFormDraft'
 
 const props = defineProps<{
   registrationId: number
@@ -21,14 +23,50 @@ const form = reactive<SaveMedicalRecordCommand>({
   doctorAdvice: ''
 })
 const saving = ref(false)
+let applyingRecord = false
 
 function applyRecord(record: MedicalRecordVO | null): void {
+  applyingRecord = true
   form.chiefComplaint = record?.chiefComplaint || ''
   form.presentIllness = record?.presentIllness || ''
   form.pastHistory = record?.pastHistory || ''
   form.preliminaryDiagnosis = record?.preliminaryDiagnosis || ''
   form.finalDiagnosis = record?.finalDiagnosis || ''
   form.doctorAdvice = record?.doctorAdvice || ''
+  applyingRecord = false
+}
+
+const { pendingDraft, savedAt, restoreDraft, discardDraft, clearDraft, scheduleDraft } = useFormDraft<SaveMedicalRecordCommand>({
+  namespace: 'staff-medical-record',
+  scope: () => props.registrationId,
+  enabled: () => !props.readOnly,
+  onRestore: (data) => {
+    applyingRecord = true
+    form.chiefComplaint = String(data.chiefComplaint ?? '')
+    form.presentIllness = String(data.presentIllness ?? '')
+    form.pastHistory = String(data.pastHistory ?? '')
+    form.preliminaryDiagnosis = String(data.preliminaryDiagnosis ?? '')
+    form.finalDiagnosis = String(data.finalDiagnosis ?? '')
+    form.doctorAdvice = String(data.doctorAdvice ?? '')
+    applyingRecord = false
+  }
+})
+
+watch(form, () => {
+  if (applyingRecord || props.readOnly) return
+  scheduleDraft({
+    chiefComplaint: form.chiefComplaint,
+    presentIllness: form.presentIllness,
+    pastHistory: form.pastHistory,
+    preliminaryDiagnosis: form.preliminaryDiagnosis,
+    finalDiagnosis: form.finalDiagnosis,
+    doctorAdvice: form.doctorAdvice
+  })
+}, { deep: true, flush: 'sync' })
+
+function abandonDraft(): void {
+  discardDraft()
+  applyRecord(props.record)
 }
 
 watch(
@@ -67,6 +105,7 @@ async function save(): Promise<void> {
   try {
     const result = await saveMedicalRecord(props.registrationId, command)
     if (result.list[0]) emit('saved', result.list[0])
+    clearDraft()
     ElMessage.success(result.msg || t('medicalRecord.saved'))
   } catch (error) {
     ElMessage.error(errorMessage(error))
@@ -90,6 +129,14 @@ async function save(): Promise<void> {
     <div v-if="readOnly" class="readonly-banner" role="status">
       {{ t('outpatient.record.readOnlyHint') }}
     </div>
+
+    <FormDraftBanner
+      v-if="!readOnly"
+      :pending="!!pendingDraft"
+      :saved-at="pendingDraft?.savedAt || savedAt"
+      @restore="restoreDraft"
+      @discard="abandonDraft"
+    />
 
     <el-form label-position="top" :disabled="readOnly || saving" class="record-form" @submit.prevent>
       <div class="form-grid two-cols">

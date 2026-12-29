@@ -8,6 +8,7 @@ import {
   refundReturnOrder,
   refundSettlement
 } from '../../api/settlement'
+import StaffRefundFollowup from '../../components/StaffRefundFollowup.vue'
 
 const { t } = useI18n()
 const list = ref<any[]>([])
@@ -18,6 +19,7 @@ const dialogVisible = ref(false)
 const detail = ref<any>(null)
 const refunding = ref(false)
 const refundForm = reactive({ reason: '', noticeConfirmed: false })
+const refundRefreshKey = ref(0)
 
 function methodLabel(method: string | null) {
   return method ? t(`enum.paymentMethod.${method}`) : '-'
@@ -68,6 +70,7 @@ async function submitRefund() {
     }
     detail.value = res.list[0]
     ElMessage.success(t('staff.refund.success'))
+    refundRefreshKey.value += 1
     await load()
   } catch (e: any) {
     ElMessage.error(e.message || t('common.failed'))
@@ -168,4 +171,5 @@ onMounted(load)
       </el-button>
     </template>
   </el-dialog>
+  <StaffRefundFollowup :refresh-key="refundRefreshKey" />
 </template>

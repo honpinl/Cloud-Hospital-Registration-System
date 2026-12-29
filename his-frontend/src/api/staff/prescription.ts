@@ -1,6 +1,6 @@
 import http, { type RestBean } from '../http'
 
-export type PaymentMethod = 'SIMULATED_CASH' | 'SIMULATED_ONLINE'
+export type PaymentMethod = 'SIMULATED_CASH' | 'SIMULATED_ONLINE' | 'MEDICAL_INSURANCE_CARD_DEMO'
 
 export interface DrugVO {
   id: number
