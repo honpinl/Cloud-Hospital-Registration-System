@@ -85,6 +85,12 @@ class AiKnowledgeBaseTest {
                 .isEqualTo("language.switch");
         assertThat(knowledgeBase.search(new AiRetrievalQuery("what can you do", "en-US", 3)).get(0).getKey())
                 .isEqualTo("assistant.greeting");
+        assertThat(knowledgeBase.search(new AiRetrievalQuery("你好", "zh-CN", 3)).get(0).getKey())
+                .isEqualTo("assistant.greeting");
+        assertThat(knowledgeBase.search(new AiRetrievalQuery("你是谁？", "zh-CN", 3)).get(0).getKey())
+                .isEqualTo("assistant.greeting");
+        assertThat(knowledgeBase.search(new AiRetrievalQuery("hello", "en-US", 3)).get(0).getKey())
+                .isEqualTo("assistant.greeting");
     }
 
     @Test

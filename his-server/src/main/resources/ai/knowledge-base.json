@@ -14,13 +14,26 @@
         "你会什么",
         "怎么用你",
         "帮助",
-        "功能"
+        "功能",
+        "你好",
+        "您好",
+        "你是谁",
+        "你叫什么",
+        "介绍一下",
+        "自我介绍",
+        "能做什么",
+        "能干嘛"
       ],
       "keywordsEn": [
         "what can you do",
         "help me",
         "how do you work",
-        "capabilities"
+        "capabilities",
+        "hello",
+        "hi there",
+        "who are you",
+        "what are you",
+        "introduce yourself"
       ],
       "routeKeys": [],
       "enabled": true
