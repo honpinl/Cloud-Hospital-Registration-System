@@ -178,6 +178,10 @@ onMounted(async () => {
     </div>
 
     <p class="demo-note">{{ t('portal.hospital.demoNote') }}</p>
+    <div class="real-crosslink">
+      <span>{{ t('portal.real.crossLinkHint') }}</span>
+      <router-link to="/real-hospitals" data-testid="select-to-real-hospitals">{{ t('portal.real.entry') }} →</router-link>
+    </div>
   </section>
 </template>
 
@@ -459,6 +463,26 @@ onMounted(async () => {
   font-size: 0.76em;
   line-height: 1.6;
   text-align: center;
+}
+
+.real-crosslink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-2);
+  font-size: 0.8em;
+}
+
+.real-crosslink a {
+  color: var(--color-brand-ink);
+  font-weight: 800;
+  text-decoration: none;
 }
 
 @media (max-width: 980px) {

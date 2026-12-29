@@ -46,6 +46,7 @@ public class MessageService {
 
         add("hospital.notFound", "院区不存在或已停用", "Campus not found or disabled");
         add("hospital.location.invalid", "定位坐标无效，请重新获取位置", "Invalid location coordinates; please try locating again");
+        add("realHospital.notFound", "真实医院参考记录不存在或已停用", "Real hospital reference not found or disabled");
 
         add("patient.notFound", "患者档案不存在", "Patient not found");
         add("patient.notOwned", "无权访问该就诊人", "You are not allowed to access this patient");

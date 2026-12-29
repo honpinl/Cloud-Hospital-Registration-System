@@ -16,6 +16,8 @@ const routes = [
       { path: 'patients', name: 'portal-patients', component: () => import('../pages/portal/PortalPatients.vue'), meta: { requiresPublic: true } },
       { path: 'hospitals', name: 'portal-hospitals', component: () => import('../pages/portal/PortalHospitalSelect.vue') },
       { path: 'hospitals/:id', name: 'portal-hospital-detail', component: () => import('../pages/portal/PortalHospitalDetail.vue') },
+      { path: 'real-hospitals', name: 'portal-real-hospitals', component: () => import('../pages/portal/PortalRealHospitals.vue') },
+      { path: 'real-hospitals/:id', name: 'portal-real-hospital-detail', component: () => import('../pages/portal/PortalRealHospitalDetail.vue') },
       { path: 'account', name: 'portal-account', component: () => import('../pages/portal/PortalAccount.vue'), meta: { requiresPublic: true } },
       { path: 'preferences', name: 'portal-preferences', component: () => import('../pages/portal/PortalPreferences.vue') }
     ]

@@ -28,6 +28,7 @@ onMounted(() => {
 
 const navItems = [
   { path: '/', key: 'portal.nav.home' },
+  { path: '/real-hospitals', key: 'portal.nav.realHospitals' },
   { path: '/my-registrations', key: 'portal.nav.myRegistrations' },
   { path: '/my-visits', key: 'portal.nav.myVisits' },
   { path: '/my-settlements', key: 'portal.nav.mySettlements' },

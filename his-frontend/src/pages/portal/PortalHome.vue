@@ -165,6 +165,9 @@ onMounted(async () => {
       <router-link class="campus-pill" :to="`/hospitals/${currentHospital.id}`" data-testid="home-campus-messages">
         {{ t('portal.hospital.campusMessages') }} →
       </router-link>
+      <router-link class="campus-pill" to="/real-hospitals" data-testid="home-real-hospitals">
+        {{ t('portal.real.entry') }} →
+      </router-link>
     </div>
   </section>
 

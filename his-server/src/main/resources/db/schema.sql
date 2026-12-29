@@ -43,6 +43,8 @@ DROP TABLE IF EXISTS patient;
 DROP TABLE IF EXISTS patient_account;
 DROP TABLE IF EXISTS staff_account;
 DROP TABLE IF EXISTS department;
+DROP TABLE IF EXISTS real_hospital_department;
+DROP TABLE IF EXISTS real_hospital;
 DROP TABLE IF EXISTS hospital_announcement;
 DROP TABLE IF EXISTS hospital;
 DROP TABLE IF EXISTS specialty_category;
@@ -121,6 +123,63 @@ CREATE TABLE hospital_announcement (
     CONSTRAINT fk_hospital_announcement_hospital FOREIGN KEY (hospital_id) REFERENCES hospital (id),
     CONSTRAINT chk_hospital_announcement_category CHECK (category IN ('NOTICE', 'CLOSURE', 'GUIDE'))
 ) ENGINE = InnoDB COMMENT = '院区公告/停诊通知/就医指南（教学演示）';
+
+-- 成都真实医院参考（方案A试点）：仅作就医指引，不代表医院官方挂号
+CREATE TABLE real_hospital (
+    id                BIGINT        NOT NULL AUTO_INCREMENT,
+    hospital_code     VARCHAR(40)   NOT NULL,
+    name_zh           VARCHAR(100)  NOT NULL,
+    name_en           VARCHAR(160)  NULL,
+    grade_code        VARCHAR(20)   NOT NULL COMMENT 'TERTIARY_A/TERTIARY_B/SECONDARY_A',
+    grade_label_zh    VARCHAR(20)   NOT NULL,
+    grade_label_en    VARCHAR(40)   NOT NULL,
+    district          VARCHAR(40)   NOT NULL,
+    address_zh        VARCHAR(240)  NOT NULL,
+    address_en        VARCHAR(300)  NULL,
+    phone             VARCHAR(100)  NOT NULL,
+    longitude         DECIMAL(10,6) NOT NULL COMMENT '高德 GCJ-02 经度',
+    latitude          DECIMAL(10,6) NOT NULL COMMENT '高德 GCJ-02 纬度',
+    official_website  VARCHAR(300)  NULL,
+    source_url        VARCHAR(400)  NOT NULL,
+    source_name       VARCHAR(200)  NOT NULL,
+    verified_at       DATE          NOT NULL,
+    intro_zh          VARCHAR(1200) NOT NULL,
+    intro_en          VARCHAR(1400) NULL,
+    display_order     INT           NOT NULL DEFAULT 0,
+    enabled           TINYINT(1)    NOT NULL DEFAULT 1,
+    created_at        DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at        DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_real_hospital_code (hospital_code),
+    KEY idx_real_hospital_enabled (enabled, display_order)
+) ENGINE = InnoDB COMMENT = '成都真实医院参考（二甲及以上试点；来源官网公开信息）';
+
+CREATE TABLE real_hospital_department (
+    id                  BIGINT        NOT NULL AUTO_INCREMENT,
+    hospital_id         BIGINT        NOT NULL,
+    name_zh             VARCHAR(120)  NOT NULL,
+    name_en             VARCHAR(180)  NULL,
+    category_zh         VARCHAR(40)   NOT NULL,
+    category_en         VARCHAR(60)   NOT NULL,
+    building_zh         VARCHAR(100)  NULL,
+    building_en         VARCHAR(140)  NULL,
+    floor_zh            VARCHAR(40)   NULL,
+    floor_en            VARCHAR(60)   NULL,
+    area_zh             VARCHAR(160)  NULL,
+    area_en             VARCHAR(200)  NULL,
+    location_note_zh    VARCHAR(400)  NULL,
+    location_note_en    VARCHAR(500)  NULL,
+    location_published  TINYINT(1)    NOT NULL DEFAULT 0,
+    source_url          VARCHAR(400)  NULL,
+    verified_at         DATE          NOT NULL,
+    display_order       INT           NOT NULL DEFAULT 0,
+    enabled             TINYINT(1)    NOT NULL DEFAULT 1,
+    created_at          DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at          DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_real_dept_hospital (hospital_id, enabled, display_order),
+    CONSTRAINT fk_real_dept_hospital FOREIGN KEY (hospital_id) REFERENCES real_hospital (id)
+) ENGINE = InnoDB COMMENT = '真实医院官方公开科室及院内位置（楼栋/楼层/区域，诊室以现场为准）';
 
 CREATE TABLE department (
     id          BIGINT       NOT NULL AUTO_INCREMENT,
