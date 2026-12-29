@@ -19,9 +19,13 @@ const loading = ref(false)
 const registering = ref(false)
 const error = ref('')
 const form = reactive({ loginName: '', password: '' })
-const registerForm = reactive({ loginName: '', name: '', phone: '', email: '', password: '', confirmPassword: '' })
-const LOGIN_NAME_PATTERN = /^[A-Za-z0-9_.@-]{3,50}$/
+const registerForm = reactive({
+  name: '', documentType: 'ID_CARD', documentNo: '', phone: '', gender: '', birthDate: '', email: '', password: '', confirmPassword: ''
+})
+const NAME_PATTERN = /^[\u4e00-\u9fa5A-Za-z0-9_.@·-]{2,50}$/
 const PHONE_PATTERN = /^[0-9+\-\s]{5,20}$/
+const ID_CARD_PATTERN = /^(?:\d{15}|\d{17}[\dXx])$/
+const OTHER_DOCUMENT_PATTERN = /^[A-Za-z0-9-]{3,40}$/
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 watch(() => route.query.mode, (m) => {
@@ -54,24 +58,51 @@ function showLogin() {
 
 async function submitRegister() {
   error.value = ''
-  const loginName = registerForm.loginName.trim()
   const name = registerForm.name.trim()
   const phone = registerForm.phone.trim()
+  const documentNo = registerForm.documentNo.trim()
   const email = registerForm.email.trim()
-  if (!loginName) {
-    error.value = t('portal.login.loginNameRequired')
-    return
-  }
-  if (!LOGIN_NAME_PATTERN.test(loginName)) {
-    error.value = t('portal.login.loginNameInvalid')
-    return
-  }
+  const birthDate = registerForm.birthDate.trim()
   if (!name) {
     error.value = t('portal.login.nameRequired')
     return
   }
-  if (name.length > 60) {
-    error.value = t('portal.login.nameTooLong')
+  if (!NAME_PATTERN.test(name)) {
+    error.value = t('portal.login.nameInvalid')
+    return
+  }
+  if (!documentNo) {
+    error.value = t('portal.login.documentNoRequired')
+    return
+  }
+  const validDoc = registerForm.documentType === 'ID_CARD'
+    ? ID_CARD_PATTERN.test(documentNo)
+    : OTHER_DOCUMENT_PATTERN.test(documentNo)
+  if (!validDoc) {
+    error.value = t('portal.login.documentNoInvalid')
+    return
+  }
+  if (!phone) {
+    error.value = t('portal.login.phoneRequired')
+    return
+  }
+  if (!PHONE_PATTERN.test(phone)) {
+    error.value = t('portal.login.phoneInvalid')
+    return
+  }
+  if (!registerForm.gender) {
+    error.value = t('portal.login.genderRequired')
+    return
+  }
+  if (birthDate) {
+    const d = new Date(birthDate + 'T00:00:00')
+    if (Number.isNaN(d.getTime()) || d.getTime() > Date.now()) {
+      error.value = t('portal.login.birthDateInvalid')
+      return
+    }
+  }
+  if (email && !EMAIL_PATTERN.test(email)) {
+    error.value = t('portal.login.emailInvalid')
     return
   }
   if (registerForm.password.length < 6) {
@@ -86,22 +117,17 @@ async function submitRegister() {
     error.value = t('portal.login.passwordMismatch')
     return
   }
-  if (phone && !PHONE_PATTERN.test(phone)) {
-    error.value = t('portal.login.phoneInvalid')
-    return
-  }
-  if (email && !EMAIL_PATTERN.test(email)) {
-    error.value = t('portal.login.emailInvalid')
-    return
-  }
   registering.value = true
   try {
     const res: any = await publicRegister({
-      loginName,
-      password: registerForm.password,
       name,
-      phone: phone || undefined,
-      email: email || undefined
+      password: registerForm.password,
+      phone,
+      email: email || undefined,
+      documentType: registerForm.documentType,
+      documentNo,
+      gender: registerForm.gender,
+      birthDate: birthDate || undefined
     })
     const item = res.list[0]
     auth.setPublicLogin(item.token, item.account)
@@ -223,28 +249,37 @@ function guestBrowse() {
         <template v-if="mode === 'public' && authView === 'register'">
           <form class="login-form register-form" autocomplete="off" data-testid="register-form" @submit.prevent="submitRegister">
             <div class="field">
-              <label for="register-login-name">{{ t('portal.login.loginName') }}</label>
-              <input
-                id="register-login-name"
-                v-model="registerForm.loginName"
-                class="input"
-                name="register-login-name"
-                autocomplete="username"
-                maxlength="50"
-                :placeholder="t('portal.login.loginNamePlaceholder')"
-              />
-            </div>
-            <div class="field">
-              <label for="register-name">{{ t('portal.login.name') }}</label>
+              <label for="register-name">{{ t('portal.login.nameAccount') }}</label>
               <input
                 id="register-name"
                 v-model="registerForm.name"
                 class="input"
                 name="register-name"
                 autocomplete="name"
-                maxlength="60"
+                maxlength="50"
                 :placeholder="t('portal.login.namePlaceholder')"
               />
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="register-document-type">{{ t('portal.login.documentType') }}</label>
+                <select id="register-document-type" v-model="registerForm.documentType" class="input" name="register-document-type">
+                  <option value="ID_CARD">{{ t('portal.login.docIdCard') }}</option>
+                  <option value="PASSPORT">{{ t('portal.login.docPassport') }}</option>
+                  <option value="OTHER">{{ t('portal.login.docOther') }}</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="register-document-no">{{ t('portal.login.documentNo') }}</label>
+                <input
+                  id="register-document-no"
+                  v-model="registerForm.documentNo"
+                  class="input"
+                  name="register-document-no"
+                  maxlength="40"
+                  :placeholder="t('portal.login.documentNoPlaceholder')"
+                />
+              </div>
             </div>
             <div class="field-row">
               <div class="field">
@@ -257,6 +292,27 @@ function guestBrowse() {
                   autocomplete="tel"
                   maxlength="20"
                   :placeholder="t('portal.login.phonePlaceholder')"
+                />
+              </div>
+              <div class="field">
+                <label for="register-gender">{{ t('portal.login.gender') }}</label>
+                <select id="register-gender" v-model="registerForm.gender" class="input" name="register-gender">
+                  <option value="" disabled>{{ t('portal.login.genderPlaceholder') }}</option>
+                  <option value="MALE">{{ t('portal.login.genderMale') }}</option>
+                  <option value="FEMALE">{{ t('portal.login.genderFemale') }}</option>
+                  <option value="OTHER">{{ t('portal.login.genderOther') }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="register-birth-date">{{ t('portal.login.birthDate') }}</label>
+                <input
+                  id="register-birth-date"
+                  v-model="registerForm.birthDate"
+                  class="input"
+                  name="register-birth-date"
+                  type="date"
                 />
               </div>
               <div class="field">

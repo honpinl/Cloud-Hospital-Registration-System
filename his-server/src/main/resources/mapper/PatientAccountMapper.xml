@@ -4,6 +4,9 @@
     <select id="selectByLoginName" resultType="com.neusoft.his.domain.PatientAccount">
         SELECT * FROM patient_account WHERE login_name = #{loginName}
     </select>
+    <select id="selectByName" resultType="com.neusoft.his.domain.PatientAccount">
+        SELECT * FROM patient_account WHERE name = #{name} ORDER BY id
+    </select>
     <select id="selectById" resultType="com.neusoft.his.domain.PatientAccount">
         SELECT * FROM patient_account WHERE id = #{id}
     </select>

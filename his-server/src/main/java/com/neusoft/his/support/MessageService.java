@@ -25,13 +25,21 @@ public class MessageService {
         add("auth.forbidden.role", "当前角色无权执行该操作", "Your role is not allowed to perform this action");
         add("auth.public.invalidCredentials", "公众账号或密码错误", "Invalid public account or password");
 
-        add("account.loginName.exists", "登录名已存在", "Login name already exists");
+        add("account.loginName.exists", "该姓名已注册，请直接登录", "This name is already registered; please sign in");
         add("account.loginName.required", "登录名不能为空", "Login name is required");
-        add("account.loginName.invalid", "登录名须为3-50位字母、数字或 _ . @ -", "Login name must be 3-50 characters of letters, digits or _ . @ -");
+        add("account.loginName.invalid", "登录名格式无效", "Invalid login name");
+        add("account.name.required", "请输入真实姓名", "Real name is required");
+        add("account.name.invalid", "姓名须为2-50位中文、字母、数字或 _ . @ · -，不能含空格", "Name must be 2-50 Chinese characters, letters, digits or _ . @ · - without spaces");
         add("account.name.tooLong", "姓名不能超过60个字符", "Name must be at most 60 characters");
         add("account.password.tooShort", "密码长度至少 6 位", "Password must be at least 6 characters");
         add("account.password.tooLong", "密码长度不能超过64位", "Password must be at most 64 characters");
+        add("account.phone.required", "请输入手机号", "Mobile number is required");
         add("account.phone.invalid", "手机号格式无效（5-20位数字、+、-或空格）", "Invalid mobile number (5-20 digits, +, - or spaces)");
+        add("account.documentNo.required", "请输入身份证号/证件号码", "ID/document number is required");
+        add("account.documentNo.invalid", "证件号码格式无效（身份证为15或18位，末位可为X）", "Invalid document number (ID card: 15 or 18 characters, last may be X)");
+        add("account.documentNo.exists", "该证件号码已注册，请直接登录或联系窗口", "This document number is already registered; please sign in or contact the desk");
+        add("account.gender.required", "请选择性别", "Gender is required");
+        add("account.birthDate.invalid", "出生日期格式无效（yyyy-MM-dd且不能晚于今天）", "Invalid birth date (yyyy-MM-dd and not in the future)");
         add("account.email.tooLong", "电子邮箱不能超过100个字符", "Email must be at most 100 characters");
         add("account.notFound", "账号不存在", "Account not found");
         add("account.oldPassword.invalid", "原密码不正确", "Current password is incorrect");
