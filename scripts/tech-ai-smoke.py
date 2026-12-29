@@ -4,7 +4,8 @@
 前置：
   1. MySQL 已启动并重置为种子数据（his/init-db.bat 或 schema.sql + data.sql）；
   2. 后端 8080 已启动（建议刚启动，确保 AI 内存限流计数为 0）；
-  3. 可选：设置环境变量 HIS_MYSQL 指向 mysql.exe，以执行“医生开立/作废”和“AI 无写库”检查。
+  3. 可选：设置环境变量 HIS_MYSQL 指向 mysql.exe；不设置时自动查找 HIS-MySQL / tools 下的 mysql.exe，用于“医生开立/作废”种子状态清理与“AI 无写库”检查；
+  4. 医生开立/作废优先调用真实门诊接诊接口 POST /api/staff/outpatient/registrations/1/accept 进入 IN_CONSULTATION，脚本结束仅用数据库直连恢复种子挂号单状态。
 
 运行：
   python scripts/tech-ai-smoke.py
@@ -22,11 +23,17 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 BASE = os.environ.get("HIS_BASE", "http://127.0.0.1:8080")
+DB_NAME = os.environ.get("HIS_DB_NAME", "his_cloud")
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-MYSQL = os.environ.get("HIS_MYSQL") or os.path.join(
-    SCRIPT_DIR, "..", "..", "tools", "mysql-8.0.27-winx64", "bin", "mysql.exe"
-)
-MYSQL = os.path.abspath(MYSQL) if os.path.exists(MYSQL) or os.environ.get("HIS_MYSQL") else ""
+REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
+_MYSQL_CANDIDATES = [
+    os.environ.get("HIS_MYSQL"),
+    os.path.join(REPO_ROOT, "..", "..", "HIS-MySQL", "mysql-8.0.27-winx64", "bin", "mysql.exe"),
+    os.path.join(REPO_ROOT, "..", "mysql", "mysql-8.0.27-winx64", "bin", "mysql.exe"),
+    os.path.join(REPO_ROOT, "..", "..", "tools", "mysql-8.0.27-winx64", "bin", "mysql.exe"),
+    os.path.join(REPO_ROOT, "..", "tools", "mysql-8.0.27-winx64", "bin", "mysql.exe"),
+]
+MYSQL = next((os.path.abspath(p) for p in _MYSQL_CANDIDATES if p and os.path.exists(p)), "")
 
 passed = 0
 failed = 0
@@ -80,7 +87,7 @@ def mysql_exec(sql):
         return None
     proc = subprocess.run(
         [MYSQL, "-h", "127.0.0.1", "-P", "3306", "-u", "root", "-p123456",
-         "--default-character-set=utf8mb4", "--batch", "--skip-column-names", "his_cloud", "-e", sql],
+         "--default-character-set=utf8mb4", "--batch", "--skip-column-names", DB_NAME, "-e", sql],
         capture_output=True, timeout=30,
     )
     return proc.stdout.decode("utf-8", "replace").strip()
@@ -178,7 +185,7 @@ after_ai = db_table_counts()
 if before_ai is not None and after_ai is not None:
     check("T08 AI 问答前后全部业务表行数不变（无业务写库）", before_ai == after_ai,
           "before=%s after=%s" % (before_ai, after_ai))
-    ai_tables = mysql_exec("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='his_cloud' AND table_name LIKE 'ai\\_%';")
+    ai_tables = mysql_exec("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='%s' AND table_name LIKE 'ai\\_%%';" % DB_NAME)
     check("无 AI 业务表（ai_% 表数量为 0）", ai_tables == "0", ai_tables)
     log_text = mysql_exec("SELECT COALESCE(GROUP_CONCAT(remark SEPARATOR '|'),'') FROM business_log WHERE remark LIKE '%13800138000%';")
     check("审计日志不含用户原始手机号", log_text == "" or log_text is None, log_text)
@@ -378,7 +385,7 @@ check("检查提交正式结果成功并清空草稿",
 
 
 # =====================================================================
-print("\n== 4. 医生开立/作废（需 HIS_MYSQL 直连数据库模拟接诊状态） ==")
+print("\n== 4. 医生开立/作废（优先真实接诊接口进入 IN_CONSULTATION，结束时仅数据库恢复种子状态） ==")
 if not mysql_ready():
     print("  [SKIP] 未找到 mysql 客户端（可设置 HIS_MYSQL 后重跑）")
 else:
@@ -389,7 +396,18 @@ else:
     ]}
     check("挂号单非就诊中（WAIT_CONSULTATION）不能开立医技申请（409）",
           call("POST", "/api/staff/tech-orders", draft_cmd, token=doctor01["token"]).get("status") == 409)
-    mysql_exec("UPDATE registration SET status='IN_CONSULTATION' WHERE id=1;")
+    # 优先走范天辰医生域真实接诊接口（POST /api/staff/outpatient/registrations/{id}/accept）
+    accept_resp = call("POST", "/api/staff/outpatient/registrations/1/accept", {},
+                       token=doctor01["token"])
+    accept_list = accept_resp.get("list") or []
+    accepted_via_api = (accept_resp.get("status") == 200 and bool(accept_list)
+                        and accept_list[0].get("status") == "IN_CONSULTATION")
+    if accepted_via_api:
+        print("  [INFO] 已通过真实门诊接诊接口将种子挂号单置为 IN_CONSULTATION")
+    else:
+        # 仅在缺少接诊接口的旧后端或接诊异常时回退数据库直连，保证后续接口断言继续执行
+        mysql_exec("UPDATE registration SET status='IN_CONSULTATION' WHERE id=1;")
+        print("  [INFO] 真实接诊接口未成功（%s），已回退数据库直连临时置为 IN_CONSULTATION" % accept_resp.get("status"))
     try:
         check("开立缺支付方式被 400 拒绝（BR-18 必选）",
               call("POST", "/api/staff/tech-orders",
@@ -476,6 +494,7 @@ else:
               and detail.get("refundedAt") is not None and detail.get("refundReason") == "患者改约"
               and call("POST", "/api/staff/tech-orders/%s/start-execution" % lab_order["id"], {}, token=lab01["token"]).get("status") == 409, detail)
     finally:
+        # 仅恢复种子挂号单状态，不在本脚本内改其他业务数据
         mysql_exec("UPDATE registration SET status='WAIT_CONSULTATION' WHERE id=1;")
 
 

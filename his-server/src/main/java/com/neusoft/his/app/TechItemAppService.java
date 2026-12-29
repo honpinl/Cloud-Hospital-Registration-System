@@ -19,8 +19,8 @@ import java.util.List;
 import java.math.BigDecimal;
 
 /**
- * 医技项目字典查询与种子校验（FR-01/05/30/31 依赖）。
- * 完整维护界面 FR-28 属 P1-B，且医技价格/目录维护权限 AP-02 未确认，本期不提供任何写入口。
+ * 医技项目字典查询、种子校验与 P1-B 教学候选目录维护（FR-01/05/30/31/28）。
+ * 普通医生/医技角色仅可查询启用字典；目录新增/修改/启停写接口仅 ROOT 可用（AP-02 尚未正式确认）。
  */
 @Service
 public class TechItemAppService {

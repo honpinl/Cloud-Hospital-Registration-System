@@ -8,7 +8,7 @@
 
 | 模块 | 交付内容 |
 |---|---|
-| 医技字典（FR-01/05/30/31） | `TechItem` 校验（编码 `CHECK-/LAB-/TREAT-` 格式、类型、双语名、非负两位小数价格、控制字符）；启动时 `StartupCatalogValidator` 校验 6 条种子（含停用项）；`GET /api/staff/tech-items` 只读（支持 `techType`/`keyword`）；**FR-28 写界面按 AP-02 暂缓，无 POST/PUT/DELETE** |
+| 医技字典（FR-01/05/30/31/28） | `TechItem` 校验（编码 `CHECK-/LAB-/TREAT-` 格式、类型、双语名、非负两位小数价格、控制字符）；启动时 `StartupCatalogValidator` 校验 6 条种子（含停用项）；`GET /api/staff/tech-items` 对普通医生/医技角色只读启用目录（支持 `techType`/`keyword`）；**FR-28 维护写界面已在 P1-B 教学候选实现：ROOT 侧栏“医技项目维护”及 `GET /api/staff/tech-items/admin/all`、`POST /api/staff/tech-items`、`PUT /api/staff/tech-items/{id}` 仅 ROOT 可用；AP-02 正式口径仍待确认** |
 | 医技申请（FR-30/31） | `TechOrder`/`TechOrderItem` 领域、`CheckOrderHandler`/`LabOrderHandler`/`TreatmentOrderHandler` 三类结果模板策略、`TechOrderAppService`、`TechOrderController`；开立/作废未缴费/开始执行/保存草稿/正式提交/工作台/医生查询/详情/留痕/退费资格全部接口 |
 | 收费退费联动（FR-05/08/12、BR-07/18） | 开立时在同一事务调用更新后的 `SettlementAppService.createPendingSettlement(CreateSettlementCommand, ...)` 生成待收费单+收费明细；作废时先 `TechOrder.voidUnpaid(doctorId, now)`（仅开立医生、仅 `WAIT_PAY`），再调用 `SettlementAppService.cancelPendingByVoidedSource(...)` 将待收费单置为 `CANCELLED`（写 `cancelReason/cancelledAt`）；收费成功由 `SettlementAppService.pay` 调 `TechOrder.markPaid()` 进入 `WAIT_EXECUTE`；退费由 `SettlementAppService.refund` 校验告知确认后调 `TechOrder.markRefunded(operatorId, reason, now)`，仅 `WAIT_EXECUTE && startedAt == null` 可退，退费清空草稿并写 `refundedAt/refundedBy/refundReason` |
 | 团队更新兼容 | 复用团队已有的 `SettlementStatus.CANCELLED`、`Settlement.cancel(reason, operatorId, now)`、`SettlementVO.cancelReason/cancelledAt`；前端收费办理沿用团队已加的 `CANCELLED` 筛选/展示/取消原因，仅补充医保卡（演示）支付方式选项；未改动团队 `api-smoke.py` 的 35 项断言与 `e2e/smoke.mjs` 的 13 步流程 |
@@ -54,10 +54,10 @@
 
 ## 4. 数据库变更与部署注意
 
-- 本次新增 `tech_order` 的草稿/作废/退费留痕列，**已有数据库必须重新执行 `his/init-db.bat`（或重新导入更新后的 `schema.sql` + `data.sql`）**；否则新版 Mapper 查询/插入会因缺列失败。
+- 本次新增 `tech_order` 的草稿/作废/退费留痕列属于历史基线变更；当前整合版已提供 `db/migrations/` + `update-db.bat` 增量迁移机制，后续新增列/索引/种子应按序号写迁移脚本并用 `update-db.bat` 应用，尽量不重置清库；全新环境可使用 `init-db.bat` 一次初始化后再执行 `update-db.bat`。
 - 更新后的 `schema.sql` 已包含团队新增的 `settlement.cancel_reason/cancelled_by/cancelled_at` 与 `medical_record.archived_at`，重导后一并生效。
 - `data.sql` 未改动；`tech_item` 仍为 6 条（检查 2/检验 2/处置 2，科室 4/5/6），`StartupCatalogValidator` 启动日志会打印 `TechItem dictionary validated: 6 items`。
-- 种子 `registration.id=1` 仍为 `WAIT_CONSULTATION`；医生开立/作废申请要求 `IN_CONSULTATION`。范天辰接诊接口上线前，开立/作废接口可用 REST 客户端或 `tech-ai-smoke.py`（`HIS_MYSQL` 临时改状态并恢复）验证。
+- 种子 `registration.id=1` 仍为 `WAIT_CONSULTATION`；医生开立/作废申请要求 `IN_CONSULTATION`。范天辰医生域真实接诊接口 `POST /api/staff/outpatient/registrations/1/accept` 已上线；`tech-ai-smoke.py` 已优先调用该接口进入 `IN_CONSULTATION`，仅在脚本结束时用数据库直连恢复种子挂号单为 `WAIT_CONSULTATION`（缺少接诊接口的旧后端才回退数据库直连）。
 
 ## 5. 启动与演示步骤
 
@@ -70,7 +70,7 @@
    - `treat01 / Treat@2026` 可对「清创缝合」直接提交正式结果（种子已开始执行）。
    - `reg01 / Cashier@2026` 在「收费办理」对 `TO-DEMO-0001` 收费（可验证改选保留原选定方式、留痕，及三种支付方式）后，`check01` 可在工作台处理胸部 CT；`check01/lab01/treat01` 互相看不到其他科室/类型的申请；收费员在「退费办理」可看到未开始执行申请需勾选告知后才可退，已开始执行/已完成/已退费均被拦截。
    - 医生作废未缴费医技申请后：`TechOrder.voidUnpaid` 校验开立医生本人与 `WAIT_PAY`，同一事务调用 `SettlementAppService.cancelPendingByVoidedSource` 将待收费单置为 `CANCELLED`，收费单详情显示取消原因/时间，已取消单不可收费；已缴费申请只能走收费员退费。
-6. 医生开立/作废：在范天辰接诊功能提供前，可将挂号单 1 临时置为 `IN_CONSULTATION` 后登录 `doctor01` 调用 `POST /api/staff/tech-orders` 与 `POST /api/staff/tech-orders/{id}/void`（或运行 `tech-ai-smoke.py` 自动验证）。
+6. 医生开立/作废：登录 `doctor01` 调用真实接诊接口 `POST /api/staff/outpatient/registrations/1/accept` 将挂号单 1 置为 `IN_CONSULTATION` 后，调用 `POST /api/staff/tech-orders` 与 `POST /api/staff/tech-orders/{id}/void`（或运行 `tech-ai-smoke.py` 自动验证；脚本结束恢复种子挂号单状态）。
 
 ## 6. 验证记录（基于更新后的 `his` 实测）
 
@@ -92,7 +92,7 @@
 ## 7. 未验证项与后续交接
 
 1. **真实 LLM_RAG 服务**：默认关闭；已用本地假 Provider 与 `com.sun.net.httpserver` loopback 验证成功/超时/异常/畸形 JSON/HTTP 500/非 HTTPS/伪造引用/跨语言/HTML/URL 等降级，但未配置真实第三方模型密钥；使用真实服务前须按 `app.ai.*` 注入环境变量并复核输出校验。
-2. **医生工作台完整页面**：范天辰实现接诊接口与工作台后，需保证 `Registration` 进入 `IN_CONSULTATION`，并可复用 `TechOrderEditor.vue` 与接口清单第 9.1 节接口；本工程已通过临时 SQL 置状态验证开立/作废全链路。
-3. **FR-28 字典维护写界面**：按 AP-02 结论暂缓，未实现写接口/页面；`TechItem.validate()` 可作为后续写入口复用校验基线。
+2. **医生工作台完整页面**：范天辰已实现接诊接口与工作台；`Registration` 经真实接诊进入 `IN_CONSULTATION` 后可复用 `TechOrderEditor.vue` 与接口清单第 9.1 节接口；`tech-ai-smoke.py` 已优先通过真实接诊接口验证开立/作废全链路，仅结束时用数据库直连恢复种子挂号单状态。
+3. **FR-28 字典维护写界面**：已在 P1-B 教学候选中实现 ROOT 侧“医技项目维护”页面与 `GET /admin/all`、`POST`、`PUT` 接口（普通医生只读启用目录，收费员/医生写接口 403）；AP-02 正式业务口径仍待确认，后续如调整权限须走评审确认。
 4. **高并发/多实例 AI 限流**：当前为单实例内存滑动窗口，未引入 Redis/MQ；多实例部署需网关或共享存储限流。`tech-ai-smoke.py` / `lcj-flow.mjs` 依赖后端重启清空限流计数，或等待 1 分钟窗口。
 5. **更新后团队 README 的计数口径**：团队 README 原文写“接口冒烟 36 项”，实际 `api-smoke.py` 中 `check(...)` 调用为 35 个，本次实测输出为 `35 passed, 0 failed`；已在 README 测试表按实测结果修正。若后续新增断言请以实际运行输出为准。

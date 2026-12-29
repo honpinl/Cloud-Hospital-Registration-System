@@ -2,7 +2,7 @@ package com.neusoft.his.vo;
 
 import java.math.BigDecimal;
 
-/** 医技项目字典展示对象（只读；完整维护写界面 FR-28 按 AP-02 暂缓）。 */
+/** 医技项目字典展示对象（启用字典对医生只读；P1-B FR-28 目录维护写接口仅 ROOT）。 */
 public class TechItemVO {
 
     private Long id;
