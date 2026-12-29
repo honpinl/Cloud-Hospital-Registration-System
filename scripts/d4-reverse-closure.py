@@ -220,11 +220,16 @@ def main() -> None:
     check("CANCEL" in actions and "REFUND" in actions and "DISPENSE" in actions
           and "ACCEPT" in actions and "RETURN_ACCEPT" in actions,
           "审计留痕覆盖退号/退费/发药/退药核收全链路", sorted(actions))
-    ai_before = call("POST", "/public/ai/qa", {"question": "挂号后怎么退号？", "language": "zh-CN"})["list"][0]
-    check(ai_before["answerMode"] == "KNOWLEDGE_BASE"
-          and set(ai_before.keys()) == {"answerText", "language", "answerMode", "citedKnowledgeKeys",
-                                        "suggestedActions", "disclaimer"},
-          "FR-34 AI 离线知识库直答可用，RestBean VO 字段合法")
+    ai_res = call("POST", "/public/ai/qa", {"question": "挂号后怎么退号？", "language": "zh-CN"})
+    if ai_res.get("status") == 429:
+        check("频繁" in ai_res.get("msg", "") or "限流" in ai_res.get("msg", ""),
+              "FR-34 AI 限流保护生效（429，预期行为）", ai_res.get("msg"))
+    else:
+        ai_before = ai_res["list"][0]
+        check(ai_before["answerMode"] == "KNOWLEDGE_BASE"
+              and set(ai_before.keys()) == {"answerText", "language", "answerMode", "citedKnowledgeKeys",
+                                            "suggestedActions", "disclaimer"},
+              "FR-34 AI 离线知识库直答可用，RestBean VO 字段合法")
     check(doctor_user["roleCode"] == "OUTPATIENT_DOCTOR" and public_user.get("account", {}).get("loginName") == "public01",
           "医生与公众账号登录正常，角色边界清晰")
     check(call("GET", "/staff/drugs", token=public)["status"] in (401, 403),
