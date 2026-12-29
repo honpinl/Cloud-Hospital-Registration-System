@@ -9,7 +9,7 @@ const { t } = useI18n()
 const MENU_CODES = [
   'admin.staff', 'admin.roles', 'admin.logs', 'admin.dashboard', 'admin.schedules', 'admin.tech-items',
   'cashier.schedules', 'cashier.patients', 'cashier.registration', 'cashier.settlements', 'cashier.refunds', 'cashier.receipts', 'cashier.replacements',
-  'doctor.workbench', 'tech.workbench', 'pharmacy.workbench'
+  'doctor.workbench', 'doctor.summaries', 'tech.workbench', 'pharmacy.workbench', 'pharmacist.review', 'reports.center'
 ]
 
 const roles = ref<any[]>([])

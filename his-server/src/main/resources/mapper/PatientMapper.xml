@@ -4,6 +4,9 @@
     <select id="selectById" resultType="com.neusoft.his.domain.Patient">
         SELECT * FROM patient WHERE id = #{id}
     </select>
+    <select id="selectByIdForUpdate" resultType="com.neusoft.his.domain.Patient">
+        SELECT * FROM patient WHERE id = #{id} FOR UPDATE
+    </select>
     <select id="listByAccountId" resultType="com.neusoft.his.domain.Patient">
         SELECT * FROM patient WHERE patient_account_id = #{patientAccountId} ORDER BY id
     </select>

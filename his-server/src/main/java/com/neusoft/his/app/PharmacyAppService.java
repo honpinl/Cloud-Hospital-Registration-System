@@ -172,6 +172,10 @@ public class PharmacyAppService {
         if (prescription.getStatus() != PrescriptionStatus.WAIT_DISPENSE) {
             throw BusinessException.badRequest("pharmacy.dispense.invalidStatus", prescription.getStatus());
         }
+        String reviewStatus = prescriptionMapper.selectLatestReviewStatus(prescriptionId);
+        if (reviewStatus != null && !"APPROVED".equals(reviewStatus)) {
+            throw BusinessException.badRequest("prescription.review.notApproved");
+        }
         // 已缴费校验：收费单必须为 PAID
         Settlement settlement = settlementMapper.selectBySource(SettlementSourceType.PRESCRIPTION.name(), prescriptionId);
         if (settlement == null || settlement.getStatus() != SettlementStatus.PAID) {

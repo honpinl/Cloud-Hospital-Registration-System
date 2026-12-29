@@ -81,6 +81,11 @@
         WHERE t.registration_id = #{registrationId}
         ORDER BY t.created_at ASC, t.id ASC
     </select>
+    <select id="listCompletedByDoctor" resultType="com.neusoft.his.vo.TechOrderVO">
+        <include refid="voSelect"/>
+        WHERE t.prescribing_doctor_id = #{doctorId} AND t.status = 'COMPLETED'
+        ORDER BY t.completed_at DESC, t.id DESC
+    </select>
     <update id="update" parameterType="com.neusoft.his.domain.TechOrder">
         UPDATE tech_order
         SET status = #{status},

@@ -6,9 +6,12 @@ import com.neusoft.his.common.RestBean;
 import com.neusoft.his.common.enums.RoleCode;
 import com.neusoft.his.dto.CreatePrescriptionsCommand;
 import com.neusoft.his.dto.VoidPrescriptionCommand;
+import com.neusoft.his.dto.ResubmitPrescriptionReviewCommand;
+import com.neusoft.his.app.PrescriptionReviewAppService;
 import com.neusoft.his.support.MessageService;
 import com.neusoft.his.vo.DrugVO;
 import com.neusoft.his.vo.PrescriptionVO;
+import com.neusoft.his.vo.PrescriptionReviewVO;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,10 +27,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class PrescriptionController {
 
     private final PrescriptionAppService prescriptionAppService;
+    private final PrescriptionReviewAppService prescriptionReviewAppService;
     private final MessageService messageService;
 
-    public PrescriptionController(PrescriptionAppService prescriptionAppService, MessageService messageService) {
+    public PrescriptionController(PrescriptionAppService prescriptionAppService,
+                                  PrescriptionReviewAppService prescriptionReviewAppService, MessageService messageService) {
         this.prescriptionAppService = prescriptionAppService;
+        this.prescriptionReviewAppService = prescriptionReviewAppService;
         this.messageService = messageService;
     }
 
@@ -57,5 +63,17 @@ public class PrescriptionController {
                 command == null ? null : command.reason());
         return RestBean.ok(prescriptionAppService.voidUnpaid(canonical),
                 messageService.resolve("prescription.void.success"));
+    }
+    /** A2：药师退回后由开单医生填写回应并提交新的待审版本；不修改药品/剂量，不能重复提交非退回处方。 */
+    @PostMapping("/{prescriptionId}/review/resubmit")
+    public RestBean<PrescriptionReviewVO> resubmitReview(@PathVariable Long prescriptionId,
+                                                         @RequestBody(required = false) ResubmitPrescriptionReviewCommand command) {
+        return RestBean.ok(prescriptionReviewAppService.resubmit(prescriptionId, command),
+                messageService.resolve("review.resubmitted"));
+    }
+    /** 医生端查看本人处方审方历史与退回件，首方待审/通过/退回均只读可见。 */
+    @GetMapping("/reviews/mine")
+    public RestBean<PrescriptionReviewVO> myReviews() {
+        return RestBean.ok(prescriptionReviewAppService.listMine(), messageService.resolve("common.success"));
     }
 }

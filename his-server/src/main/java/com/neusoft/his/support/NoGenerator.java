@@ -35,4 +35,6 @@ public class NoGenerator {
     public String nextRefundExceptionNo() { return next("RFE"); }
     /** P1-B 非患者原因替诊告知单号。 */
     public String nextReplacementOfferNo() { return next("RPO"); }
+    /** P2教学模拟优待申请号。 */
+    public String nextPriorityApplicationNo() { return next("PRI"); }
 }

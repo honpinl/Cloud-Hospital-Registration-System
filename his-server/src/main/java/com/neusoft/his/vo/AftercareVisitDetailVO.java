@@ -18,6 +18,9 @@ public record AftercareVisitDetailVO(
         String finalDiagnosis,
         String doctorAdvice,
         List<AftercareMedicationVO> medications,
-        List<AftercareExaminationVO> examinations
+        List<AftercareExaminationVO> examinations,
+        List<AftercareReleasedReportVO> releasedReports,
+        List<AftercareMedicationGuidanceVO> medicationGuidances,
+        AftercarePublishedSummaryVO publishedSummary
 ) {
 }
