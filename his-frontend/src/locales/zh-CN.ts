@@ -276,6 +276,7 @@ export default {
   'staff.menu.admin.staff': '员工账号管理',
   'staff.menu.admin.roles': '角色与菜单',
   'staff.menu.admin.logs': '审计日志',
+  'staff.menu.admin.dashboard': '数据看板',
   'staff.menu.admin.tech-items': '医技项目维护',
   'staff.menu.cashier.schedules': '号源查询',
   'staff.menu.cashier.patients': '患者建档查档',

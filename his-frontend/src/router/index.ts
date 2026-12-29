@@ -37,6 +37,7 @@ const routes = [
       { path: 'admin/staff', name: 'admin-staff', component: () => import('../pages/staff/AdminStaff.vue'), meta: { requiresStaff: true, roles: ['ROOT'] } },
       { path: 'admin/roles', name: 'admin-roles', component: () => import('../pages/staff/AdminRoles.vue'), meta: { requiresStaff: true, roles: ['ROOT'] } },
       { path: 'admin/logs', name: 'admin-logs', component: () => import('../pages/staff/AdminLogs.vue'), meta: { requiresStaff: true, roles: ['ROOT'] } },
+      { path: 'admin/dashboard', name: 'admin-dashboard', component: () => import('../pages/staff/AdminDashboard.vue'), meta: { requiresStaff: true, roles: ['ROOT'] } },
       { path: 'admin/tech-items', name: 'admin-tech-items', component: () => import('../pages/staff/AdminTechItems.vue'), meta: { requiresStaff: true, roles: ['ROOT'] } },
       { path: 'tech/workbench', name: 'tech-workbench', component: () => import('../pages/staff/TechWorklist.vue'), meta: { requiresStaff: true, roles: ['CHECK_DOCTOR', 'LAB_DOCTOR', 'TREATMENT_DOCTOR'] } },
       { path: 'doctor/workbench', name: 'outpatient-workbench', component: () => import('../pages/staff/OutpatientWaiting.vue'), meta: { requiresStaff: true, roles: ['OUTPATIENT_DOCTOR'] } },

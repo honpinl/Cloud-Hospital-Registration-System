@@ -276,6 +276,7 @@ export default {
   'staff.menu.admin.staff': 'Staff accounts',
   'staff.menu.admin.roles': 'Roles & menus',
   'staff.menu.admin.logs': 'Audit logs',
+  'staff.menu.admin.dashboard': 'Operations dashboard',
   'staff.menu.admin.tech-items': 'Tech item catalog',
   'staff.menu.cashier.schedules': 'Schedule query',
   'staff.menu.cashier.patients': 'Patient archive',
