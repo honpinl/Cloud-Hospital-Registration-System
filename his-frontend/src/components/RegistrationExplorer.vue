@@ -325,6 +325,7 @@ watch([nodeMap, () => props.schedules], () => {
       <el-button :loading="loading" data-testid="refresh-registration-slots" @click="emit('refresh')">{{ tx('刷新号源', 'Refresh slots') }}</el-button>
     </header>
 
+    <template v-if="!loading">
     <div class="specialty-search">
       <el-input v-model="searchQuery" size="large" clearable :placeholder="tx('搜门诊名称、所属科室路径或医生姓名（支持部分字/错字）', 'Search clinic names, department paths or doctor names (partials/typos accepted)')" data-testid="specialty-search-input" />
       <div class="search-scope" data-testid="specialty-search-scope">
@@ -463,6 +464,7 @@ watch([nodeMap, () => props.schedules], () => {
       <strong>{{ tx(`正在浏览「${nodeName(currentNode)}」分类，请选择一个具体门诊`, `Browsing "${nodeName(currentNode)}" — choose a clinic to continue`) }}</strong>
       <p>{{ tx('选中实际门诊后，这里会显示它的近两周日期、上午/下午总号源和余号；分类层不展示汇总号数。', 'Select an actual clinic to see its dates and morning/afternoon capacity and availability. Group categories do not show aggregate counts.') }}</p>
     </div>
+    </template>
     <div v-if="loading" class="explorer-loading">{{ tx('正在读取真实号源…', 'Loading live slot data…') }}</div>
   </section>
 </template>

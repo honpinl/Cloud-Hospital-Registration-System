@@ -697,5 +697,5 @@ CREATE TABLE replacement_offer (
     CONSTRAINT fk_replacement_original_doctor FOREIGN KEY (original_doctor_id) REFERENCES staff_account (id),
     CONSTRAINT fk_replacement_proposed_doctor FOREIGN KEY (proposed_doctor_id) REFERENCES staff_account (id),
     CONSTRAINT chk_replacement_higher_level CHECK (proposed_doctor_rank > original_doctor_rank),
-    CONSTRAINT chk_replacement_status CHECK (status IN ('PENDING_PATIENT', 'ACCEPTED', 'REJECTED', 'MANUAL_CLOSED'))
+    CONSTRAINT chk_replacement_status CHECK (status IN ('PENDING_PATIENT', 'ACCEPTED', 'REJECTED', 'MANUAL_CLOSED', 'INVALIDATED'))
 ) ENGINE = InnoDB COMMENT = 'P1-B非患者原因替诊告知与选择';

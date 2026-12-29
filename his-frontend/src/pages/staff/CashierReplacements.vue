@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useI18n } from 'vue-i18n'
 import { listStaffRegistrations } from '../../api/registration'
 import { createReplacementOffer, followUpReplacementOffer, getEligibleReplacementSchedules, listStaffReplacementOffers } from '../../api/p1b'
 import { fuzzyFilter } from '../../utils/fuzzySearch'
 import RuleInfoButton from '../../components/RuleInfoButton.vue'
 import { loadP1bPolicy } from '../../utils/p1bRules'
+import { doctorLevelLabel, replacementFollowUpLabel, replacementStatusLabel } from '../../utils/p1bLabels'
 
+const { locale } = useI18n()
+const isEn = computed(() => locale.value === 'en-US')
 const registrations = ref<any[]>([])
 const eligible = ref<any[]>([])
 const offers = ref<any[]>([])
@@ -79,11 +83,11 @@ onMounted(async () => { await loadP1bPolicy(); await load() })
       <el-table-column prop="offerNo" label="告知单号" min-width="170" />
       <el-table-column prop="registrationNo" label="原挂号单" min-width="150" />
       <el-table-column prop="patientName" label="患者" min-width="80" />
-      <el-table-column label="原医生/等级" min-width="170"><template #default="{ row }">{{ row.originalDoctorName }} · {{ row.originalDoctorLevel }}</template></el-table-column>
-      <el-table-column label="替诊医生/等级" min-width="185"><template #default="{ row }">{{ row.proposedDoctorName }} · {{ row.proposedDoctorLevel }}</template></el-table-column>
+      <el-table-column label="原医生/等级" min-width="170"><template #default="{ row }"><span data-testid="original-doctor-level">{{ row.originalDoctorName }} · {{ doctorLevelLabel(row.originalDoctorLevel, isEn) }}</span></template></el-table-column>
+      <el-table-column label="替诊医生/等级" min-width="185"><template #default="{ row }"><span data-testid="proposed-doctor-level">{{ row.proposedDoctorName }} · {{ doctorLevelLabel(row.proposedDoctorLevel, isEn) }}</span></template></el-table-column>
       <el-table-column label="替诊时间" min-width="150"><template #default="{ row }">{{ row.proposedWorkDate }} {{ row.proposedPeriod }}<br/><small>余{{ row.proposedRemainingSlots }} · 原费¥{{ row.originalFee }}</small></template></el-table-column>
-      <el-table-column prop="status" label="患者选择" min-width="130" />
-      <el-table-column prop="followUpStatus" label="人工跟进" min-width="120" />
+      <el-table-column label="患者选择" min-width="170"><template #default="{ row }"><span data-testid="replacement-status-label">{{ replacementStatusLabel(row.status, isEn) }}</span></template></el-table-column>
+      <el-table-column label="人工跟进" min-width="140"><template #default="{ row }"><span data-testid="replacement-followup-label">{{ replacementFollowUpLabel(row.followUpStatus, isEn) }}</span></template></el-table-column>
       <el-table-column label="操作" min-width="130"><template #default="{ row }"><el-button v-if="row.status === 'REJECTED' && row.followUpStatus === 'OPEN'" type="warning" size="small" @click="openFollow(row)">登记跟进</el-button><small v-else-if="row.followUpNote">{{ row.followUpNote }}</small></template></el-table-column>
     </el-table>
   </section>

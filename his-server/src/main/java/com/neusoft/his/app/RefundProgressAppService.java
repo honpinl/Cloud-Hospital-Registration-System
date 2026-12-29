@@ -68,7 +68,14 @@ public class RefundProgressAppService {
     @Transactional
     public RefundProgressVO reportPublicException(Long settlementId, CreateRefundExceptionCommand command) {
         AuthPrincipal principal = AuthContext.requirePublic();
-        Settlement settlement = requireOwnedSettlement(settlementId, principal.getId());
+        // 验收修正：先对收费单加行锁，串行化同一收费单的公开异常报告，避免“查无OPEN→双方插入两条OPEN”。
+        Settlement settlement = settlementMapper.selectByIdForUpdate(settlementId);
+        if (settlement == null) throw BusinessException.badRequest("settlement.notFound");
+        Long patientId = patientIdOf(settlement);
+        Patient patient = patientId == null ? null : patientMapper.selectById(patientId);
+        if (patient == null || patient.getPatientAccountId() == null || !patient.getPatientAccountId().equals(principal.getId())) {
+            throw BusinessException.forbidden("settlement.notOwned");
+        }
         LocalDateTime now = LocalDateTime.now();
         requireRefunded(settlement);
         if (settlement.getSimulatedArrivalAt() != null || !now.isBefore(settlement.getRefundedAt().plusHours(24))) {

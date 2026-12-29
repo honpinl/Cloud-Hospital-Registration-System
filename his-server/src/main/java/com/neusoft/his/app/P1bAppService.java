@@ -16,7 +16,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Service;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -151,11 +150,7 @@ public class P1bAppService {
 
     // ---------------------------------------------------------- credit
 
-    /** 生产式触发在本教学工程中用定时器简化：启动60秒后及每10分钟尝试一次；登录/预约/查询也会惰性幂等结算。 */
-    @Scheduled(initialDelay = 60_000L, fixedDelay = 600_000L)
-    public void scheduledNoShowSettlement() {
-        settleDueNoShows();
-    }
+    // 定时触发已拆到独立Bean P1bScheduledJobs，经Spring代理调用本Bean的@Transactional方法，禁止在此自调用定时入口。
 
     private void requireOwnedPatient(Long patientId) {
         AuthPrincipal p = AuthContext.requirePublic();
@@ -381,6 +376,21 @@ public class P1bAppService {
         LocalDateTime now = LocalDateTime.now();
         if (accept) {
             Registration r = registrationMapper.selectByIdForUpdate(offer.registrationId());
+            // 验收加固：患者选择期间原挂号可能已退号、接诊或完成；先核验状态/原预约日，禁止复活失效挂号或白占替诊号源。
+            Long originalScheduleId = jdbc.queryForObject("SELECT original_schedule_id FROM replacement_offer WHERE id=?", Long.class, offerId);
+            Integer originalDateOver = jdbc.queryForObject("SELECT COUNT(*) FROM schedule WHERE id=? AND work_date < CURDATE()", Integer.class, originalScheduleId);
+            boolean statusStillValid = r != null && (r.getStatus() == RegistrationStatus.RESERVED || r.getStatus() == RegistrationStatus.WAIT_CONSULTATION || r.getStatus() == RegistrationStatus.WAIT_PAY);
+            if (!statusStillValid || (originalDateOver != null && originalDateOver > 0)) {
+                String currentStatus = r == null ? "MISSING" : String.valueOf(r.getStatus());
+                String note = (originalDateOver != null && originalDateOver > 0)
+                        ? "原预约日期已过，替诊告知自动失效，不占号源"
+                        : "原挂号单状态已变为" + currentStatus + "（已退号/已接诊/已完成等），替诊告知自动失效，不占号源，请另行咨询窗口";
+                jdbc.update("UPDATE replacement_offer SET status='INVALIDATED',follow_up_status='CLOSED',follow_up_note=?,follow_up_at=?,responded_at=? WHERE id=? AND status='PENDING_PATIENT'", note, now, now, offerId);
+                logService.log(BusinessObjectType.REPLACEMENT_OFFER, offerId, "INVALIDATE_STALE", "PENDING_PATIENT", "INVALIDATED", OperatorType.PATIENT,
+                        account.getId(), account.getDisplayName(), offer.patientId(), offer.registrationId(), offer.originalFee(), offer.reason(),
+                        "reject stale acceptance; registrationStatus=" + currentStatus + ", originalScheduleId=" + originalScheduleId + "; no slot consumed");
+                return listReplacements(true).stream().filter(o -> o.id().equals(offerId)).findFirst().orElseThrow();
+            }
             Long proposedScheduleId = jdbc.queryForObject("SELECT proposed_schedule_id FROM replacement_offer WHERE id=?", Long.class, offerId);
             Schedule scheduled = scheduleMapper.selectByIdForUpdate(proposedScheduleId);
             if (scheduled == null || !Boolean.TRUE.equals(scheduled.getEnabled()) || scheduled.getWorkDate().isBefore(LocalDate.now())) throw BusinessException.badRequest("p1b.replacement.scheduleUnavailable");

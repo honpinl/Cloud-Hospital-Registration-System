@@ -72,7 +72,9 @@ check(call("POST", "/staff/demo/medical-card/read", root, {"scenario": "SUCCESS"
 
 # ---------------------------------------------------------------- FR-13/16/19: public booking, countdown, guide, SMS
 created = ok(call("POST", "/public/registrations", pub1, {
-    "patientId": 1, "scheduleId": 2, "language": "zh-CN"}), "public registration today")[0]
+    "patientId": 1, "scheduleId": 2, "language": "zh-CN",
+    # P1-B FR-14：王建国当日已有种子有效挂号REG-DEMO-0001；本脚本验证确认提示后可继续的原预约主链。
+    "confirmDuplicate": True}), "public registration today")[0]
 check(created["status"] == "RESERVED" and created["canCancel"] is True
       and created["cancelRuleCode"] == "SAME_DAY_FIVE_MINUTES"
       and 0 < created["cancelRemainingSeconds"] <= 300,

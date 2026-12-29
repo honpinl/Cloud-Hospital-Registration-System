@@ -387,10 +387,6 @@ public class SettlementAppService {
                 && !Boolean.TRUE.equals(command.patientConfirmedChange())) {
             throw BusinessException.badRequest("settlement.paymentMethod.cannotChangeSilently");
         }
-        if (command.paymentMethod() == PaymentMethod.MEDICAL_INSURANCE_CARD_DEMO) {
-            medicalCardDemoService.consume(operator.getId(), command.demoMedicalCardToken(), now);
-        }
-
         Registration registration = registrationMapper.selectById(settlement.getRegistrationId());
         Long patientId = registration == null ? null : registration.getPatientId();
         String fromSourceStatus = null;
@@ -451,6 +447,10 @@ public class SettlementAppService {
             sourceBusinessId = prescription.getId();
         }
 
+        // 验收修正：所有来源状态/金额/选定方式校验通过后才消费一次性医保卡演示令牌；之前任一失败不损耗令牌。
+        if (command.paymentMethod() == PaymentMethod.MEDICAL_INSURANCE_CARD_DEMO) {
+            medicalCardDemoService.consume(operator.getId(), command.demoMedicalCardToken(), now);
+        }
         settlement.pay(command.paymentMethod(), command.changeReason(), operator.getId(), now);
         settlementMapper.update(settlement);
 

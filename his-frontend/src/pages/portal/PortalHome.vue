@@ -22,7 +22,8 @@ const departments = ref<any[]>([])
 const specialtyCategories = ref<any[]>([])
 // 挂号导航只从真实启用排班读取/汇总；公众页不再提供按全表逐条找号的旧入口。
 const schedules = ref<any[]>([])
-const loading = ref(false)
+// 初始即视为加载中：在目录和真实排班都返回前不渲染“无号/暂不可约”，避免冷启动误判。
+const loading = ref(true)
 
 const bookDialogVisible = ref(false)
 const booking = ref(false)
@@ -124,14 +125,15 @@ function goMyRegistrations() {
 }
 
 onMounted(async () => {
-  await loadP1bPolicy()
-  if (auth.isPublic) {
-    try { const c: any = await getMyCredits(); credits.value = c.list || [] } catch { /* 信誉摘要不阻塞挂号 */ }
-  }
+  // 独立数据并行请求：政策/信誉/科室/目录/排班互不阻塞，显著降低冷启动窗口。
+  const supporting = (async () => {
+    await loadP1bPolicy()
+    if (auth.isPublic) {
+      try { const c: any = await getMyCredits(); credits.value = c.list || [] } catch { /* 信誉摘要不阻塞挂号 */ }
+    }
+  })()
   try {
-    await loadDepartments()
-    await loadSpecialtyCategories()
-    await loadSchedules()
+    await Promise.all([loadDepartments(), loadSpecialtyCategories(), loadSchedules(), supporting])
   } catch (e: any) {
     ElMessage.error(e.message || t('common.failed'))
   }
