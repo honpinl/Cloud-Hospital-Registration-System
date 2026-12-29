@@ -14,6 +14,10 @@ INSERT INTO staff_role (id, role_code, name_zh, name_en, menu_codes) VALUES
 (6, 'TREATMENT_DOCTOR', '处置医生', 'Treatment Doctor', 'tech.workbench'),
 (7, 'PHARMACIST', '药房管理员', 'Pharmacist', 'pharmacy.workbench');
 
+-- 基线已包含 001_dashboard_menu 的菜单种子；增量迁移记录见 db/migrations/
+INSERT INTO schema_migration (version, description) VALUES
+('001_dashboard_menu', 'ROOT dashboard menu');
+
 -- 科室
 -- 教学演示科室分类树：最多4级；只有叶子映射到实际可挂号科室；无科室的空节点显示暂未排班。
 INSERT INTO specialty_category (id, parent_id, category_code, name_zh, name_en, level_no, sort_no, enabled) VALUES
