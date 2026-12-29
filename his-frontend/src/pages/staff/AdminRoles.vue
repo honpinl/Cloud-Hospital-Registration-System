@@ -7,7 +7,7 @@ import { listDepartments, listRoles, updateRoleMenus } from '../../api/admin'
 const { t } = useI18n()
 
 const MENU_CODES = [
-  'admin.staff', 'admin.roles', 'admin.logs', 'admin.dashboard', 'admin.tech-items',
+  'admin.staff', 'admin.roles', 'admin.logs', 'admin.dashboard', 'admin.schedules', 'admin.tech-items',
   'cashier.schedules', 'cashier.patients', 'cashier.registration', 'cashier.settlements', 'cashier.refunds', 'cashier.receipts', 'cashier.replacements',
   'doctor.workbench', 'tech.workbench', 'pharmacy.workbench'
 ]

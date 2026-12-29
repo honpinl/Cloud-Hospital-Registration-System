@@ -31,4 +31,31 @@
         UPDATE schedule SET remaining_slots = remaining_slots + 1, updated_at = NOW()
         WHERE id = #{id} AND remaining_slots &lt; total_slots
     </update>
+    <select id="listAllForAdmin" resultType="com.neusoft.his.domain.Schedule">
+        <include refid="joinedSelect"/>
+        <where>
+            <if test="from != null"> AND sch.work_date &gt;= #{from}</if>
+            <if test="to != null"> AND sch.work_date &lt;= #{to}</if>
+            <if test="departmentId != null"> AND sch.department_id = #{departmentId}</if>
+            <if test="doctorId != null"> AND sch.doctor_id = #{doctorId}</if>
+            <if test="enabled != null"> AND sch.enabled = #{enabled}</if>
+        </where>
+        ORDER BY sch.work_date DESC, sch.period, sch.department_id, sch.id
+    </select>
+    <select id="countByDoctorSlot" resultType="int">
+        SELECT COUNT(*) FROM schedule WHERE doctor_id = #{doctorId} AND work_date = #{workDate} AND period = #{period}
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO schedule(doctor_id, department_id, work_date, period, total_slots, remaining_slots,
+                             registration_fee, enabled, created_at, updated_at)
+        VALUES(#{doctorId}, #{departmentId}, #{workDate}, #{period}, #{totalSlots}, #{remainingSlots},
+               #{registrationFee}, #{enabled}, NOW(), NOW())
+    </insert>
+    <update id="updateSlots">
+        UPDATE schedule SET total_slots = #{totalSlots}, remaining_slots = #{remainingSlots}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+    <update id="updateEnabled">
+        UPDATE schedule SET enabled = #{enabled}, updated_at = NOW() WHERE id = #{id}
+    </update>
 </mapper>

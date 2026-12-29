@@ -14,5 +14,6 @@ public enum BusinessObjectType {
     TECH_ITEM,
     ATTENDANCE,
     PATIENT_CREDIT,
-    REPLACEMENT_OFFER
+    REPLACEMENT_OFFER,
+    SCHEDULE
 }

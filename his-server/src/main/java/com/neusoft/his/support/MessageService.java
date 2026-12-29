@@ -370,6 +370,27 @@ public class MessageService {
         add("tech.item.admin.created", "医技项目已创建并写入审计日志", "Tech item created and audit-logged");
         add("tech.item.admin.updated", "医技项目已更新；历史业务单价快照不回写", "Tech item updated; historical price snapshots remain unchanged");
         add("tech.item.codeTypeMismatch", "项目编码前缀必须匹配项目类型：{0}", "Item code prefix must match its type: {0}");
+        add("schedule.admin.required", "请填写必填的排班信息", "Required schedule fields are missing");
+        add("schedule.admin.createActiveOnly", "新开排班必须为启用状态；历史停诊排班请使用复诊", "A new schedule must be active; reopen an existing closed schedule instead");
+        add("schedule.admin.dateRequired", "日期格式无效，请使用 yyyy-MM-dd", "Invalid date; use yyyy-MM-dd");
+        add("schedule.admin.pastReadOnly", "历史日期排班只读，不能新开、调号或启停", "Past-date schedules are read-only and cannot be created, resized, closed or reopened");
+        add("schedule.admin.periodInvalid", "时段只能是上午AM或下午PM", "Period must be AM or PM");
+        add("schedule.admin.slotsRange", "总号源须为1到200的整数", "Total slots must be an integer from 1 to 200");
+        add("schedule.admin.feeInvalid", "挂号费须为非负且最多两位小数、金额不超过99999999.99", "Fee must be non-negative, at most two decimals and no more than 99999999.99");
+        add("schedule.admin.doctorInvalid", "请选择已启用且角色为门诊医生的员工", "Select an enabled outpatient doctor");
+        add("schedule.admin.departmentInvalid", "请选择已启用的科室", "Select an enabled department");
+        add("schedule.admin.doctorDepartmentMismatch", "排班科室必须与医生所属科室一致", "Schedule department must match the doctor's department");
+        add("schedule.admin.slotExists", "该医生当日上午/下午已有排班；请调整或重新启用已有排班，不能重复新建", "This doctor already has a schedule for that date and period; adjust or reopen it instead");
+        add("schedule.admin.notFound", "排班不存在", "Schedule not found");
+        add("schedule.admin.dateRangeInvalid", "开始日期不能晚于结束日期", "Start date cannot be after end date");
+        add("schedule.admin.statusInvalid", "状态筛选仅支持ALL、ENABLED、DISABLED", "Status filter must be ALL, ENABLED or DISABLED");
+        add("schedule.admin.belowUsed", "总号源不能小于已占用的号数（含待就诊有效挂号）：{0}", "Total slots cannot be below the number already used: {0}");
+        add("schedule.admin.noChange", "提交的值与当前值相同，无需调整", "The submitted value already matches the current value");
+        add("schedule.admin.closeReasonRequired", "停诊必须填写原因", "A reason is required to close a schedule");
+        add("schedule.admin.reasonTooLong", "原因最多200字", "Reason must be at most 200 characters");
+        add("schedule.admin.created", "排班已创建并写入审计日志", "Schedule created and audit-logged");
+        add("schedule.admin.slotsUpdated", "排班号源已调整并写入审计日志", "Schedule slots updated and audit-logged");
+        add("schedule.admin.statusUpdated", "排班状态已更新并写入审计日志", "Schedule status updated and audit-logged");
     }
 
     private static void add(String key, String zh, String en) {

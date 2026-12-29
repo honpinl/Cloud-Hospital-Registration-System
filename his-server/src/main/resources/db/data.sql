@@ -6,7 +6,7 @@ USE his_cloud;
 
 -- 角色与菜单
 INSERT INTO staff_role (id, role_code, name_zh, name_en, menu_codes) VALUES
-(1, 'ROOT', '系统管理员', 'System Administrator', 'admin.staff,admin.roles,admin.logs,admin.dashboard,admin.tech-items'),
+(1, 'ROOT', '系统管理员', 'System Administrator', 'admin.staff,admin.roles,admin.logs,admin.dashboard,admin.schedules,admin.tech-items'),
 (2, 'REGISTRATION_CASHIER', '挂号收费员', 'Registration Cashier', 'cashier.schedules,cashier.patients,cashier.registration,cashier.settlements,cashier.refunds,cashier.receipts,cashier.replacements'),
 (3, 'OUTPATIENT_DOCTOR', '门诊医生', 'Outpatient Doctor', 'doctor.workbench'),
 (4, 'CHECK_DOCTOR', '检查医生', 'Examination Doctor', 'tech.workbench'),
@@ -14,9 +14,10 @@ INSERT INTO staff_role (id, role_code, name_zh, name_en, menu_codes) VALUES
 (6, 'TREATMENT_DOCTOR', '处置医生', 'Treatment Doctor', 'tech.workbench'),
 (7, 'PHARMACIST', '药房管理员', 'Pharmacist', 'pharmacy.workbench');
 
--- 基线已包含 001_dashboard_menu 的菜单种子；增量迁移记录见 db/migrations/
+-- 基线已包含 001_dashboard_menu / 002_schedule_ops 的种子与结构；增量迁移记录见 db/migrations/
 INSERT INTO schema_migration (version, description) VALUES
-('001_dashboard_menu', 'ROOT dashboard menu');
+('001_dashboard_menu', 'ROOT dashboard menu'),
+('002_schedule_ops', 'ROOT schedule operations unique slot key');
 
 -- 科室
 -- 教学演示科室分类树：最多4级；只有叶子映射到实际可挂号科室；无科室的空节点显示暂未排班。
