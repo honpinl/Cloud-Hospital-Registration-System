@@ -28,7 +28,7 @@ class AiKnowledgeBaseTest {
     @Test
     void loadsVersionedBilingualApprovedKnowledge() {
         assertThat(knowledgeBase.knowledgeVersion()).isEqualTo("1.1.0");
-        assertThat(knowledgeBase.updatedAt()).isEqualTo("2026-12-28");
+        assertThat(knowledgeBase.updatedAt()).isEqualTo("2026-12-29");
         assertThat(knowledgeBase.enabledEntries()).hasSizeBetween(15, 20);
         assertThat(knowledgeBase.enabledEntries()).hasSize(20);
         assertThat(knowledgeBase.allEntries()).hasSize(20);

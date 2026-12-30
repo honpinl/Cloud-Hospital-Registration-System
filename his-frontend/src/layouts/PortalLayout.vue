@@ -15,7 +15,9 @@ const pref = usePreferenceStore()
 
 const navItems = [
   { path: '/', key: 'portal.nav.home' },
+  { path: '/real-hospitals', key: 'portal.nav.realHospitals' },
   { path: '/my-registrations', key: 'portal.nav.myRegistrations' },
+  { path: '/my-visits', key: 'portal.nav.myVisits' },
   { path: '/my-settlements', key: 'portal.nav.mySettlements' },
   { path: '/notifications', key: 'portal.nav.notifications' },
   { path: '/replacement-offers', key: 'portal.nav.replacementOffers' },
@@ -69,7 +71,7 @@ async function logout() {
 }
 
 function isActive(path: string) {
-  if (path === '/') return route.path === '/'
+  if (path === '/') return route.path === '/' || route.path.startsWith('/booking/')
   return route.path.startsWith(path)
 }
 </script>
@@ -257,6 +259,38 @@ function isActive(path: string) {
   flex-wrap: wrap;
 }
 
+.tool-campus {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  max-width: 13.5em;
+  padding: 0.42em 0.7em;
+  border: 1px solid rgba(12, 124, 118, 0.28);
+  border-radius: 0.65em;
+  background: var(--color-bg-soft);
+  color: var(--color-brand-ink);
+  text-decoration: none;
+  font-size: 0.78em;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tool-campus:hover {
+  border-color: var(--color-brand-2);
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.14);
+}
+
+.tool-campus-pin {
+  flex: 0 0 auto;
+  color: var(--color-brand);
+}
+
+.tool-campus-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .tool-select {
   border: 1px solid var(--color-border);
   background: var(--color-surface);
@@ -394,6 +428,10 @@ function isActive(path: string) {
   .portal-tools {
     margin-left: 0;
     flex: 1 1 100%;
+  }
+  .tool-campus {
+    max-width: 11em;
+    font-size: 0.72em;
   }
   .tool-select {
     font-size: 0.72em;

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.TechReportMapper">
+    <select id="selectById" resultType="com.neusoft.his.domain.TechReport">
+        SELECT * FROM tech_report_version WHERE id = #{id}
+    </select>
+    <select id="selectByIdForUpdate" resultType="com.neusoft.his.domain.TechReport">
+        SELECT * FROM tech_report_version WHERE id = #{id} FOR UPDATE
+    </select>
+    <select id="listByOrderId" resultType="com.neusoft.his.domain.TechReport">
+        SELECT * FROM tech_report_version WHERE tech_order_id = #{orderId} ORDER BY version_no DESC
+    </select>
+    <select id="selectMaxVersion" resultType="java.lang.Integer">
+        SELECT COALESCE(MAX(version_no), 0) FROM tech_report_version WHERE tech_order_id = #{orderId}
+    </select>
+    <select id="selectPublishedByOrderId" resultType="com.neusoft.his.domain.TechReport">
+        SELECT * FROM tech_report_version WHERE tech_order_id = #{orderId} AND status = 'PUBLISHED'
+    </select>
+    <insert id="insert" parameterType="com.neusoft.his.domain.TechReport" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tech_report_version (
+            tech_order_id, version_no, status, report_title, findings, conclusion, structured_json,
+            created_by, created_at, updated_by, updated_at
+        ) VALUES (
+            #{techOrderId}, #{versionNo}, #{status}, #{reportTitle}, #{findings}, #{conclusion}, #{structuredJson},
+            #{createdBy}, #{createdAt}, #{updatedBy}, #{updatedAt}
+        )
+    </insert>
+    <update id="updateDraft" parameterType="com.neusoft.his.domain.TechReport">
+        UPDATE tech_report_version
+        SET report_title = #{reportTitle}, findings = #{findings}, conclusion = #{conclusion},
+            structured_json = #{structuredJson}, updated_by = #{updatedBy}, updated_at = #{updatedAt}
+        WHERE id = #{id} AND status = 'DRAFT'
+    </update>
+    <update id="submit" parameterType="com.neusoft.his.domain.TechReport">
+        UPDATE tech_report_version
+        SET status = 'SUBMITTED', submitted_by = #{submittedBy}, submitted_at = #{submittedAt},
+            updated_by = #{updatedBy}, updated_at = #{updatedAt}
+        WHERE id = #{id} AND status = 'DRAFT'
+    </update>
+    <update id="returnForRevision" parameterType="com.neusoft.his.domain.TechReport">
+        UPDATE tech_report_version
+        SET status = 'RETURNED', reviewed_by = #{reviewedBy}, reviewed_at = #{reviewedAt},
+            review_comment = #{reviewComment}, updated_by = #{updatedBy}, updated_at = #{updatedAt}
+        WHERE id = #{id} AND status = 'SUBMITTED'
+    </update>
+    <update id="publish" parameterType="com.neusoft.his.domain.TechReport">
+        UPDATE tech_report_version
+        SET status = 'PUBLISHED', reviewed_by = #{reviewedBy}, reviewed_at = #{reviewedAt},
+            review_comment = #{reviewComment}, published_by = #{publishedBy}, published_at = #{publishedAt},
+            updated_by = #{updatedBy}, updated_at = #{updatedAt}
+        WHERE id = #{id} AND status = 'SUBMITTED'
+    </update>
+    <update id="supersedePublished">
+        UPDATE tech_report_version SET status = 'SUPERSEDED', updated_at = NOW()
+        WHERE tech_order_id = #{orderId} AND status = 'PUBLISHED' AND id != #{exceptId}
+    </update>
+    <insert id="insertEvent" parameterType="com.neusoft.his.domain.TechReportEvent" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tech_report_event (
+            report_id, tech_order_id, action, from_status, to_status, operator_id, operator_role, note
+        ) VALUES (
+            #{reportId}, #{techOrderId}, #{action}, #{fromStatus}, #{toStatus}, #{operatorId}, #{operatorRole}, #{note}
+        )
+    </insert>
+    <select id="listEvents" resultType="com.neusoft.his.domain.TechReportEvent">
+        SELECT * FROM tech_report_event WHERE report_id = #{reportId} ORDER BY id ASC
+    </select>
+    <insert id="insertAlert" parameterType="com.neusoft.his.domain.TechReportAlert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tech_report_alert (report_id, tech_order_id, ordered_doctor_id, status)
+        VALUES (#{reportId}, #{techOrderId}, #{orderedDoctorId}, 'PENDING')
+    </insert>
+    <select id="selectAlertByIdForUpdate" resultType="com.neusoft.his.domain.TechReportAlert">
+        SELECT * FROM tech_report_alert WHERE id = #{id} FOR UPDATE
+    </select>
+    <select id="selectPendingAlertByOrderId" resultType="com.neusoft.his.domain.TechReportAlert">
+        SELECT a.* FROM tech_report_alert a
+        WHERE a.tech_order_id = #{orderId} AND a.status = 'PENDING' ORDER BY a.id DESC LIMIT 1
+    </select>
+    <select id="listAlertsByDoctor" resultType="com.neusoft.his.domain.TechReportAlert">
+        SELECT * FROM tech_report_alert WHERE ordered_doctor_id = #{doctorId}
+        <if test="status != null and status != ''">AND status = #{status}</if>
+        ORDER BY CASE WHEN status = 'PENDING' THEN 0 ELSE 1 END, id DESC
+    </select>
+    <update id="acknowledgeAlert">
+        UPDATE tech_report_alert
+        SET status = 'ACKNOWLEDGED', disposition = #{disposition}, acknowledged_by = #{doctorId}, acknowledged_at = #{now}
+        WHERE id = #{id} AND ordered_doctor_id = #{doctorId} AND status = 'PENDING'
+    </update>
+</mapper>

@@ -7,6 +7,17 @@
     <select id="listEnabled" resultType="com.neusoft.his.domain.Department">
         SELECT * FROM department WHERE enabled = 1 ORDER BY id
     </select>
+    <select id="listEnabledBooking" resultType="com.neusoft.his.domain.Department">
+        SELECT dep.id, dep.dept_code, dep.dept_type, dep.specialty_id, dep.real_hospital_id, dep.real_department_id,
+               dep.name_zh, dep.name_en, dep.enabled,
+               rd.category_zh, rd.category_en
+        FROM department dep
+        JOIN real_hospital rh ON rh.id = dep.real_hospital_id AND rh.enabled = 1
+        JOIN real_hospital_department rd ON rd.id = dep.real_department_id AND rd.enabled = 1
+        WHERE dep.enabled = 1 AND dep.dept_type = 'CLINICAL' AND dep.real_hospital_id IS NOT NULL
+        <if test="realHospitalId != null"> AND dep.real_hospital_id = #{realHospitalId}</if>
+        ORDER BY dep.real_hospital_id, rd.display_order, dep.id
+    </select>
     <select id="selectById" resultType="com.neusoft.his.domain.Department">
         SELECT * FROM department WHERE id = #{id}
     </select>

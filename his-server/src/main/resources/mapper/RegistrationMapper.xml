@@ -6,11 +6,24 @@
                p.document_no AS patient_document_no, p.phone AS patient_phone,
                doc.name_zh AS doctor_name_zh, doc.name_en AS doctor_name_en,
                dep.name_zh AS department_name_zh, dep.name_en AS department_name_en,
+               dep.real_hospital_id AS real_hospital_id, dep.real_department_id AS real_department_id,
+               rh.name_zh AS real_hospital_name_zh, rh.name_en AS real_hospital_name_en,
+               rh.address_zh AS real_hospital_address_zh, rh.address_en AS real_hospital_address_en,
+               rh.phone AS real_hospital_phone, rh.longitude AS real_hospital_longitude, rh.latitude AS real_hospital_latitude,
+               rd.name_zh AS real_department_name_zh, rd.name_en AS real_department_name_en,
+               rd.location_published AS real_department_location_published,
+               rd.building_zh AS real_department_building_zh, rd.building_en AS real_department_building_en,
+               rd.floor_zh AS real_department_floor_zh, rd.floor_en AS real_department_floor_en,
+               rd.area_zh AS real_department_area_zh, rd.area_en AS real_department_area_en,
+               rd.location_note_zh AS real_department_location_note_zh, rd.location_note_en AS real_department_location_note_en,
+               rd.source_url AS real_department_source_url, rd.verified_at AS real_department_verified_at,
                sch.work_date AS schedule_work_date, sch.period AS schedule_period
         FROM registration r
         JOIN patient p ON r.patient_id = p.id
         JOIN staff_account doc ON r.doctor_id = doc.id
         JOIN department dep ON r.department_id = dep.id
+        LEFT JOIN real_hospital rh ON dep.real_hospital_id = rh.id
+        LEFT JOIN real_hospital_department rd ON dep.real_department_id = rd.id
         JOIN schedule sch ON r.schedule_id = sch.id
     </sql>
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">

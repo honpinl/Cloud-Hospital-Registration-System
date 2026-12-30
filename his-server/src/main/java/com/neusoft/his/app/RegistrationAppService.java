@@ -27,6 +27,7 @@ import com.neusoft.his.mapper.SettlementMapper;
 import com.neusoft.his.support.DateFormats;
 import com.neusoft.his.support.MaskUtils;
 import com.neusoft.his.support.NoGenerator;
+import com.neusoft.his.vo.RegistrationLocationVO;
 import com.neusoft.his.vo.RegistrationVO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -267,8 +268,9 @@ public class RegistrationAppService {
                 fromStatus.name(), RegistrationStatus.CANCELLED.name(), operatorType, operatorId, operatorName,
                 registration.getPatientId(), registration.getId(), registration.getRegistrationFee(),
                 reason == null || reason.isBlank() ? null : reason.trim(), "释放号源 1 个，原排队号作废");
-        notificationService.registrationCancelled(registration, now);
-        return toVO(registrationMapper.selectById(registrationId));
+        Registration enriched = registrationMapper.selectById(registrationId);
+        notificationService.registrationCancelled(enriched == null ? registration : enriched, now);
+        return toVO(enriched == null ? registration : enriched);
     }
 
     // ------------------------------------------------------------------ queries
@@ -339,6 +341,21 @@ public class RegistrationAppService {
             if ("PICKUP".equals(attendance.actionType())) { pickupAt = attendance.occurredAt(); pickupChannel = attendance.channel(); }
             if ("CHECKIN".equals(attendance.actionType())) { checkinAt = attendance.occurredAt(); checkinChannel = attendance.channel(); }
         }
+        RegistrationLocationVO location = null;
+        if (r.getRealHospitalId() != null) {
+            location = new RegistrationLocationVO(
+                    r.getRealHospitalId(), r.getRealHospitalNameZh(), r.getRealHospitalNameEn(),
+                    r.getRealHospitalAddressZh(), r.getRealHospitalAddressEn(), r.getRealHospitalPhone(),
+                    r.getRealHospitalLongitude(), r.getRealHospitalLatitude(),
+                    r.getRealDepartmentId(), r.getRealDepartmentNameZh(), r.getRealDepartmentNameEn(),
+                    Boolean.TRUE.equals(r.getRealDepartmentLocationPublished()),
+                    r.getRealDepartmentBuildingZh(), r.getRealDepartmentBuildingEn(),
+                    r.getRealDepartmentFloorZh(), r.getRealDepartmentFloorEn(),
+                    r.getRealDepartmentAreaZh(), r.getRealDepartmentAreaEn(),
+                    r.getRealDepartmentLocationNoteZh(), r.getRealDepartmentLocationNoteEn(),
+                    r.getRealDepartmentSourceUrl(),
+                    r.getRealDepartmentVerifiedAt() == null ? null : DateFormats.format(r.getRealDepartmentVerifiedAt()));
+        }
         return new RegistrationVO(
                 r.getId(), r.getRegistrationNo(), r.getPatientId(), r.getPatientName(),
                 MaskUtils.maskDocumentNo(r.getPatientDocumentNo()), MaskUtils.maskPhone(r.getPatientPhone()),
@@ -355,7 +372,9 @@ public class RegistrationAppService {
                 feeSettlement == null || feeSettlement.getPaymentMethod() == null ? null : feeSettlement.getPaymentMethod().name(),
                 receiptNo, cancelRemainingSeconds, cancelRuleCode,
                 pickupAt, pickupChannel, checkinAt, checkinChannel,
-                p1bAppService.isNoShow(r.getId()), p1bAppService.hasReplacement(r.getId()));
+                p1bAppService.isNoShow(r.getId()), p1bAppService.hasReplacement(r.getId()),
+                r.getRealHospitalId(), r.getRealDepartmentId(), r.getRealHospitalNameZh(), r.getRealHospitalNameEn(),
+                location);
     }
 
     private static String trimToNull(String value) {

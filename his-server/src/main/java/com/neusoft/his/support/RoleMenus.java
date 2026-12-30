@@ -22,11 +22,14 @@ public final class RoleMenus {
     public static final String DOCTOR_WORKBENCH = "doctor.workbench";
     public static final String TECH_WORKBENCH = "tech.workbench";
     public static final String PHARMACY_WORKBENCH = "pharmacy.workbench";
+    public static final String PHARMACIST_REVIEW = "pharmacist.review";
+    public static final String DOCTOR_SUMMARIES = "doctor.summaries";
+    public static final String REPORTS_CENTER = "reports.center";
 
     public static final List<String> ALL = List.of(
             ADMIN_STAFF, ADMIN_ROLES, ADMIN_LOGS, ADMIN_DASHBOARD, ADMIN_SCHEDULES, ADMIN_TECH_ITEMS,
             CASHIER_SCHEDULES, CASHIER_PATIENTS, CASHIER_REGISTRATION, CASHIER_SETTLEMENTS, CASHIER_REFUNDS, CASHIER_RECEIPTS, CASHIER_REPLACEMENTS,
-            DOCTOR_WORKBENCH, TECH_WORKBENCH, PHARMACY_WORKBENCH);
+            DOCTOR_WORKBENCH, DOCTOR_SUMMARIES, TECH_WORKBENCH, PHARMACY_WORKBENCH, PHARMACIST_REVIEW, REPORTS_CENTER);
 
     public static final Set<String> ALL_SET = Set.copyOf(ALL);
 

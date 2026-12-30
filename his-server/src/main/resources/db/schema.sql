@@ -12,6 +12,14 @@ USE his_cloud;
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS schema_migration;
+DROP TABLE IF EXISTS tech_report_alert;
+DROP TABLE IF EXISTS tech_report_event;
+DROP TABLE IF EXISTS tech_report_version;
+DROP TABLE IF EXISTS patient_priority_event;
+DROP TABLE IF EXISTS patient_priority_application;
+DROP TABLE IF EXISTS patient_visit_summary;
+DROP TABLE IF EXISTS prescription_guidance;
+DROP TABLE IF EXISTS prescription_review;
 DROP TABLE IF EXISTS replacement_offer;
 DROP TABLE IF EXISTS no_show_record;
 DROP TABLE IF EXISTS credit_ledger;
@@ -43,6 +51,8 @@ DROP TABLE IF EXISTS patient;
 DROP TABLE IF EXISTS patient_account;
 DROP TABLE IF EXISTS staff_account;
 DROP TABLE IF EXISTS department;
+DROP TABLE IF EXISTS real_hospital_department;
+DROP TABLE IF EXISTS real_hospital;
 DROP TABLE IF EXISTS specialty_category;
 DROP TABLE IF EXISTS staff_role;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -80,11 +90,70 @@ CREATE TABLE specialty_category (
     CONSTRAINT chk_specialty_level CHECK (level_no BETWEEN 1 AND 4)
 ) ENGINE = InnoDB COMMENT = '公众挂号科室分类树（教学演示目录，最多四级）';
 
+-- 龙泉驿区真实医院参考（二乙及以上）：仅作就医指引与教学模拟挂号的医院归属，不代表医院官方挂号
+CREATE TABLE real_hospital (
+    id                BIGINT        NOT NULL AUTO_INCREMENT,
+    hospital_code     VARCHAR(40)   NOT NULL,
+    name_zh           VARCHAR(100)  NOT NULL,
+    name_en           VARCHAR(160)  NULL,
+    grade_code        VARCHAR(20)   NOT NULL COMMENT 'TERTIARY_A/TERTIARY_B/TERTIARY/SECONDARY_A/SECONDARY_B',
+    grade_label_zh    VARCHAR(20)   NOT NULL,
+    grade_label_en    VARCHAR(40)   NOT NULL,
+    district          VARCHAR(40)   NOT NULL,
+    address_zh        VARCHAR(240)  NOT NULL,
+    address_en        VARCHAR(300)  NULL,
+    phone             VARCHAR(100)  NOT NULL,
+    longitude         DECIMAL(10,6) NOT NULL COMMENT '高德 GCJ-02 经度',
+    latitude          DECIMAL(10,6) NOT NULL COMMENT '高德 GCJ-02 纬度',
+    official_website  VARCHAR(300)  NULL,
+    source_url        VARCHAR(400)  NOT NULL,
+    source_name       VARCHAR(200)  NOT NULL,
+    verified_at       DATE          NOT NULL,
+    intro_zh          VARCHAR(1200) NOT NULL,
+    intro_en          VARCHAR(1400) NULL,
+    display_order     INT           NOT NULL DEFAULT 0,
+    enabled           TINYINT(1)    NOT NULL DEFAULT 1,
+    created_at        DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at        DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_real_hospital_code (hospital_code),
+    KEY idx_real_hospital_enabled (enabled, display_order)
+) ENGINE = InnoDB COMMENT = '龙泉驿区真实医院参考（二乙及以上；来源官网公开信息）';
+
+CREATE TABLE real_hospital_department (
+    id                  BIGINT        NOT NULL AUTO_INCREMENT,
+    hospital_id         BIGINT        NOT NULL,
+    name_zh             VARCHAR(120)  NOT NULL,
+    name_en             VARCHAR(180)  NULL,
+    category_zh         VARCHAR(40)   NOT NULL,
+    category_en         VARCHAR(60)   NOT NULL,
+    building_zh         VARCHAR(100)  NULL,
+    building_en         VARCHAR(140)  NULL,
+    floor_zh            VARCHAR(40)   NULL,
+    floor_en            VARCHAR(60)   NULL,
+    area_zh             VARCHAR(160)  NULL,
+    area_en             VARCHAR(200)  NULL,
+    location_note_zh    VARCHAR(400)  NULL,
+    location_note_en    VARCHAR(500)  NULL,
+    location_published  TINYINT(1)    NOT NULL DEFAULT 0,
+    source_url          VARCHAR(400)  NULL,
+    verified_at         DATE          NOT NULL,
+    display_order       INT           NOT NULL DEFAULT 0,
+    enabled             TINYINT(1)    NOT NULL DEFAULT 1,
+    created_at          DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at          DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_real_dept_hospital (hospital_id, enabled, display_order),
+    CONSTRAINT fk_real_dept_hospital FOREIGN KEY (hospital_id) REFERENCES real_hospital (id)
+) ENGINE = InnoDB COMMENT = '真实医院官方公开科室及院内位置（楼栋/楼层/区域，诊室以现场为准）';
+
 CREATE TABLE department (
     id          BIGINT       NOT NULL AUTO_INCREMENT,
     dept_code   VARCHAR(30)  NOT NULL,
     dept_type   VARCHAR(20)  NOT NULL COMMENT 'CLINICAL/CHECK/LAB/TREATMENT/PHARMACY',
-    specialty_id BIGINT      NULL COMMENT '可挂号科室映射到分类树叶子；非挂号/历史科室可为空',
+    specialty_id BIGINT      NULL COMMENT '旧教学分类树叶子映射（历史兼容，可为空）',
+    real_hospital_id   BIGINT NULL COMMENT '真实医院参考ID（教学模拟挂号归属）',
+    real_department_id BIGINT NULL COMMENT '真实医院公开科室ID',
     name_zh     VARCHAR(60)  NOT NULL,
     name_en     VARCHAR(100) NOT NULL,
     enabled     TINYINT(1)   NOT NULL DEFAULT 1,
@@ -92,9 +161,13 @@ CREATE TABLE department (
     updated_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uk_department_code (dept_code),
+    UNIQUE KEY uk_department_real_department (real_department_id),
     KEY idx_department_specialty (specialty_id),
-    CONSTRAINT fk_department_specialty FOREIGN KEY (specialty_id) REFERENCES specialty_category (id)
-) ENGINE = InnoDB COMMENT = '科室主数据';
+    KEY idx_department_real_hospital (real_hospital_id, enabled),
+    CONSTRAINT fk_department_specialty FOREIGN KEY (specialty_id) REFERENCES specialty_category (id),
+    CONSTRAINT fk_department_real_hospital FOREIGN KEY (real_hospital_id) REFERENCES real_hospital (id),
+    CONSTRAINT fk_department_real_department FOREIGN KEY (real_department_id) REFERENCES real_hospital_department (id)
+) ENGINE = InnoDB COMMENT = '科室主数据（教学模拟挂号科室；real_hospital_id 关联龙泉驿区真实医院参考）';
 
 CREATE TABLE staff_account (
     id            BIGINT       NOT NULL AUTO_INCREMENT,
@@ -714,3 +787,199 @@ CREATE TABLE schema_migration (
     applied_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (version)
 ) ENGINE = InnoDB COMMENT = '增量数据库迁移版本记录';
+
+-- ------------------------------------------------------------
+-- P2 FR-23 优待政策教学模拟（迁移008；008避让A1报告007）
+-- 自述条件、提交模拟申请即自动通过；没有工作人员审核，不接真实证件核验。
+-- ------------------------------------------------------------
+CREATE TABLE patient_priority_application (
+    id                       BIGINT       NOT NULL AUTO_INCREMENT,
+    application_no           VARCHAR(40)  NOT NULL,
+    patient_id               BIGINT       NOT NULL,
+    applicant_account_id     BIGINT       NOT NULL,
+    policy_code              VARCHAR(30)  NOT NULL,
+    policy_name_zh           VARCHAR(80)  NOT NULL,
+    policy_name_en           VARCHAR(120) NOT NULL,
+    condition_snapshot_zh    VARCHAR(300) NOT NULL,
+    condition_snapshot_en    VARCHAR(400) NOT NULL,
+    declared_statement       VARCHAR(500) NOT NULL,
+    declaration_confirmed    TINYINT(1)   NOT NULL,
+    approval_mode            VARCHAR(40)  NOT NULL,
+    status                   VARCHAR(20)  NOT NULL,
+    submitted_at             DATETIME     NOT NULL,
+    ended_at                 DATETIME     NULL,
+    active_patient_id        BIGINT GENERATED ALWAYS AS (CASE WHEN status = 'APPROVED' THEN patient_id ELSE NULL END) STORED,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_priority_application_no (application_no),
+    UNIQUE KEY uk_priority_active_patient (active_patient_id),
+    KEY idx_priority_patient_history (patient_id, submitted_at, id),
+    KEY idx_priority_account_history (applicant_account_id, submitted_at),
+    CONSTRAINT fk_priority_application_patient FOREIGN KEY (patient_id) REFERENCES patient (id),
+    CONSTRAINT fk_priority_application_account FOREIGN KEY (applicant_account_id) REFERENCES patient_account (id),
+    CONSTRAINT chk_priority_application_status CHECK (status IN ('APPROVED','REPLACED','WITHDRAWN')),
+    CONSTRAINT chk_priority_declaration_confirmed CHECK (declaration_confirmed = 1),
+    CONSTRAINT chk_priority_approval_mode CHECK (approval_mode = 'TEACHING_IMMEDIATE_AUTO')
+) ENGINE = InnoDB COMMENT = 'P2优待政策教学模拟申请：提交即自动通过，每人同一时间最多一个当前类型';
+
+CREATE TABLE patient_priority_event (
+    id                   BIGINT       NOT NULL AUTO_INCREMENT,
+    application_id       BIGINT       NOT NULL,
+    patient_id           BIGINT       NOT NULL,
+    action               VARCHAR(30)  NOT NULL,
+    from_status          VARCHAR(20)  NULL,
+    to_status            VARCHAR(20)  NOT NULL,
+    actor_account_id     BIGINT       NOT NULL,
+    note                 VARCHAR(500) NULL,
+    created_at           DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_priority_event_application (application_id, id),
+    KEY idx_priority_event_patient (patient_id, id),
+    CONSTRAINT fk_priority_event_application FOREIGN KEY (application_id) REFERENCES patient_priority_application (id),
+    CONSTRAINT fk_priority_event_patient FOREIGN KEY (patient_id) REFERENCES patient (id),
+    CONSTRAINT fk_priority_event_actor FOREIGN KEY (actor_account_id) REFERENCES patient_account (id)
+) ENGINE = InnoDB COMMENT = 'P2优待政策申请只追加事件：自动通过/被改选替代/本人撤回';
+
+-- ------------------------------------------------------------
+-- A2药师审方/用药指导 + B1患者版小结（迁移009）
+-- ------------------------------------------------------------
+CREATE TABLE prescription_review (
+    id                 BIGINT       NOT NULL AUTO_INCREMENT,
+    prescription_id    BIGINT       NOT NULL,
+    version_no         INT          NOT NULL,
+    status             VARCHAR(20)  NOT NULL,
+    rule_version       VARCHAR(80)  NULL,
+    rule_hits_json     TEXT         NULL,
+    submitted_by       BIGINT       NOT NULL,
+    submitted_at       DATETIME     NOT NULL,
+    reviewer_id        BIGINT       NULL,
+    reviewed_at        DATETIME     NULL,
+    review_comment     VARCHAR(500) NULL,
+    pending_key        BIGINT GENERATED ALWAYS AS (CASE WHEN status = 'PENDING' THEN prescription_id ELSE NULL END) STORED,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_prescription_review_version (prescription_id, version_no),
+    UNIQUE KEY uk_prescription_review_pending (pending_key),
+    KEY idx_prescription_review_status (status, submitted_at),
+    CONSTRAINT fk_rx_review_prescription FOREIGN KEY (prescription_id) REFERENCES prescription (id),
+    CONSTRAINT fk_rx_review_submitter FOREIGN KEY (submitted_by) REFERENCES staff_account (id),
+    CONSTRAINT fk_rx_review_reviewer FOREIGN KEY (reviewer_id) REFERENCES staff_account (id),
+    CONSTRAINT chk_rx_review_status CHECK (status IN ('PENDING','APPROVED','RETURNED')),
+    CONSTRAINT chk_rx_review_version CHECK (version_no > 0)
+) ENGINE = InnoDB COMMENT = 'A2药师审方版本：待审/通过/退回，未通过禁止收费发药';
+
+CREATE TABLE prescription_guidance (
+    id                BIGINT       NOT NULL AUTO_INCREMENT,
+    prescription_id   BIGINT       NOT NULL,
+    review_id         BIGINT       NOT NULL,
+    template_version  VARCHAR(80)  NOT NULL,
+    guidance_json     TEXT         NOT NULL,
+    published_at      DATETIME     NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_guidance_prescription (prescription_id),
+    UNIQUE KEY uk_guidance_review (review_id),
+    CONSTRAINT fk_guidance_prescription FOREIGN KEY (prescription_id) REFERENCES prescription (id),
+    CONSTRAINT fk_guidance_review FOREIGN KEY (review_id) REFERENCES prescription_review (id)
+) ENGINE = InnoDB COMMENT = 'A2药师审方通过时冻结的教学用药指导快照';
+
+CREATE TABLE patient_visit_summary (
+    id               BIGINT       NOT NULL AUTO_INCREMENT,
+    registration_id  BIGINT       NOT NULL,
+    version_no       INT          NOT NULL,
+    status           VARCHAR(20)  NOT NULL,
+    title            VARCHAR(200) NOT NULL,
+    summary_text     TEXT         NOT NULL,
+    advice_text      TEXT         NOT NULL,
+    followup_note    VARCHAR(500) NULL,
+    created_by       BIGINT       NOT NULL,
+    created_at       DATETIME     NOT NULL,
+    updated_at       DATETIME     NOT NULL,
+    published_by     BIGINT       NULL,
+    published_at     DATETIME     NULL,
+    draft_key        BIGINT GENERATED ALWAYS AS (CASE WHEN status = 'DRAFT' THEN registration_id ELSE NULL END) STORED,
+    published_key    BIGINT GENERATED ALWAYS AS (CASE WHEN status = 'PUBLISHED' THEN registration_id ELSE NULL END) STORED,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_summary_registration_version (registration_id, version_no),
+    UNIQUE KEY uk_summary_draft_registration (draft_key),
+    UNIQUE KEY uk_summary_published_registration (published_key),
+    KEY idx_summary_registration_status (registration_id, status),
+    CONSTRAINT fk_summary_registration FOREIGN KEY (registration_id) REFERENCES registration (id),
+    CONSTRAINT fk_summary_creator FOREIGN KEY (created_by) REFERENCES staff_account (id),
+    CONSTRAINT fk_summary_publisher FOREIGN KEY (published_by) REFERENCES staff_account (id),
+    CONSTRAINT chk_summary_status CHECK (status IN ('DRAFT','PUBLISHED','SUPERSEDED')),
+    CONSTRAINT chk_summary_version CHECK (version_no > 0)
+) ENGINE = InnoDB COMMENT = 'B1医生发布的患者版小结：草稿/已发布/被新版替代，冻结版本不可覆盖';
+
+-- ------------------------------------------------------------
+-- A1报告版本、审核发布、异常回传（迁移007）
+-- ------------------------------------------------------------
+CREATE TABLE tech_report_version (
+    id                    BIGINT        NOT NULL AUTO_INCREMENT,
+    tech_order_id         BIGINT        NOT NULL,
+    version_no            INT           NOT NULL,
+    status                VARCHAR(20)   NOT NULL,
+    report_title          VARCHAR(200)  NOT NULL,
+    findings              TEXT          NOT NULL,
+    conclusion            TEXT          NOT NULL,
+    structured_json       TEXT          NOT NULL,
+    created_by            BIGINT        NOT NULL,
+    created_at            DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_by            BIGINT        NOT NULL,
+    updated_at            DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    submitted_by          BIGINT        NULL,
+    submitted_at          DATETIME      NULL,
+    reviewed_by           BIGINT        NULL,
+    reviewed_at           DATETIME      NULL,
+    review_comment        VARCHAR(500)  NULL,
+    published_by          BIGINT        NULL,
+    published_at          DATETIME      NULL,
+    active_key            BIGINT GENERATED ALWAYS AS (CASE WHEN status IN ('DRAFT','SUBMITTED') THEN tech_order_id ELSE NULL END) STORED,
+    published_key         BIGINT GENERATED ALWAYS AS (CASE WHEN status = 'PUBLISHED' THEN tech_order_id ELSE NULL END) STORED,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_report_order_version (tech_order_id, version_no),
+    UNIQUE KEY uk_report_active_order (active_key),
+    UNIQUE KEY uk_report_published_order (published_key),
+    KEY idx_report_order_status (tech_order_id, status),
+    CONSTRAINT fk_report_order FOREIGN KEY (tech_order_id) REFERENCES tech_order (id),
+    CONSTRAINT fk_report_creator FOREIGN KEY (created_by) REFERENCES staff_account (id),
+    CONSTRAINT fk_report_submitter FOREIGN KEY (submitted_by) REFERENCES staff_account (id),
+    CONSTRAINT fk_report_reviewer FOREIGN KEY (reviewed_by) REFERENCES staff_account (id),
+    CONSTRAINT fk_report_publisher FOREIGN KEY (published_by) REFERENCES staff_account (id),
+    CONSTRAINT chk_report_status CHECK (status IN ('DRAFT','SUBMITTED','RETURNED','PUBLISHED','SUPERSEDED')),
+    CONSTRAINT chk_report_version CHECK (version_no > 0)
+) ENGINE = InnoDB COMMENT = 'A1结构化报告版本：草稿/审核/退回/发布/替代历史不可覆盖';
+
+CREATE TABLE tech_report_event (
+    id              BIGINT       NOT NULL AUTO_INCREMENT,
+    report_id       BIGINT       NOT NULL,
+    tech_order_id   BIGINT       NOT NULL,
+    action          VARCHAR(30)  NOT NULL,
+    from_status     VARCHAR(20)  NULL,
+    to_status       VARCHAR(20)  NULL,
+    operator_id     BIGINT       NOT NULL,
+    operator_role   VARCHAR(30)  NOT NULL,
+    note            VARCHAR(500) NULL,
+    created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_report_event_report (report_id, id),
+    CONSTRAINT fk_report_event_report FOREIGN KEY (report_id) REFERENCES tech_report_version (id),
+    CONSTRAINT fk_report_event_operator FOREIGN KEY (operator_id) REFERENCES staff_account (id)
+) ENGINE = InnoDB COMMENT = 'A1报告审核发布只追加审计';
+
+CREATE TABLE tech_report_alert (
+    id                  BIGINT       NOT NULL AUTO_INCREMENT,
+    report_id           BIGINT       NOT NULL,
+    tech_order_id       BIGINT       NOT NULL,
+    ordered_doctor_id   BIGINT       NOT NULL,
+    status              VARCHAR(20)  NOT NULL DEFAULT 'PENDING',
+    disposition         VARCHAR(500) NULL,
+    acknowledged_by     BIGINT       NULL,
+    acknowledged_at     DATETIME     NULL,
+    created_at          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_report_alert_report (report_id),
+    KEY idx_report_alert_doctor (ordered_doctor_id, status, id),
+    CONSTRAINT fk_report_alert_report FOREIGN KEY (report_id) REFERENCES tech_report_version (id),
+    CONSTRAINT fk_report_alert_order FOREIGN KEY (tech_order_id) REFERENCES tech_order (id),
+    CONSTRAINT fk_report_alert_doctor FOREIGN KEY (ordered_doctor_id) REFERENCES staff_account (id),
+    CONSTRAINT fk_report_alert_ack_by FOREIGN KEY (acknowledged_by) REFERENCES staff_account (id),
+    CONSTRAINT chk_report_alert_status CHECK (status IN ('PENDING','ACKNOWLEDGED'))
+) ENGINE = InnoDB COMMENT = 'A1危急值报告返回开单医生确认处置的待办';

@@ -1,361 +1,356 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { getPublicDepartments, getPublicSchedules, getPublicSpecialtyCategories } from '../../api/schedule'
-import { createPublicRegistration } from '../../api/registration'
-import { checkMyDuplicate } from '../../api/p1b'
-import { getMyCredits } from '../../api/p1b'
-import { listMyPatients } from '../../api/patient'
-import { useAuthStore } from '../../stores/auth'
-import CancelDeadlineNotice from '../../components/CancelDeadlineNotice.vue'
-import RegistrationExplorer from '../../components/RegistrationExplorer.vue'
-import RuleInfoButton from '../../components/RuleInfoButton.vue'
-import { loadP1bPolicy } from '../../utils/p1bRules'
+import { listRealHospitals, type RealHospital } from '../../api/realHospital'
+import HospitalMap from '../../components/HospitalMap.vue'
+import {
+  localizedHospitalAddress,
+  localizedHospitalIntro,
+  localizedHospitalName,
+} from '../../utils/hospital'
+import { setSelectedBookingHospitalId } from '../../utils/bookingHospital'
 
-const { t } = useI18n()
+interface GeoPoint {
+  lat: number
+  lng: number
+}
+
+const { t, locale } = useI18n()
+const route = useRoute()
 const router = useRouter()
-const auth = useAuthStore()
 
-const departments = ref<any[]>([])
-const specialtyCategories = ref<any[]>([])
-// 挂号导航只从真实启用排班读取/汇总；公众页不再提供按全表逐条找号的旧入口。
-const schedules = ref<any[]>([])
-// 初始即视为加载中：在目录和真实排班都返回前不渲染“无号/暂不可约”，避免冷启动误判。
+// 公众端首页 = “离你最近的医院”：定位后按直线距离排序，并在地图上标出用户自己的位置；
+// 点击某家医院才进入该医院的预约挂号页 /booking/:hospitalId。
+const hospitals = ref<RealHospital[]>([])
 const loading = ref(true)
+const loadError = ref('')
+const locating = ref(false)
+const hasLocation = ref(false)
+const userLocation = ref<GeoPoint | null>(null)
+const locationError = ref('')
 
-const bookDialogVisible = ref(false)
-const booking = ref(false)
-const currentSchedule = ref<any>(null)
-const myPatients = ref<any[]>([])
-const selectedPatientId = ref<number | undefined>(undefined)
-const bookedResult = ref<any>(null)
-const duplicateVisible = ref(false)
-const duplicateWarnings = ref<any[]>([])
-const credits = ref<any[]>([])
+const nearestId = computed<number | null>(() => (hasLocation.value ? (hospitals.value[0]?.id ?? null) : null))
+const nearestHospital = computed<RealHospital | null>(() =>
+  nearestId.value == null ? null : hospitals.value.find((h) => h.id === nearestId.value) || null
+)
 
-async function loadDepartments() {
-  const res: any = await getPublicDepartments()
-  departments.value = res.list || []
+function gradeLabel(h: RealHospital): string {
+  return locale.value === 'en-US' ? (h.gradeLabelEn || h.gradeLabelZh) : h.gradeLabelZh
+}
+function distanceText(h: RealHospital): string {
+  const km = Number(h.distanceKm)
+  if (!Number.isFinite(km)) return ''
+  return t('portal.hospital.distanceKm', { km: km < 0.1 ? '< 0.1' : km.toFixed(1) })
 }
 
-async function loadSpecialtyCategories() {
-  const res: any = await getPublicSpecialtyCategories()
-  specialtyCategories.value = res.list || []
-}
-
-async function loadSchedules() {
+async function loadHospitals(coords: GeoPoint | null, silent = false): Promise<void> {
   loading.value = true
+  loadError.value = ''
   try {
-    const res: any = await getPublicSchedules({})
-    schedules.value = res.list || []
+    const res: any = await listRealHospitals(coords ? { lat: coords.lat, lng: coords.lng } : undefined)
+    hospitals.value = res.list || []
   } catch (e: any) {
-    ElMessage.error(e.message || t('common.failed'))
+    loadError.value = e?.message || t('portal.real.loadFailed')
+    if (!silent) ElMessage.error(loadError.value)
   } finally {
     loading.value = false
   }
 }
 
-async function openBook(schedule: any) {
-  if (!auth.isPublic) {
-    ElMessage.warning(t('portal.home.loginToBook'))
-    router.push({ path: '/login', query: { redirect: '/' } })
+function locate(): void {
+  if (!navigator.geolocation) {
+    locationError.value = t('portal.nearby.locationUnsupported')
     return
   }
-  if (schedule.remainingSlots <= 0) return
-  currentSchedule.value = schedule
-  bookedResult.value = null
-  selectedPatientId.value = undefined
-  bookDialogVisible.value = true
-  try {
-    const res: any = await listMyPatients()
-    myPatients.value = res.list || []
-    if (myPatients.value.length === 1) {
-      selectedPatientId.value = myPatients.value[0].id
-    }
-  } catch (e: any) {
-    ElMessage.error(e.message || t('common.failed'))
-  }
+  locating.value = true
+  locationError.value = ''
+  navigator.geolocation.getCurrentPosition(
+    async (position) => {
+      const coords: GeoPoint = { lat: position.coords.latitude, lng: position.coords.longitude }
+      userLocation.value = coords
+      hasLocation.value = true
+      try {
+        await loadHospitals(coords, true)
+      } finally {
+        locating.value = false
+      }
+    },
+    () => {
+      locating.value = false
+      hasLocation.value = false
+      userLocation.value = null
+      locationError.value = t('portal.nearby.locationDenied')
+      if (!hospitals.value.length) void loadHospitals(null, true)
+    },
+    { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+  )
 }
 
-async function confirmBook() {
-  if (!selectedPatientId.value) {
-    ElMessage.warning(t('portal.home.selectPatient'))
-    return
-  }
-  booking.value = true
-  try {
-    const duplicate: any = await checkMyDuplicate(selectedPatientId.value, currentSchedule.value.id)
-    const check = duplicate.list?.[0]
-    if (check?.requiresConfirmation) {
-      duplicateWarnings.value = check.warnings || []
-      duplicateVisible.value = true
-      return
-    }
-    await submitBook(false)
-  } catch (e: any) {
-    ElMessage.error(e.message || t('common.failed'))
-  } finally {
-    booking.value = false
-  }
+function openHospital(h: RealHospital): void {
+  setSelectedBookingHospitalId(h.id)
+  router.push(`/booking/${h.id}`)
 }
-
-async function submitBook(confirmDuplicate: boolean) {
-    const res: any = await createPublicRegistration({
-      patientId: selectedPatientId.value,
-      scheduleId: currentSchedule.value.id,
-      language: auth.publicAccount?.preference?.language || 'zh-CN',
-      confirmDuplicate
-    })
-    bookedResult.value = res.list[0]
-    ElMessage.success(res.msg || t('portal.home.bookSuccess'))
-    await loadSchedules()
-    duplicateVisible.value = false
-}
-
-async function confirmDuplicateBooking() {
-  booking.value = true
-  try { await submitBook(true) } catch (e: any) { ElMessage.error(e.message || t('common.failed')) } finally { booking.value = false }
-}
-
-function goMyRegistrations() {
-  bookDialogVisible.value = false
-  router.push('/my-registrations')
+function openDetail(h: RealHospital): void {
+  router.push(`/real-hospitals/${h.id}`)
 }
 
 onMounted(async () => {
-  // 独立数据并行请求：政策/信誉/科室/目录/排班互不阻塞，显著降低冷启动窗口。
-  const supporting = (async () => {
-    await loadP1bPolicy()
-    if (auth.isPublic) {
-      try { const c: any = await getMyCredits(); credits.value = c.list || [] } catch { /* 信誉摘要不阻塞挂号 */ }
-    }
-  })()
-  try {
-    await Promise.all([loadDepartments(), loadSpecialtyCategories(), loadSchedules(), supporting])
-  } catch (e: any) {
-    ElMessage.error(e.message || t('common.failed'))
+  // 兼容旧链接 /?hospital=6&realDepartment=1：直接进入对应医院的预约挂号页
+  const legacyId = Number(route.query.hospital)
+  if (Number.isFinite(legacyId) && legacyId > 0) {
+    const query: Record<string, string> = {}
+    const dept = Number(route.query.realDepartment)
+    if (Number.isFinite(dept) && dept > 0) query.realDepartment = String(Math.trunc(dept))
+    router.replace({ path: `/booking/${Math.trunc(legacyId)}`, query })
+    return
   }
+  await loadHospitals(null)
+  locate()
 })
 </script>
 
 <template>
-  <section class="hero">
-    <div class="hero-copy">
-      <span class="eyebrow">{{ auth.isPublic ? t('portal.home.eyebrowLogged', { name: auth.publicAccount?.name || '' }) : t('portal.home.eyebrowGuest') }}</span>
-      <h1 v-if="auth.isPublic">{{ t('portal.home.heroTitleLogged1') }}<br /><em>{{ t('portal.home.heroTitleLogged2') }}</em></h1>
-      <h1 v-else>{{ t('portal.home.heroTitleGuest1') }}<br /><em>{{ t('portal.home.heroTitleGuest2') }}</em></h1>
-      <p>{{ auth.isPublic ? t('portal.home.heroSubLogged') : t('portal.home.heroSubGuest') }}</p>
+  <section class="nearby-page" data-testid="nearby-hospitals-page">
+    <header class="nearby-hero">
+      <div class="hero-copy">
+        <span class="eyebrow">{{ t('portal.nearby.eyebrow') }}</span>
+        <h1>{{ t('portal.nearby.title') }}</h1>
+        <p>{{ t('portal.nearby.subtitle') }}</p>
+      </div>
       <div class="hero-actions">
-        <a class="hero-btn" href="#schedule-list">{{ t('portal.home.heroCta') }} →</a>
-      </div>
-    </div>
-    <div class="hero-side">
-      <div class="hero-card">
-        <small>{{ t('portal.home.journeyTitle') }}</small>
-        <div class="journey">
-          <div v-for="n in 5" :key="n" class="journey-row">
-            <span class="jn">0{{ n }}</span>
-            <span>{{ t(`portal.home.journey${n}`) }}</span>
-            <span>{{ t(`portal.home.journey${n}Note`) }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="p1b-home-rules" aria-label="就医规则说明">
-    <div v-if="auth.isPublic" class="home-credit-bar" data-testid="home-credit-summary">
-      <strong>我的就医信誉</strong>
-      <span v-for="c in credits" :key="c.patientId" :class="['credit-pill', { restricted: c.restricted }]">{{ c.patientName }} <b>{{ c.score }}</b>/100{{ c.restricted ? ' · 线上预约受限' : ' · 正常' }}</span>
-      <span class="credit-explain">按实际就诊人分别计算；完成就诊可恢复。</span>
-      <RuleInfoButton kind="credit" label="信誉规则" test-id="rule-credit-home" />
-      <router-link to="/account" class="credit-link">查看个人信誉与流水 →</router-link>
-    </div>
-    <div class="rule-buttons">
-      <span>就医规则（点击查看）</span>
-      <RuleInfoButton kind="duplicate" label="重复挂号" test-id="rule-duplicate-home" />
-      <RuleInfoButton kind="attendance" label="取号签到" test-id="rule-attendance-home" />
-      <RuleInfoButton kind="credit" label="爽约信誉" test-id="rule-credit-public-home" />
-      <RuleInfoButton kind="replacement" label="替诊安排" test-id="rule-replacement-home" />
-    </div>
-  </section>
-
-  <div id="schedule-list">
-    <RegistrationExplorer
-      :departments="departments"
-      :schedules="schedules"
-      :categories="specialtyCategories"
-      :loading="loading"
-      @book="openBook"
-      @refresh="loadSchedules"
-    />
-  </div>
-
-  <el-dialog v-model="bookDialogVisible" :title="bookedResult ? t('portal.home.bookSuccess') : t('portal.home.bookTitle')" width="560px">
-    <template v-if="!bookedResult">
-      <div class="book-info">
-        <div><strong>{{ currentSchedule?.departmentNameZh }}</strong> · {{ currentSchedule?.doctorNameZh }}</div>
-        <div>{{ currentSchedule?.workDate }} {{ t(`period.${currentSchedule?.period}`) }}</div>
-        <div>{{ t('portal.home.fee') }}：
-          <span class="amount">{{ Number(currentSchedule?.registrationFee) > 0 ? `¥${Number(currentSchedule?.registrationFee).toFixed(2)}` : t('portal.home.free') }}</span>
-        </div>
-      </div>
-      <div class="rule-box">{{ t('portal.home.bookNotice') }}</div>
-      <div v-if="myPatients.length === 0" class="hint">
-        {{ t('portal.home.noPatients') }}
-        <el-button link type="primary" @click="router.push('/patients')">{{ t('portal.nav.patients') }}</el-button>
-      </div>
-      <el-form v-else label-position="top">
-        <el-form-item :label="t('portal.home.selectPatient')">
-          <el-select v-model="selectedPatientId" style="width: 100%">
-            <el-option v-for="p in myPatients" :key="p.id" :label="`${p.name}（${p.documentType} ${p.documentNoMasked}）`" :value="p.id" />
-          </el-select>
-        </el-form-item>
-      </el-form>
-    </template>
-    <template v-else>
-      <div class="success-box">
-        <div><strong>{{ t('portal.home.bookSuccess') }}</strong></div>
-        <div>{{ t('portal.reg.registrationNo') }}：{{ bookedResult.registrationNo }}</div>
-        <div>{{ t('portal.reg.queueNo') }}：{{ bookedResult.queueNo }}</div>
-        <div>{{ t('portal.reg.status') }}：{{ t(`enum.registrationStatus.${bookedResult.status}`) }}</div>
-        <div>{{ t('portal.reg.visitTime') }}：{{ bookedResult.workDate }} {{ t(`period.${bookedResult.period}`) }}</div>
-      </div>
-      <CancelDeadlineNotice :registration="bookedResult" />
-      <div class="rule-box">{{ t('portal.home.bookNotice') }}</div>
-    </template>
-    <template #footer>
-      <template v-if="!bookedResult">
-        <el-button @click="bookDialogVisible = false">{{ t('common.cancel') }}</el-button>
-        <el-button type="primary" :loading="booking" :disabled="myPatients.length === 0" @click="confirmBook">
-          {{ t('portal.home.bookConfirm') }}
+        <el-button
+          type="primary"
+          size="large"
+          round
+          :loading="locating"
+          data-testid="nearby-locate-btn"
+          @click="locate"
+        >
+          {{ locating ? t('portal.hospital.locating') : (hasLocation ? t('portal.hospital.relocate') : t('portal.hospital.locate')) }}
         </el-button>
-      </template>
-      <template v-else>
-        <el-button @click="bookDialogVisible = false">{{ t('portal.home.continueBook') }}</el-button>
-        <el-button type="primary" @click="goMyRegistrations">{{ t('portal.home.goMyRegistrations') }}</el-button>
-      </template>
-    </template>
-  </el-dialog>
-  <el-dialog v-model="duplicateVisible" title="同日重复挂号提示（P1-B教学候选）" width="620px" data-testid="duplicate-warning-dialog">
-    <div class="rule-box">同一实际就诊人同一天已有有效挂号。请核对下列记录；继续预约可能造成重复就诊/占用号源，并按教学规则影响爽约信誉。规则为待确认候选：当前仅提示，确认后仍允许提交。</div>
-    <el-table :data="duplicateWarnings" size="small" data-testid="duplicate-warning-table">
-      <el-table-column prop="registrationNo" label="挂号单号" min-width="140" />
-      <el-table-column prop="patientName" label="实际就诊人" min-width="85" />
-      <el-table-column prop="departmentNameZh" label="科室" min-width="100" />
-      <el-table-column prop="doctorNameZh" label="医生" min-width="80" />
-      <el-table-column label="日期/时段" min-width="120"><template #default="{ row }">{{ row.workDate }} {{ row.period }}</template></el-table-column>
-      <el-table-column prop="status" label="状态" min-width="125" />
-    </el-table>
-    <template #footer>
-      <el-button @click="duplicateVisible = false">返回修改</el-button>
-      <el-button type="warning" :loading="booking" data-testid="duplicate-confirm-continue" @click="confirmDuplicateBooking">已知晓，仍继续预约</el-button>
-    </template>
-  </el-dialog>
+        <router-link class="hero-link" to="/real-hospitals" data-testid="nearby-real-link">
+          {{ t('portal.real.entry') }} →
+        </router-link>
+      </div>
+    </header>
+
+    <div class="reference-notice" role="note" data-testid="nearby-disclaimer">
+      <span class="notice-mark" aria-hidden="true">ⓘ</span>
+      <span>{{ t('portal.nearby.disclaimer') }}</span>
+    </div>
+
+    <div class="location-strip" :class="{ ok: hasLocation, warn: !hasLocation && !locating && locationError }" data-testid="nearby-location-strip">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span v-if="locating">{{ t('portal.hospital.locating') }}</span>
+      <span v-else-if="hasLocation">{{ t('portal.nearby.locationReady') }}</span>
+      <span v-else>{{ locationError || t('portal.nearby.locationHint') }}</span>
+      <span v-if="hasLocation" class="user-legend">
+        <i class="user-dot" aria-hidden="true"></i>{{ t('portal.hospital.you') }}
+      </span>
+    </div>
+
+    <section v-if="nearestHospital" class="nearest-banner" data-testid="nearest-hospital-banner">
+      <div class="nearest-copy">
+        <span class="nearest-tag">{{ t('portal.nearby.nearestLabel') }}</span>
+        <strong data-testid="nearest-hospital-name">{{ localizedHospitalName(nearestHospital, locale) }}</strong>
+        <span class="nearest-meta">
+          {{ gradeLabel(nearestHospital) }} · {{ distanceText(nearestHospital) }} · {{ localizedHospitalAddress(nearestHospital, locale) }}
+        </span>
+      </div>
+      <div class="nearest-actions">
+        <el-button type="primary" round data-testid="nearest-book-btn" @click="openHospital(nearestHospital)">
+          {{ t('portal.nearby.enterBooking') }} →
+        </el-button>
+        <el-button round plain data-testid="nearest-detail-btn" @click="openDetail(nearestHospital)">
+          {{ t('portal.nearby.viewHospital') }}
+        </el-button>
+      </div>
+    </section>
+
+    <div class="nearby-grid">
+      <div class="map-panel">
+        <div class="map-head">
+          <h2>{{ t('portal.nearby.mapTitle') }}</h2>
+          <span>{{ hasLocation ? t('portal.nearby.mapUserNote') : t('portal.hospital.locateHint') }}</span>
+        </div>
+        <HospitalMap
+          :hospitals="hospitals"
+          :nearest-id="nearestId"
+          :user-location="hasLocation ? userLocation : null"
+          height="520px"
+          @select="openHospital"
+        />
+      </div>
+
+      <div v-loading="loading" class="nearby-list" data-testid="nearby-hospital-list">
+        <h2 class="list-title">{{ hasLocation ? t('portal.nearby.allHospitals') : t('portal.nearby.fallbackOrder') }}</h2>
+        <div v-if="loadError && !hospitals.length && !loading" class="empty-state">
+          <p>{{ loadError }}</p>
+          <el-button type="primary" plain @click="loadHospitals(null)">{{ t('portal.hospital.retry') }}</el-button>
+        </div>
+        <div v-else-if="!loading && !hospitals.length" class="empty-state">
+          <p>{{ t('portal.real.empty') }}</p>
+        </div>
+        <article
+          v-for="(h, index) in hospitals"
+          :key="h.id"
+          class="nearby-card"
+          :class="{ nearest: h.id === nearestId }"
+          :data-testid="`nearby-hospital-card-${h.id}`"
+          role="button"
+          tabindex="0"
+          @click="openHospital(h)"
+          @keydown.enter="openHospital(h)"
+        >
+          <div class="card-top">
+            <span class="rank">{{ String(index + 1).padStart(2, '0') }}</span>
+            <div class="card-title">
+              <strong>{{ localizedHospitalName(h, locale) }}</strong>
+              <div class="tags">
+                <span class="grade-tag" :class="`grade-${h.gradeCode}`">{{ gradeLabel(h) }}</span>
+                <span class="district">{{ h.district }}</span>
+                <span v-if="h.id === nearestId" class="nearest-badge" data-testid="nearby-nearest-badge">{{ t('portal.nearby.nearestLabel') }}</span>
+              </div>
+            </div>
+            <span v-if="h.distanceKm != null" class="distance" data-testid="nearby-distance-text">{{ distanceText(h) }}</span>
+          </div>
+          <p class="address">{{ localizedHospitalAddress(h, locale) }}</p>
+          <p class="intro">{{ localizedHospitalIntro(h, locale) }}</p>
+          <div class="card-foot">
+            <span class="dept-count">{{ t('portal.real.deptCount', { count: h.departmentCount }) }}</span>
+            <span class="card-actions">
+              <button type="button" class="detail-link" @click.stop="openDetail(h)">{{ t('portal.nearby.viewHospital') }}</button>
+              <button
+                type="button"
+                class="book-link"
+                :data-testid="`nearby-book-hospital-${h.id}`"
+                @click.stop="openHospital(h)"
+              >{{ t('portal.nearby.enterBooking') }} →</button>
+            </span>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <p class="footnote">{{ t('portal.nearby.footnote') }}</p>
+  </section>
 </template>
 
 <style scoped>
-.hero {
-  position: relative;
-  overflow: hidden;
-  border-radius: 1.9em;
-  background: linear-gradient(128deg, #073f4d 0%, #0a6268 55%, #0d887e 100%);
-  color: #fff;
-  padding: 2.3em 2.5em;
-  display: grid;
-  grid-template-columns: 1.35fr 0.65fr;
-  gap: 1.5em;
-  box-shadow: 0 20px 45px rgba(7, 75, 80, 0.2);
-  margin-bottom: 1.4em;
+.nearby-page { display: flex; flex-direction: column; gap: 14px; }
+.nearby-hero {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+  padding: 26px 28px; border-radius: 26px; color: #fff;
+  background:
+    radial-gradient(circle at 88% 12%, rgba(253, 230, 138, 0.26), transparent 34%),
+    linear-gradient(126deg, #073f4d 0%, #0a6268 56%, #0d887e 100%);
+  box-shadow: 0 18px 40px rgba(7, 75, 80, 0.18);
 }
-.hero::before {
-  content: "";
-  position: absolute;
-  right: -90px;
-  top: -120px;
-  width: 360px;
-  height: 360px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(117, 238, 215, 0.28), rgba(117, 238, 215, 0) 68%);
-}
-.hero::after {
-  content: "";
-  position: absolute;
-  right: 24%;
-  bottom: -160px;
-  width: 300px;
-  height: 300px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 203, 130, 0.2), rgba(255, 203, 130, 0) 68%);
-}
-.hero-copy, .hero-side { position: relative; z-index: 1; }
-.eyebrow {
-  display: inline-flex;
-  gap: 0.5em;
-  align-items: center;
-  font-weight: 700;
-  font-size: 0.78em;
-  letter-spacing: 0.13em;
-  color: #a5e5de;
-  text-transform: uppercase;
-}
-.eyebrow::before { content: ""; width: 1.7em; height: 2px; background: #ffcd86; border-radius: 2px; }
-.hero h1 { margin: 0.34em 0 0.32em; font-size: 2.25em; line-height: 1.34; font-weight: 800; letter-spacing: 0.005em; }
-.hero h1 em { font-style: normal; color: #ffd493; }
-.hero p { margin: 0; color: #d2efea; line-height: 1.85; max-width: 34em; font-size: 0.96em; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 0.65em; margin-top: 1.25em; }
-.hero-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35em;
-  background: #fff;
-  color: #075e62;
-  border-radius: 12px;
-  padding: 0.7em 1.15em;
+.eyebrow { display: inline-block; font-size: 0.72em; font-weight: 800; letter-spacing: 0.14em; color: #ffe9b0; margin-bottom: 6px; }
+.nearby-hero h1 { margin: 0 0 6px; font-size: clamp(1.5em, 2.7vw, 2.05em); line-height: 1.25; }
+.nearby-hero p { margin: 0; max-width: 48em; color: #d8f3ee; font-size: 0.92em; line-height: 1.7; }
+.hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.hero-actions :deep(.el-button) {
+  --el-button-bg-color: #f8fffd; --el-button-border-color: #f8fffd; --el-button-text-color: #0b5f5c;
+  --el-button-hover-bg-color: #e8fbf6; --el-button-hover-border-color: #e8fbf6; --el-button-hover-text-color: #084a48;
   font-weight: 800;
-  font-size: 0.95em;
-  box-shadow: 0 9px 22px rgba(0, 0, 0, 0.14);
 }
-.hero-side { display: flex; align-items: center; justify-content: center; }
-.hero-card {
-  width: 100%;
-  max-width: 315px;
-  background: rgba(255, 255, 255, 0.11);
-  border: 1px solid rgba(255, 255, 255, 0.21);
-  border-radius: 1.3em;
-  padding: 1.15em 1.2em;
-  backdrop-filter: blur(7px);
+.hero-link { color: #fff; font-size: 0.82em; font-weight: 800; text-decoration: none; white-space: nowrap; }
+.hero-link:hover { text-decoration: underline; }
+.reference-notice {
+  display: flex; gap: 9px; align-items: flex-start; padding: 11px 14px; border-radius: 14px;
+  border: 1px solid rgba(217, 119, 6, 0.35); background: rgba(254, 243, 199, 0.65); color: #7c4a03;
+  font-size: 0.84em; line-height: 1.65;
 }
-.hero-card small { display: block; color: #b6e8e2; font-size: 0.73em; letter-spacing: 0.1em; margin-bottom: 0.65em; }
-.journey { display: flex; flex-direction: column; gap: 0.55em; }
-.journey-row { display: flex; align-items: center; gap: 0.65em; font-size: 0.84em; color: #effffb; font-weight: 650; }
-.journey-row .jn {
-  width: 1.75em;
-  height: 1.75em;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: rgba(255, 255, 255, 0.16);
-  font-size: 0.76em;
-  font-weight: 800;
-  color: #ffe0ac;
-  flex: 0 0 auto;
+.notice-mark { font-size: 1.05em; line-height: 1.4; }
+.location-strip {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 9px 14px; border-radius: 12px;
+  border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text-2); font-size: 0.84em; line-height: 1.5;
 }
-.journey-row span:last-child { margin-left: auto; color: #a6dcd6; font-size: 0.76em; font-weight: 500; white-space: nowrap; }
-@media (max-width: 860px) {
-  .hero { grid-template-columns: 1fr; padding: 1.6em 1.3em; border-radius: 1.4em; }
-  .hero h1 { font-size: 1.8em; }
-  .hero-side { display: none; }
+.location-strip.ok { border-color: rgba(13, 148, 136, 0.35); background: rgba(13, 148, 136, 0.08); color: var(--color-brand-ink); }
+.location-strip.warn { border-color: rgba(217, 119, 6, 0.35); background: rgba(245, 158, 11, 0.08); color: #92400e; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
+.user-legend { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-weight: 700; white-space: nowrap; }
+.user-legend .user-dot { width: 10px; height: 10px; border-radius: 50%; background: #2563eb; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.45); display: inline-block; }
+.nearest-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap;
+  padding: 14px 18px; border-radius: 18px; border: 1.5px solid rgba(217, 119, 6, 0.45);
+  background: linear-gradient(120deg, rgba(254, 243, 199, 0.85), rgba(255, 255, 255, 0.9));
+  box-shadow: 0 8px 22px rgba(217, 119, 6, 0.1);
 }
-.book-info { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-.sold-out { color: var(--color-danger); font-weight: 600; }
-.p1b-home-rules { margin: 14px 0 2px; display: flex; flex-direction: column; gap: 8px; }
-.rule-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--color-text-2); font-size: .88em; }
-.home-credit-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 14px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); color: var(--color-text); }
-.credit-pill { padding: 3px 9px; border-radius: 7px; background: var(--color-success-soft, #e7f6ef); color: var(--color-success, #087f5b); font-size: .88em; }
-.credit-pill.restricted { background: var(--color-warning-soft); color: var(--color-warn); font-weight: 700; }
-.credit-explain { color: var(--color-text-2); font-size: .82em; }
-.credit-link { margin-left: auto; color: var(--color-brand-ink); font-size: .84em; font-weight: 700; text-decoration: none; }
+.nearest-copy { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-width: 0; }
+.nearest-tag { padding: 2px 10px; border-radius: 999px; background: #d97706; color: #fff; font-size: 0.76em; font-weight: 800; white-space: nowrap; }
+.nearest-copy strong { font-size: 1.05em; color: var(--color-text); }
+.nearest-meta { color: var(--color-text-2); font-size: 0.82em; line-height: 1.5; }
+.nearest-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nearby-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 16px; align-items: start; }
+.map-panel {
+  position: sticky; top: 86px; padding: 14px 14px 12px; border-radius: 22px;
+  border: 1px solid var(--color-border); background: var(--color-surface); box-shadow: 0 8px 22px rgba(15, 61, 58, 0.05);
+}
+.map-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; margin: 0 4px 10px; }
+.map-head h2 { margin: 0; font-size: 0.98em; color: var(--color-text); }
+.map-head span { color: var(--color-text-2); font-size: 0.76em; line-height: 1.5; }
+.nearby-list { display: flex; flex-direction: column; gap: 12px; min-height: 220px; }
+.list-title { margin: 2px 2px 0; font-size: 0.92em; color: var(--color-text); }
+.nearby-card {
+  position: relative; padding: 15px 16px; border-radius: 18px; border: 1.5px solid var(--color-border);
+  background: var(--color-surface); box-shadow: 0 6px 18px rgba(15, 61, 58, 0.05); cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+.nearby-card:hover, .nearby-card:focus-visible {
+  outline: none; border-color: var(--color-brand-2); transform: translateY(-2px); box-shadow: 0 12px 26px rgba(15, 61, 58, 0.1);
+}
+.nearby-card.nearest { border-color: rgba(217, 119, 6, 0.5); background: linear-gradient(180deg, rgba(255, 251, 235, 0.95), var(--color-surface) 46%); }
+.nearby-card.nearest::before {
+  content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 4px; border-radius: 0 4px 4px 0; background: #d97706;
+}
+.card-top { display: flex; align-items: flex-start; gap: 10px; }
+.rank {
+  flex: 0 0 auto; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px;
+  background: var(--color-bg-soft); color: var(--color-brand-ink); font-size: 0.76em; font-weight: 800;
+}
+.card-title { min-width: 0; flex: 1; }
+.card-title strong { display: block; font-size: 0.98em; line-height: 1.45; color: var(--color-text); }
+.tags { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 5px; }
+.grade-tag { border-radius: 6px; padding: 1px 7px; font-size: 0.7em; font-weight: 800; background: rgba(13, 148, 136, 0.12); color: var(--color-brand-ink); }
+.grade-tag.grade-TERTIARY_A { background: rgba(37, 99, 235, 0.12); color: #1d4ed8; }
+.grade-tag.grade-TERTIARY_B { background: rgba(14, 116, 144, 0.14); color: #0e7490; }
+.grade-tag.grade-TERTIARY { background: rgba(124, 58, 237, 0.12); color: #6d28d9; }
+.grade-tag.grade-SECONDARY_A { background: rgba(217, 119, 6, 0.14); color: #b45309; }
+.grade-tag.grade-SECONDARY_B { background: rgba(180, 83, 9, 0.14); color: #92400e; }
+.district { font-size: 0.72em; font-weight: 700; color: var(--color-text-2); background: var(--color-bg-soft); border-radius: 6px; padding: 1px 6px; }
+.nearest-badge { border-radius: 999px; padding: 1px 8px; font-size: 0.7em; font-weight: 800; white-space: nowrap; background: #fef3c7; color: #b45309; }
+.distance { flex: 0 0 auto; border-radius: 8px; padding: 3px 8px; background: rgba(37, 99, 235, 0.08); color: #1d4ed8; font-size: 0.76em; font-weight: 800; white-space: nowrap; }
+.address { margin: 9px 0 0; color: var(--color-text); font-size: 0.85em; line-height: 1.6; }
+.intro {
+  margin: 7px 0 0; color: var(--color-text-2); font-size: 0.79em; line-height: 1.65;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.card-foot {
+  margin-top: 11px; padding-top: 9px; border-top: 1px dashed var(--color-border); display: flex;
+  align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 0.78em;
+}
+.dept-count { color: var(--color-text-2); font-weight: 650; }
+.card-actions { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+.detail-link { border: 0; background: transparent; color: var(--color-text-2); font-family: inherit; font-size: 0.95em; font-weight: 700; cursor: pointer; padding: 0; }
+.detail-link:hover { color: var(--color-brand-ink); text-decoration: underline; }
+.book-link {
+  border: 1px solid var(--color-brand); background: var(--color-brand); color: #fff; border-radius: 999px;
+  padding: 4px 11px; font-family: inherit; font-size: 0.95em; font-weight: 800; cursor: pointer; transition: background 0.15s ease;
+}
+.book-link:hover { background: var(--color-brand-ink); border-color: var(--color-brand-ink); }
+.empty-state { padding: 28px 18px; border-radius: 18px; border: 1px dashed var(--color-border); background: var(--color-surface); text-align: center; color: var(--color-text-2); }
+.footnote { margin: 0; color: var(--color-text-2); font-size: 0.76em; line-height: 1.6; text-align: center; }
+@media (max-width: 980px) {
+  .nearby-grid { grid-template-columns: 1fr; }
+  .map-panel { position: static; }
+}
+@media (max-width: 640px) {
+  .nearby-hero { padding: 20px 18px; border-radius: 20px; }
+  .nearby-card { padding: 13px; }
+  .user-legend { margin-left: 0; }
+}
 </style>

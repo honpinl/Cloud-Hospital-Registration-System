@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.RealHospitalMapper">
+    <select id="listEnabled" resultType="com.neusoft.his.domain.RealHospital">
+        SELECT h.*,
+               (SELECT COUNT(*) FROM real_hospital_department d
+                 WHERE d.hospital_id = h.id AND d.enabled = 1) AS department_count
+        FROM real_hospital h
+        WHERE h.enabled = 1
+        ORDER BY h.display_order, h.id
+    </select>
+    <select id="selectById" resultType="com.neusoft.his.domain.RealHospital">
+        SELECT h.*,
+               (SELECT COUNT(*) FROM real_hospital_department d
+                 WHERE d.hospital_id = h.id AND d.enabled = 1) AS department_count
+        FROM real_hospital h
+        WHERE h.id = #{id} AND h.enabled = 1
+    </select>
+    <select id="listDepartmentsByHospitalId" resultType="com.neusoft.his.domain.RealHospitalDepartment">
+        SELECT d.*, dep.id AS booking_department_id
+        FROM real_hospital_department d
+        LEFT JOIN department dep ON dep.real_department_id = d.id AND dep.enabled = 1
+        WHERE d.hospital_id = #{hospitalId} AND d.enabled = 1
+        ORDER BY d.display_order, d.id
+    </select>
+    <select id="selectDepartmentById" resultType="com.neusoft.his.domain.RealHospitalDepartment">
+        SELECT d.*, dep.id AS booking_department_id
+        FROM real_hospital_department d
+        LEFT JOIN department dep ON dep.real_department_id = d.id AND dep.enabled = 1
+        WHERE d.id = #{id} AND d.enabled = 1
+    </select>
+</mapper>

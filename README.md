@@ -4,6 +4,8 @@
 > **组员确认入口（2026-12-29）**：本次定版为 **P1-B教学阶段验收通过**，基于远端`main`（保留张鹏飞AP-01药品目录维护）整合 RC1–RC5 导航/搜索与 P1-B 取号签到/同日提示/爽约信誉/替诊/ROOT医技维护，并补规则公开与个人信誉可见性。先看[交付与验收材料汇总](./docs/p1b-acceptance-20261229/README.md)（含截图、结果日志、确认步骤）。  
 > 注意：文末保留不同时间的阶段说明，其中较早的“待验收/尚未实现”只代表当时历史状态；当前状态以本提示及验收材料为准。所有规则参数仍是教学候选默认，待业务负责人正式确认；非生产系统。
 >
+> **最新范围锁定（2026-12-29，迁移 006；2026-12-30 更新首页与我的挂号位置查看）**：医院范围锁定 **成都市龙泉驿区、二级乙等及以上（6 家）**，预约挂号已基于这些医院的官方公开科室实现；公众端登录后首页为 **“离你最近的医院”**（定位后按直线距离排序并在地图上标出“我的位置”，点击医院才进入 `/booking/:hospitalId` 预约挂号页，按所选医院加载科室与教学模拟号源）；“我的挂号”新增 **“就诊位置”列与“查看位置”弹窗**，可直接查看已预约科室的官网公开楼栋/楼层/区域、位置说明、来源与高德导航（未公开则明确提示不编造房号）。医生、排班与号源仍为教学模拟虚构数据，不代表医院真实出诊；详见 4.12、4.13 与 [docs/成都真实医院参考数据说明.md](./docs/成都真实医院参考数据说明.md)。
+>
 > **评审整改（2026-12-29）：** 已按李陈继/胡开鑫反馈修复定时结算事务代理、替诊接受状态守卫、退费异常并发、医保令牌校验顺序、冷启动假无号、替诊枚举中文展示、ROOT角色菜单缺项与原API冒烟适配；详见[PR2评审整改说明](./docs/PR2评审整改说明.md)。因本机仅有JDK17，本文的Java21要求与`-Djava.version=17`验证口径严格区分。
 
 > 依据：《东软云医院挂号系统-需求优先级与开发路线图》V1.1 第 9.1 节「胡开鑫（项目负责人 / 公共底座 / 挂号收费 / 公众端）」、《立项与分工表》V1.1、《命名与模型约定》V1.2、《角色权限矩阵》V1.2、《需求规格说明书》V1.1。
@@ -183,6 +185,42 @@ shixun/
 - **查询**：`GET /api/staff/pharmacy/prescriptions`、`/{id}`、`/{id}/logs`、`/return-orders`、`/{id}`、`/{id}/logs`；`GET /api/staff/drugs`、`POST /api/staff/drugs`（新增，初始库存 0）、`PUT /api/staff/drugs/{id}`（改价/启停，AP-01 已确认归药房管理员）；`GET /api/staff/stock-flows?drugId=&flowType=&keyword=&limit=`。全部 `@RequireRole(RoleCode.PHARMACIST)`，其他角色 403、未登录 401。
 - **数据库约束**：`schema.sql` 药房表补 `chk_drug_price`、`chk_prescription_item_quantity/amount`、`chk_return_item_quantity`、`chk_stock_flow_type`（5 类白名单）、`chk_stock_flow_change`、`chk_stock_flow_balance`，`stock_flow` 增 `remark` 列与 `idx_stock_flow_occurred`；**已有数据库必须重新执行 `his/init-db.bat`**。
 - **前端**：`pages/staff/PharmacyWorkbench.vue`、`api/pharmacy.ts`、路由 `/staff/pharmacy/workbench`（`meta.roles=['PHARMACIST']`）、`StaffLayout` 菜单、`auth.defaultStaffPath` 直达、`zh-CN.ts`/`en-US.ts` 新增药房与枚举/日志词条。
+
+### 4.9 原虚构院区功能（已按需求移除）
+
+- 历史迁移 `003_hospital_campus.sql` 曾新增教学虚构的“东软云医院（主院区/高新院区/城东院区）”及院区公告、`department.hospital_id`。
+- 后续迁移 `005_remove_demo_hospitals.sql` 已删除 `hospital` / `hospital_announcement` 表与 `department.hospital_id`，并把原高新/城东模拟科室改名为“教学模拟内科/儿科/外科门诊”，不再显示任何虚构医院；“东软云医院”仅作为教学系统品牌名称保留。
+- 高德地图配置：仓库已内置 `his-frontend/.env`（含浏览器端公开的 `VITE_AMAP_KEY`，已在 `.gitignore` 中放行并提交到 GitHub），克隆仓库后无论本地 `npm run dev` 还是服务器执行 `npm run build` 都会自动加载并内嵌该 Key，无需再手工创建 `.env.local`。如需更换 Key、启用了安全密钥或临时覆盖，可在 `his-frontend/.env.local` 或部署环境变量中设置 `VITE_AMAP_KEY` / `VITE_AMAP_SECURITY_CODE`（`.env.local` 仍被忽略、不提交仓库）。未配置 Key 或高德脚本加载失败时会降级为本地示意图；由于前端 Key 会随页面公开，建议在高德控制台为 Key 配置域名白名单（如服务器域名、localhost）。
+
+### 4.10 成都真实医院参考（方案A试点，二甲及以上；历史，已由 006 替换为龙泉驿区口径）
+
+- **数据与迁移**：`db/migrations/004_real_hospital_directory.sql`（增量，不重置现有数据）新增 `real_hospital` 与 `real_hospital_department`；首批 6 家真实医院（5 家三甲 + 1 家二甲：四川大学华西医院、四川省人民医院、成都市第三人民医院、成都市第二人民医院、成都市妇女儿童中心医院、四川省第五人民医院），共 205 个官方公开科室条目，其中 37 个科室有医院官网公开的楼栋/楼层/区域位置。`schema.sql`/`data.sql` 基线同步并写入迁移记录。
+- **来源与边界**：只整理医院官网公开的科室列表及官方公开的楼栋/楼层/区域/诊室说明，逐条保存 `source_url` 和采集日期 `verified_at`（2026-12-29）；官网未公开固定诊室的科室 `locationPublished=false`，页面明确显示“官网未公开”，不编造房号。所有页面标注“不代表医院官方挂号信息，具体以现场指引/叫号屏为准”；教学模拟号源/排班仍为虚构数据，真实医院参考不参与挂号写库。
+- **接口**：`GET /api/public/real-hospitals?lat=&lng=`（可选按直线距离排序）、`GET /api/public/real-hospitals/{id}`（医院信息 + 科室列表 + 位置字段），游客可访问，只读。
+- **前端**：公众端 `/real-hospitals`（高德地图、定位最近、三甲/二甲筛选、免责声明）与 `/real-hospitals/:id`（医院信息、来源/采集日期、科室搜索与分类筛选、位置指引弹窗，字段对应院区/楼栋/楼层/区域/位置说明/建议路线/来源）；导航“真实医院”、首页真实医院入口可直接进入；`/hospitals` 与 `/hospitals/:id` 已重定向到真实医院参考路由。
+- **验证**：Maven 89/89（含真实医院 5 项测试，原 5 项虚构院区测试随代码删除）；真实医院接口 27/27；Chrome E2E `node e2e/real-hospitals.mjs` 7/7；临时库验证 `schema.sql + data.sql` 全新建库成功。详见 `docs/成都真实医院参考数据说明.md`。
+
+### 4.11 删除虚构院区，仅保留真实医院（迁移 005）
+
+- `005_remove_demo_hospitals.sql` 删除虚构院区表与 `department.hospital_id`；原模拟科室/医生/排班/既有挂号与通知历史保留为“教学模拟挂号”（非真实医院），科室名称去掉“高新/城东”虚构分院区字样。
+- 前端删除虚构院区选择/详情页与院区切换条；首页新增“成都真实医院参考已上线”入口与“本页预约挂号为教学模拟、不对应任何真实医院”提示；个人通知不再显示虚构院区字段；`/hospitals` 等旧地址自动重定向到 `/real-hospitals`。（004 的成都全市真实医院参考已在 006 中替换为龙泉驿区 6 家并接入模拟挂号，见 4.12）
+
+### 4.12 医院范围锁定龙泉驿区（二乙及以上），预约挂号基于真实医院实现（迁移 006）
+
+- **需求口径**：医院范围锁定 **成都市龙泉驿区**、等级 **二级乙等及以上**；预约挂号功能基于这些医院实现。004 的成都全市 6 家试点医院已整体替换。
+- **数据与迁移**：`db/migrations/006_longquanyi_hospitals_booking.sql` 将真实医院参考替换为龙泉驿区 6 家（4 家三级甲等 + 1 家三级乙等 + 1 家三级综合医院：区一医院、区中医医院、区妇幼保健院、四川省第三人民医院、四川省人民医院东院（龙泉院区）、成都长江医院），共 **222 个官网公开科室**（`real_hospital_department`）；`010_hospital_floor_locations.sql` 依据 2026-12-30 补充采集的官网楼层索引图，为区一医院 31 个（《住院部电梯楼层索引》，说明中注明未细分门诊/病区）、区中医医院 33 个（《门急诊医技楼索引》《住院楼索引》）、省三医院 24 个（《门诊楼层分布索引》）科室补充官方位置，加上长江医院 28 个（官网《住院部大楼》楼层索引），共 **116 个官网公开位置**；其余 106 个科室统一 `location_published=0`“官网未公开”，不编造房号/诊室。区二医院（已与区中医医院一体化运行并停止原院区服务）、成都航天医院（已并入省三医院）不单列；仅“二级综合”未核实到二乙等次的机构暂不纳入，口径详见 `docs/成都真实医院参考数据说明.md`。
+- **挂号与医院关联**：`department` 增加 `real_hospital_id`、`real_department_id`（外键关联真实医院/公开科室，`real_department_id` 唯一），为 142 个可预约临床/专科科室生成教学模拟挂号科室、142 个教学医生（`lq_doc_001..142` / `LQD001..142`，统一演示口令 `Doctor@2026`）与 14 天相对日期排班共 1988 条；旧教学临床科室及 91 条排班停用并保留历史挂号/通知/账号。医生、排班、号源仍为教学模拟虚构数据，不代表医院真实出诊。
+- **后端**：`GET /api/public/departments?realHospitalId=`、`GET /api/public/schedules?realHospitalId=`、`GET /api/staff/schedules?realHospitalId=` 按医院过滤并带医院归属；`RealHospitalDepartmentVO.bookingDepartmentId` 标识可进入模拟挂号的科室；`ScheduleVO`、`RegistrationVO` 追加 `realHospitalId, realDepartmentId, realHospitalNameZh, realHospitalNameEn`，`RegistrationVO` 另追加 `location`（`RegistrationLocationVO`：医院名称/地址/电话/经纬度 + 官方科室名称 + `published` + 楼栋/楼层/区域/位置说明双语 + 官网来源与采集日期；历史未关联医院的挂号为 `null`）；模拟短信与就医指引按医院归属展示（有官网公开位置才展示位置参考）。新增 `TeachingScheduleAppService` / `TeachingScheduleJobs`：应用启动时及每小时为已关联真实医院的教学科室医生补齐“今天起 14 天内”缺失日期的排班（按 2026-12-29 起单双日交替上午/下午，每场 20 号，挂号费沿用医生最近排班；不覆盖已有排班/停诊/余号），避免相对日期种子过期后无号可约。
+- **前端**：公众端首页 `/` = **“离你最近的医院”**：自动请求浏览器定位，按直线距离排序 6 家医院，高德地图（或降级示意图）用蓝点“我的位置”标出用户位置，展示最近医院横幅与 6 张医院卡片；点击最近医院按钮、医院卡片或地图标记才进入 `/booking/:hospitalId` 预约挂号页（`RegistrationExplorer` 按该医院公开科室展示教学模拟号源与预约，支持 `realDepartment` 预选科室）；登录后默认落到 `/` 附近医院首页，游客点预约跳登录并携带 `redirect=/booking/...` 回跳；旧链接 `/?hospital=ID` 自动跳 `/booking/ID`；`/real-hospitals` 列表/详情页的“预约挂号（教学模拟）”“预约该科室（模拟）”均进入 `/booking/:id`；`/my-registrations` 新增“预约医院（教学模拟）”列、“就诊位置”列与“查看位置”弹窗（已公开显示楼栋·楼层·区域摘要与位置详情/来源/导航，未公开提示官网未公开并给医院地址/电话/导航，历史挂号提示无医院位置）；全部文案保持“龙泉驿区 / 二乙及以上”和教学模拟边界说明。
+- **验证**：Maven **102/102**（已合并远端 PR #8 的 ABC 报告审核/优待政策/审方/患者版小结；含此前 `ScheduleAppServiceTest` 3 项与本次 `TeachingScheduleAppServiceTest` 1 项）；Chrome E2E `node e2e/real-hospitals.mjs` **16/16**（含附近医院首页、地图“我的位置”标记、点击医院进入预约、登录后第一眼附近医院、区一医院楼层索引位置展示、完整预约→我的挂号“就诊位置”列/“查看位置”弹窗→未公开位置弹窗→就医指引→退号→短信）；`node e2e/registration-explorer.mjs` **8/8**；临时新库 `schema.sql + data.sql` 验证 6 家 / 222 科室 / **116 公开位置** / 142 可预约科室 / 1988 排班且旧临床科室与排班停用、迁移记录 001~010 齐全；本地库 `update-db.bat --no-pause` 依次应用 006~010 成功并保留历史挂号；启动后滚动排班任务自动补齐缺失日期。详见 `docs/成都真实医院参考数据说明.md`。
+
+### 4.13 “我的挂号”查看已预约科室具体位置 + 官网楼层索引补充（迁移 010）
+
+- **需求**：用户希望在“我的挂号”中直接查看已预约挂号科室的具体位置；同时把医院官网公开楼层索引图中明确列出的科室位置补充入库。
+- **数据**：`db/migrations/010_hospital_floor_locations.sql` 更新 88 个科室位置（区一医院 31 个《住院部电梯楼层索引》、区中医医院 33 个《门急诊医技楼索引》+《住院楼索引》、省三医院 24 个《门诊楼层分布索引》），并将索引未列出的 16 个科室恢复为“官网未公开”说明；跨楼栋/多楼层与“住院部电梯楼层索引未细分门诊/病区”等口径全部写入 `location_note`，不编造房号/诊室；`data.sql` 同步为 222 科室 / 116 公开位置 / 001~010 迁移记录。
+- **后端**：`RegistrationMapper.xml` 联表 `real_hospital` 与 `real_hospital_department`，`RegistrationVO.location` 随“我的挂号”列表/详情返回（含医院地址、电话、经纬度、科室位置、来源链接、采集日期）；`VisitGuideAppService` 就医指引保持原有逻辑。
+- **前端**：`PortalMyRegistrations.vue` 新增“就诊位置”列（已公开：`楼栋 · 楼层` + `科室/区域`；未公开：`官网未公开固定位置`；历史挂号：`历史教学挂号（无医院位置）`）与“查看位置”弹窗：展示预约医院/科室、楼栋/楼层/区域、位置说明、位置来源链接、采集日期、医院地址/电话，提供“高德地图导航到院”与“查看医院公开信息”（`/real-hospitals/:id`）；未公开时给出明确提示与医院地址/电话/导航，不显示编造楼层。
+- **验证**：E2E `node e2e/real-hospitals.mjs` 16/16（新增已公开位置的长江医院呼吸内科与未公开位置的妇幼保健院两条链路检查）；`node e2e/registration-explorer.mjs` 8/8；Maven 102/102；临时新库导入 `schema.sql + data.sql` 通过（6 家 / 222 官方科室 / 116 公开位置 / 142 可预约科室 / 142 医生 / 1988 排班）；本地已有库应用 010 成功并保留用户挂号记录。
 
 ## 5. 测试与验收证据
 

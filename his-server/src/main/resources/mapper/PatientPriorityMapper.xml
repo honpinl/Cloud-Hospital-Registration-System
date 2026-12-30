@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.PatientPriorityMapper">
+    <insert id="insert" parameterType="com.neusoft.his.domain.PatientPriorityApplication"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO patient_priority_application (
+            application_no, patient_id, applicant_account_id, policy_code, policy_name_zh, policy_name_en,
+            condition_snapshot_zh, condition_snapshot_en, declared_statement, declaration_confirmed,
+            approval_mode, status, submitted_at, ended_at
+        ) VALUES (
+            #{applicationNo}, #{patientId}, #{applicantAccountId}, #{policyCode}, #{policyNameZh}, #{policyNameEn},
+            #{conditionSnapshotZh}, #{conditionSnapshotEn}, #{declaredStatement}, #{declarationConfirmed},
+            #{approvalMode}, #{status}, #{submittedAt}, #{endedAt}
+        )
+    </insert>
+    <select id="selectById" resultType="com.neusoft.his.domain.PatientPriorityApplication">
+        SELECT * FROM patient_priority_application WHERE id = #{id}
+    </select>
+    <select id="selectByIdForUpdate" resultType="com.neusoft.his.domain.PatientPriorityApplication">
+        SELECT * FROM patient_priority_application WHERE id = #{id} FOR UPDATE
+    </select>
+    <select id="selectActiveByPatientId" resultType="com.neusoft.his.domain.PatientPriorityApplication">
+        SELECT * FROM patient_priority_application WHERE patient_id = #{patientId} AND status = 'APPROVED'
+    </select>
+    <select id="listByPatientId" resultType="com.neusoft.his.domain.PatientPriorityApplication">
+        SELECT * FROM patient_priority_application WHERE patient_id = #{patientId}
+        ORDER BY submitted_at DESC, id DESC
+    </select>
+    <update id="replaceActive">
+        UPDATE patient_priority_application SET status = 'REPLACED', ended_at = #{endedAt}
+        WHERE patient_id = #{patientId} AND status = 'APPROVED'
+    </update>
+    <update id="withdraw">
+        UPDATE patient_priority_application SET status = 'WITHDRAWN', ended_at = #{endedAt}
+        WHERE id = #{id} AND patient_id = #{patientId} AND status = 'APPROVED'
+    </update>
+    <insert id="insertEvent">
+        INSERT INTO patient_priority_event (
+            application_id, patient_id, action, from_status, to_status, actor_account_id, note
+        ) VALUES (
+            #{applicationId}, #{patientId}, #{action}, #{fromStatus}, #{toStatus}, #{actorAccountId}, #{note}
+        )
+    </insert>
+</mapper>

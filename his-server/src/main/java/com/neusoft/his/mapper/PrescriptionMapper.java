@@ -11,6 +11,11 @@ public interface PrescriptionMapper {
     Prescription selectByIdForUpdate(@Param("id") Long id);
     /** 范天辰医生域：开立处方时插入主单。 */
     int insert(Prescription prescription);
+    /** A2：新处方提交即创建待药师审方v1；旧种子没有审方记录时按历史兼容处理。 */
+    int insertPendingReview(@Param("prescriptionId") Long prescriptionId, @Param("doctorId") Long doctorId,
+                            @Param("submittedAt") java.time.LocalDateTime submittedAt);
+    /** A2收费/发药门禁：NULL=历史无审方记录；非APPROVED必须拒绝。 */
+    String selectLatestReviewStatus(@Param("prescriptionId") Long prescriptionId);
     /** 范天辰医生域：按挂号单列出本人诊次的正式处方。 */
     List<Prescription> listByRegistrationId(@Param("registrationId") Long registrationId);
     int update(Prescription prescription);

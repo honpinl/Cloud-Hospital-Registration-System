@@ -220,6 +220,8 @@ public class PrescriptionAppService {
         prescription.setCreatedAt(now);
         prescription.setUpdatedAt(now);
         prescriptionMapper.insert(prescription);
+        // A2：新处方在同一事务内进入待药师审方v1；历史种子无审方记录按兼容放行。
+        prescriptionMapper.insertPendingReview(prescription.getId(), doctor.getId(), now);
 
         List<CreateSettlementCommand.ChargeItemCommand> chargeItems = new ArrayList<>();
         for (PrescriptionItem item : items) {

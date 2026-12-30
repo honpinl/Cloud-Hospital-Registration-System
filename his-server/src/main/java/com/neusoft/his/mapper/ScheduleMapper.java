@@ -11,7 +11,8 @@ public interface ScheduleMapper {
     List<Schedule> listAvailable(@Param("departmentId") Long departmentId,
                                  @Param("doctorId") Long doctorId,
                                  @Param("workDate") LocalDate workDate,
-                                 @Param("period") String period);
+                                 @Param("period") String period,
+                                 @Param("realHospitalId") Long realHospitalId);
     Schedule selectById(@Param("id") Long id);
     Schedule selectByIdForUpdate(@Param("id") Long id);
     int decrementSlot(@Param("id") Long id);
@@ -25,4 +26,6 @@ public interface ScheduleMapper {
     int updateSlots(@Param("id") Long id, @Param("totalSlots") Integer totalSlots,
                     @Param("remainingSlots") Integer remainingSlots);
     int updateEnabled(@Param("id") Long id, @Param("enabled") Boolean enabled);
+    /** 为已关联真实医院的教学模拟科室医生补齐指定相对日期的缺失排班（只补当天完全没有排班的医生；不覆盖停诊/调整）。 */
+    int ensureRollingScheduleForOffset(@Param("offset") int offset);
 }

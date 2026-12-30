@@ -1,3 +1,4 @@
+// 已过时（迁移 006 之后）：本脚本对应旧“教学分类树”挂号导航（specialty-roots / 十类一级分类）；当前龙泉驿区医院范围挂号导航回归见 e2e/real-hospitals.mjs 与 e2e/registration-explorer.mjs。
 // RC4 公众挂号体验回归：分类不展示聚合余号/下级数量；切换目录保持滚动位置和页面高度；
 // 模糊搜索支持部分字、跨字、少量错字及医生名，不显示汇总数字，最终仍进入真实号源表。
 import { chromium } from 'playwright-core'

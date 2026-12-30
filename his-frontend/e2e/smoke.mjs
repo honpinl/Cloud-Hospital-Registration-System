@@ -24,16 +24,25 @@ async function waitMessage(text) {
 }
 
 try {
-  // 1. 公众端新版分科挂号导航（旧全表/全部科室/全科兜底均已删除）
-  await page.goto(BASE + '/', { waitUntil: 'networkidle' })
+  // 1. 公众端首页 = 离你最近的医院（地图 + 6 家医院列表）；点击医院才进入该院预约挂号页
+  await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' })
+  await page.locator('[data-testid="nearby-hospitals-page"]').waitFor({ timeout: 12000 })
+  await page.locator('[data-testid^="nearby-hospital-card-"]').first().waitFor({ timeout: 12000 })
+  const nearbyCards = await page.locator('[data-testid^="nearby-hospital-card-"]').count()
+  if (nearbyCards !== 6) fail(`expected 6 nearby hospital cards, got ${nearbyCards}`)
+  if (!(await page.locator('.nearby-hero h1').innerText()).includes('离你最近的医院')) fail('home should be the nearest-hospital screen')
+  if (await page.locator('[data-testid="registration-explorer"]').count() !== 0) fail('booking explorer must not be shown before choosing a hospital')
+  ok('public home renders nearest-hospital landing: 6 Longquanyi hospitals with map; booking explorer opens after choosing a hospital')
+  await page.screenshot({ path: path.join(shotsDir, 'portal-home.png'), fullPage: false })
+  await page.locator('[data-testid="nearby-hospital-card-1"]').click()
+  await page.waitForURL((u) => new URL(u).pathname === '/booking/1', { timeout: 10000 })
   const explorer = page.locator('[data-testid="registration-explorer"]')
   await explorer.locator('[data-testid="registration-date-strip"] .date-card').first().waitFor({ timeout: 10000 })
-  const categoryTexts = (await explorer.locator('.category-chip strong').allInnerTexts()).map((x) => x.trim())
+  const categoryTexts = (await explorer.locator('[data-testid="department-category-chips"] .category-chip strong').allInnerTexts()).map((x) => x.trim())
   const dateCards = await explorer.locator('[data-testid="registration-date-strip"] .date-card').count()
-  if (dateCards !== 7 || categoryTexts.length !== 10 || categoryTexts[0] !== '内科' || !categoryTexts.includes('康复医学科')) fail(`new public registration explorer unexpected: ${categoryTexts} / ${dateCards}`)
+  if (dateCards !== 7 || categoryTexts.length !== 7 || categoryTexts[0] !== '全部' || !categoryTexts.includes('内科') || !categoryTexts.includes('中医')) fail(`hospital-scoped registration explorer unexpected: ${categoryTexts} / ${dateCards}`)
   if (await page.locator('.el-table').count() !== 0) fail('legacy public schedule table is still rendered')
-  ok('public home renders guided registration: 10 top-level categories and 7-day availability strip')
-  await page.screenshot({ path: path.join(shotsDir, 'portal-home.png'), fullPage: false })
+  ok('clicked 区一医院 → /booking/1 renders hospital-scoped explorer: ALL + 6 category chips and 7-day availability strip')
 
   // 2. 公众登录（原型风格分栏登录页）
   await page.getByRole('button', { name: '登录', exact: true }).click()
@@ -57,9 +66,14 @@ try {
   await page.locator('#login-submit').click()
   await page.waitForURL(BASE + '/', { timeout: 10000 })
   await page.getByText('王建国').first().waitFor({ timeout: 10000 })
-  ok('public login and header shows account name')
+  // 登录后第一眼为“离你最近的医院”首页，点击区一医院进入预约挂号页
+  await page.locator('[data-testid="nearby-hospitals-page"]').waitFor({ timeout: 12000 })
+  await page.locator('[data-testid="nearby-hospital-card-1"]').click()
+  await page.waitForURL((u) => new URL(u).pathname === '/booking/1', { timeout: 10000 })
+  await page.locator('[data-testid="registration-date-strip"] .date-card').first().waitFor({ timeout: 10000 })
+  ok('public login lands on nearest-hospital home and header shows account name; choosing a hospital opens its booking page')
 
-  // 3. 线上预约（不预付）：新导航默认内科今日→陈医生→上午号源
+  // 3. 线上预约（不预付）：默认科室今日有号→教学模拟医生→可预约时段
   const doctorCard = explorer.locator('[data-testid="registration-doctors"] .doctor-card').first()
   await doctorCard.locator('.doctor-card-head').click()
   await doctorCard.locator('[data-testid="doctor-slot-details"]').getByRole('button', { name: '预约', exact: true }).first().click()
