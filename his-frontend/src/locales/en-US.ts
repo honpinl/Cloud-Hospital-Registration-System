@@ -1161,7 +1161,7 @@ export default {
   "portal.hospital.campusLegend": "Hospitals",
   "portal.hospital.mapAria": "Longquanyi hospital distribution and my location map",
   "portal.hospital.mapLoading": "Loading AMap…",
-  "portal.hospital.mapFallback": "AMap key is not configured; showing a schematic map of Longquanyi hospitals. Set VITE_AMAP_KEY in his-frontend/.env.local to enable AMap.",
+  "portal.hospital.mapFallback": "AMap key is not configured or failed to load; showing a schematic map of Longquanyi hospitals. The repository's his-frontend/.env already includes a key; set VITE_AMAP_KEY in .env.local or environment variables to override.",
   "portal.hospital.viewDetail": "View notices & book",
   "portal.hospital.backToList": "Back to campus selection",
   "portal.hospital.loading": "Loading campuses…",

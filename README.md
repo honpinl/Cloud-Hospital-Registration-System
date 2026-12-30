@@ -190,7 +190,7 @@ shixun/
 
 - 历史迁移 `003_hospital_campus.sql` 曾新增教学虚构的“东软云医院（主院区/高新院区/城东院区）”及院区公告、`department.hospital_id`。
 - 后续迁移 `005_remove_demo_hospitals.sql` 已删除 `hospital` / `hospital_announcement` 表与 `department.hospital_id`，并把原高新/城东模拟科室改名为“教学模拟内科/儿科/外科门诊”，不再显示任何虚构医院；“东软云医院”仅作为教学系统品牌名称保留。
-- 高德 Key 配置仍有效：复制 `his-frontend/.env.example` 为 `his-frontend/.env.local` 填 `VITE_AMAP_KEY`（如启用安全密钥再填 `VITE_AMAP_SECURITY_CODE`），重启 Vite；`.env.local` 已被忽略，不提交仓库。
+- 高德地图配置：仓库已内置 `his-frontend/.env`（含浏览器端公开的 `VITE_AMAP_KEY`，已在 `.gitignore` 中放行并提交到 GitHub），克隆仓库后无论本地 `npm run dev` 还是服务器执行 `npm run build` 都会自动加载并内嵌该 Key，无需再手工创建 `.env.local`。如需更换 Key、启用了安全密钥或临时覆盖，可在 `his-frontend/.env.local` 或部署环境变量中设置 `VITE_AMAP_KEY` / `VITE_AMAP_SECURITY_CODE`（`.env.local` 仍被忽略、不提交仓库）。未配置 Key 或高德脚本加载失败时会降级为本地示意图；由于前端 Key 会随页面公开，建议在高德控制台为 Key 配置域名白名单（如服务器域名、localhost）。
 
 ### 4.10 成都真实医院参考（方案A试点，二甲及以上；历史，已由 006 替换为龙泉驿区口径）
 

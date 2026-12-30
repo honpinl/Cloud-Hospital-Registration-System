@@ -1161,7 +1161,7 @@ export default {
   "portal.hospital.campusLegend": "医院",
   "portal.hospital.mapAria": "龙泉驿区医院分布与我的位置地图",
   "portal.hospital.mapLoading": "正在加载高德地图…",
-  "portal.hospital.mapFallback": "高德地图未配置 Key，当前为龙泉驿区医院分布示意图（在 his-frontend/.env.local 配置 VITE_AMAP_KEY 后自动启用高德地图）",
+  "portal.hospital.mapFallback": "高德地图未配置 Key 或加载失败，当前为龙泉驿区医院分布示意图（仓库 his-frontend/.env 已内置 Key，也可用 .env.local 或环境变量配置 VITE_AMAP_KEY 后自动启用高德地图）",
   "portal.hospital.viewDetail": "查看院区消息与挂号",
   "portal.hospital.backToList": "返回院区选择",
   "portal.hospital.loading": "正在加载院区…",
