@@ -3,6 +3,7 @@ package com.neusoft.his.controller;
 import com.neusoft.his.app.PatientAccountAppService;
 import com.neusoft.his.auth.RequirePublic;
 import com.neusoft.his.common.RestBean;
+import com.neusoft.his.dto.ForgotPasswordCommand;
 import com.neusoft.his.dto.PublicLoginCommand;
 import com.neusoft.his.dto.PublicRegisterCommand;
 import com.neusoft.his.support.MessageService;
@@ -30,6 +31,13 @@ public class PublicAuthController {
     @PostMapping("/login")
     public RestBean<PublicLoginVO> login(@RequestBody PublicLoginCommand command) {
         return RestBean.ok(patientAccountAppService.login(command), messageService.resolve("common.success"));
+    }
+
+    /** 忘记密码（教学演示）：无需短信/邮箱验证，凭公众账号登录名直接设置新密码。 */
+    @PostMapping("/forgot-password")
+    public RestBean<Object> forgotPassword(@RequestBody ForgotPasswordCommand command) {
+        patientAccountAppService.resetPassword(command);
+        return RestBean.ok((Object) null, messageService.resolve("account.password.reset"));
     }
 
     @PostMapping("/logout")

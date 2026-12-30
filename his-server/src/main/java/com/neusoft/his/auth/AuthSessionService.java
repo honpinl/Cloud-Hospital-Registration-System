@@ -56,6 +56,17 @@ public class AuthSessionService {
         }
     }
 
+    /** 使某个账号在指定通道下的全部令牌失效（如忘记密码重置成功后）。 */
+    public void revokeAccountSessions(Long accountId, String channel) {
+        if (accountId == null || channel == null) {
+            return;
+        }
+        tokens.entrySet().removeIf(entry -> {
+            TokenRef ref = entry.getValue();
+            return ref != null && accountId.equals(ref.accountId()) && channel.equals(ref.channel());
+        });
+    }
+
     private void purgeExpired(long now) {
         tokens.entrySet().removeIf(entry -> entry.getValue().expiresAt() <= now);
     }
