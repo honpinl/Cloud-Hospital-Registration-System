@@ -8,12 +8,15 @@ import { getMyVisitGuide } from '../../api/p1'
 import { getMyCredits, recordMyAttendance } from '../../api/p1b'
 import RuleInfoButton from '../../components/RuleInfoButton.vue'
 import { loadP1bPolicy } from '../../utils/p1bRules'
+import { amapNavigationUrl } from '../../utils/hospital'
 
 const { t, locale } = useI18n()
 const list = ref<any[]>([])
 const loading = ref(false)
 const statusFilter = ref('')
 const showRule = ref(false)
+const locationVisible = ref(false)
+const locationRow = ref<any>(null)
 
 const cancelVisible = ref(false)
 const cancelTarget = ref<any>(null)
@@ -29,6 +32,32 @@ const todayKey = (() => { const d = new Date(); return `${d.getFullYear()}-${Str
 
 function localizedPair(zh: string | null, en: string | null): string {
   return (locale.value === 'en-US' ? en || zh : zh || en) || '-'
+}
+
+function locField(loc: any, key: string): string {
+  if (!loc) return ''
+  const zh = loc[`${key}Zh`]
+  const en = loc[`${key}En`]
+  return (locale.value === 'en-US' ? en || zh : zh || en) || ''
+}
+
+function locationSummary(loc: any): string {
+  if (!loc || !loc.published) return ''
+  return [locField(loc, 'building'), locField(loc, 'floor'), locField(loc, 'area')].filter(Boolean).join(' · ')
+}
+
+function locationAmapUrl(loc: any): string {
+  return amapNavigationUrl({
+    longitude: loc.longitude,
+    latitude: loc.latitude,
+    nameZh: loc.hospitalNameZh,
+    addressZh: loc.hospitalAddressZh
+  })
+}
+
+function openLocation(row: any) {
+  locationRow.value = row
+  locationVisible.value = true
 }
 
 async function openGuide(row: any) {
@@ -149,6 +178,21 @@ onMounted(async () => { await loadP1bPolicy(); await load() })
       <el-table-column :label="t('portal.reg.dept')" min-width="130">
         <template #default="{ row }">{{ locale === 'en-US' ? row.departmentNameEn : row.departmentNameZh }}</template>
       </el-table-column>
+      <el-table-column :label="t('portal.reg.location')" min-width="210">
+        <template #default="{ row }">
+          <div v-if="row.location" class="loc-cell" :data-testid="`my-reg-location-${row.registrationNo}`">
+            <template v-if="row.location.published">
+              <div class="loc-main">{{ locField(row.location, 'building') }} · {{ locField(row.location, 'floor') }}</div>
+              <div class="loc-sub">{{ locField(row.location, 'area') }}</div>
+            </template>
+            <el-tag v-else size="small" type="warning" effect="plain">{{ t('portal.reg.locationUnpublished') }}</el-tag>
+            <el-button link type="primary" size="small" :data-testid="`my-reg-view-location-${row.registrationNo}`" @click="openLocation(row)">
+              {{ t('portal.reg.viewLocation') }}
+            </el-button>
+          </div>
+          <span v-else class="hint" :data-testid="`my-reg-location-${row.registrationNo}`">{{ t('portal.reg.locationLegacy') }}</span>
+        </template>
+      </el-table-column>
       <el-table-column :label="t('portal.reg.doctor')" min-width="110">
         <template #default="{ row }">{{ locale === 'en-US' ? row.doctorNameEn : row.doctorNameZh }}</template>
       </el-table-column>
@@ -247,6 +291,93 @@ onMounted(async () => { await loadP1bPolicy(); await load() })
       </template>
     </div>
   </el-dialog>
+
+  <el-dialog v-model="locationVisible" :title="t('portal.reg.locationDialogTitle')" width="700px">
+    <div v-if="locationRow" data-testid="my-reg-location-dialog">
+      <el-alert type="warning" :closable="false" show-icon :title="t('portal.reg.locationDemoNotice')" style="margin-bottom: 12px" />
+      <template v-if="locationRow.location">
+        <div class="rule-box">
+          <div><strong>{{ locationRow.registrationNo }}</strong> · {{ localizedPair(locationRow.departmentNameZh, locationRow.departmentNameEn) }}</div>
+          <div>{{ locationRow.workDate }} {{ t(`period.${locationRow.period}`) }} · {{ localizedPair(locationRow.doctorNameZh, locationRow.doctorNameEn) }}</div>
+        </div>
+        <template v-if="locationRow.location.published">
+          <div class="loc-hero" data-testid="location-published-box">
+            <div class="loc-hero-head">
+              <el-tag type="success" size="small" effect="plain">{{ t('portal.reg.locationPublishedTag') }}</el-tag>
+              <span class="loc-hero-hospital">{{ localizedPair(locationRow.location.hospitalNameZh, locationRow.location.hospitalNameEn) }}</span>
+            </div>
+            <div class="loc-hero-main" data-testid="location-summary">{{ locationSummary(locationRow.location) }}</div>
+          </div>
+          <el-descriptions :column="2" border>
+            <el-descriptions-item :label="t('portal.reg.locationDepartment')" :span="2">
+              <span data-testid="location-department">{{ localizedPair(locationRow.location.departmentNameZh, locationRow.location.departmentNameEn) }}</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('portal.reg.locationBuilding')">
+              <span data-testid="location-building">{{ locField(locationRow.location, 'building') || '-' }}</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('portal.reg.locationFloor')">
+              <span data-testid="location-floor">{{ locField(locationRow.location, 'floor') || '-' }}</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('portal.reg.locationArea')" :span="2">
+              <span data-testid="location-area">{{ locField(locationRow.location, 'area') || '-' }}</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('portal.reg.locationAddress')" :span="2">
+              <span data-testid="location-address">{{ localizedPair(locationRow.location.hospitalAddressZh, locationRow.location.hospitalAddressEn) }}</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('portal.reg.locationPhone')">
+              <span data-testid="location-phone">{{ locationRow.location.hospitalPhone || '-' }}</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('portal.reg.locationVerifiedAt')">
+              <span data-testid="location-verified-at">{{ locationRow.location.verifiedAt || '-' }}</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('portal.reg.locationNote')" :span="2">
+              <span data-testid="location-note">{{ locField(locationRow.location, 'note') || '-' }}</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('portal.reg.locationSource')" :span="2">
+              <a v-if="locationRow.location.sourceUrl" :href="locationRow.location.sourceUrl" target="_blank" rel="noopener noreferrer" data-testid="location-source-link">{{ t('portal.reg.locationSourceLink') }}</a>
+              <span v-else>-</span>
+            </el-descriptions-item>
+          </el-descriptions>
+          <el-alert type="info" :closable="false" show-icon :title="t('portal.reg.locationPublishedNotice')" style="margin-top: 12px" />
+        </template>
+        <template v-else>
+          <el-alert type="info" :closable="false" show-icon :title="t('portal.reg.locationUnpublishedNotice')" style="margin-bottom: 12px" data-testid="location-unpublished-alert" />
+          <el-descriptions :column="2" border>
+            <el-descriptions-item :label="t('portal.reg.locationDepartment')" :span="2">
+              <span data-testid="location-department">{{ localizedPair(locationRow.location.departmentNameZh, locationRow.location.departmentNameEn) }}</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('portal.reg.locationAddress')" :span="2">
+              <span data-testid="location-address">{{ localizedPair(locationRow.location.hospitalAddressZh, locationRow.location.hospitalAddressEn) }}</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('portal.reg.locationPhone')">
+              <span data-testid="location-phone">{{ locationRow.location.hospitalPhone || '-' }}</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('portal.reg.locationVerifiedAt')">
+              <span data-testid="location-verified-at">{{ locationRow.location.verifiedAt || '-' }}</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('portal.reg.locationNote')" :span="2">
+              <span data-testid="location-note">{{ locField(locationRow.location, 'note') || '-' }}</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('portal.reg.locationSource')" :span="2">
+              <a v-if="locationRow.location.sourceUrl" :href="locationRow.location.sourceUrl" target="_blank" rel="noopener noreferrer" data-testid="location-source-link">{{ t('portal.reg.locationSourceLink') }}</a>
+              <span v-else>-</span>
+            </el-descriptions-item>
+          </el-descriptions>
+        </template>
+        <div class="loc-actions">
+          <a class="el-button el-button--primary" :href="locationAmapUrl(locationRow.location)" target="_blank" rel="noopener noreferrer" data-testid="location-amap-link">{{ t('portal.reg.locationNavigate') }}</a>
+          <router-link class="el-button" :to="`/real-hospitals/${locationRow.location.hospitalId}`" data-testid="location-hospital-link" @click="locationVisible = false">{{ t('portal.reg.locationHospitalInfo') }}</router-link>
+        </div>
+      </template>
+      <template v-else>
+        <div class="rule-box">
+          <div><strong>{{ locationRow.registrationNo }}</strong> · {{ localizedPair(locationRow.departmentNameZh, locationRow.departmentNameEn) }}</div>
+          <div>{{ locationRow.workDate }} {{ t(`period.${locationRow.period}`) }} · {{ localizedPair(locationRow.doctorNameZh, locationRow.doctorNameEn) }}</div>
+        </div>
+        <el-alert type="info" :closable="false" show-icon :title="t('portal.reg.locationLegacyNotice')" data-testid="location-legacy-alert" />
+      </template>
+    </div>
+  </el-dialog>
 </template>
 
 <style scoped>
@@ -255,4 +386,13 @@ onMounted(async () => { await loadP1bPolicy(); await load() })
 .cancel-cell { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .guide-steps-title { margin: 16px 0 6px; font-size: var(--font-size-body); }
 .guide-steps { margin: 0; padding-left: 1.4em; line-height: 1.8; }
+.loc-cell { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.loc-main { font-weight: 650; line-height: 1.4; }
+.loc-sub { font-size: 0.85em; color: var(--color-text-secondary); line-height: 1.4; }
+.loc-hero { border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+.loc-hero-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 0.86em; color: #1e3a8a; }
+.loc-hero-hospital { font-weight: 600; }
+.loc-hero-main { font-size: 1.15em; font-weight: 700; color: #1e40af; line-height: 1.5; }
+.loc-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.loc-actions a { text-decoration: none; }
 </style>

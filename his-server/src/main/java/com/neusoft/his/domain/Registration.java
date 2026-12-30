@@ -46,11 +46,29 @@ public class Registration {
     private String schedulePeriod;
     private String patientDocumentNo;
     private String patientPhone;
-    // 关联的真实医院参考（来自 department.real_hospital_id）
+    // 关联的真实医院参考（来自 department.real_hospital_id / real_department_id）
     private Long realHospitalId;
     private Long realDepartmentId;
     private String realHospitalNameZh;
     private String realHospitalNameEn;
+    private String realHospitalAddressZh;
+    private String realHospitalAddressEn;
+    private String realHospitalPhone;
+    private BigDecimal realHospitalLongitude;
+    private BigDecimal realHospitalLatitude;
+    private String realDepartmentNameZh;
+    private String realDepartmentNameEn;
+    private Boolean realDepartmentLocationPublished;
+    private String realDepartmentBuildingZh;
+    private String realDepartmentBuildingEn;
+    private String realDepartmentFloorZh;
+    private String realDepartmentFloorEn;
+    private String realDepartmentAreaZh;
+    private String realDepartmentAreaEn;
+    private String realDepartmentLocationNoteZh;
+    private String realDepartmentLocationNoteEn;
+    private String realDepartmentSourceUrl;
+    private LocalDate realDepartmentVerifiedAt;
 
     /** 挂号成功后的初始状态：窗口有费为 WAIT_PAY，窗口免费为 WAIT_CONSULTATION，线上预约为 RESERVED（不预付）。 */
     public static RegistrationStatus initialStatus(RegistrationChannel channel, BigDecimal fee) {
@@ -195,4 +213,40 @@ public class Registration {
     public void setRealHospitalNameZh(String realHospitalNameZh) { this.realHospitalNameZh = realHospitalNameZh; }
     public String getRealHospitalNameEn() { return realHospitalNameEn; }
     public void setRealHospitalNameEn(String realHospitalNameEn) { this.realHospitalNameEn = realHospitalNameEn; }
+    public String getRealHospitalAddressZh() { return realHospitalAddressZh; }
+    public void setRealHospitalAddressZh(String realHospitalAddressZh) { this.realHospitalAddressZh = realHospitalAddressZh; }
+    public String getRealHospitalAddressEn() { return realHospitalAddressEn; }
+    public void setRealHospitalAddressEn(String realHospitalAddressEn) { this.realHospitalAddressEn = realHospitalAddressEn; }
+    public String getRealHospitalPhone() { return realHospitalPhone; }
+    public void setRealHospitalPhone(String realHospitalPhone) { this.realHospitalPhone = realHospitalPhone; }
+    public BigDecimal getRealHospitalLongitude() { return realHospitalLongitude; }
+    public void setRealHospitalLongitude(BigDecimal realHospitalLongitude) { this.realHospitalLongitude = realHospitalLongitude; }
+    public BigDecimal getRealHospitalLatitude() { return realHospitalLatitude; }
+    public void setRealHospitalLatitude(BigDecimal realHospitalLatitude) { this.realHospitalLatitude = realHospitalLatitude; }
+    public String getRealDepartmentNameZh() { return realDepartmentNameZh; }
+    public void setRealDepartmentNameZh(String realDepartmentNameZh) { this.realDepartmentNameZh = realDepartmentNameZh; }
+    public String getRealDepartmentNameEn() { return realDepartmentNameEn; }
+    public void setRealDepartmentNameEn(String realDepartmentNameEn) { this.realDepartmentNameEn = realDepartmentNameEn; }
+    public Boolean getRealDepartmentLocationPublished() { return realDepartmentLocationPublished; }
+    public void setRealDepartmentLocationPublished(Boolean realDepartmentLocationPublished) { this.realDepartmentLocationPublished = realDepartmentLocationPublished; }
+    public String getRealDepartmentBuildingZh() { return realDepartmentBuildingZh; }
+    public void setRealDepartmentBuildingZh(String realDepartmentBuildingZh) { this.realDepartmentBuildingZh = realDepartmentBuildingZh; }
+    public String getRealDepartmentBuildingEn() { return realDepartmentBuildingEn; }
+    public void setRealDepartmentBuildingEn(String realDepartmentBuildingEn) { this.realDepartmentBuildingEn = realDepartmentBuildingEn; }
+    public String getRealDepartmentFloorZh() { return realDepartmentFloorZh; }
+    public void setRealDepartmentFloorZh(String realDepartmentFloorZh) { this.realDepartmentFloorZh = realDepartmentFloorZh; }
+    public String getRealDepartmentFloorEn() { return realDepartmentFloorEn; }
+    public void setRealDepartmentFloorEn(String realDepartmentFloorEn) { this.realDepartmentFloorEn = realDepartmentFloorEn; }
+    public String getRealDepartmentAreaZh() { return realDepartmentAreaZh; }
+    public void setRealDepartmentAreaZh(String realDepartmentAreaZh) { this.realDepartmentAreaZh = realDepartmentAreaZh; }
+    public String getRealDepartmentAreaEn() { return realDepartmentAreaEn; }
+    public void setRealDepartmentAreaEn(String realDepartmentAreaEn) { this.realDepartmentAreaEn = realDepartmentAreaEn; }
+    public String getRealDepartmentLocationNoteZh() { return realDepartmentLocationNoteZh; }
+    public void setRealDepartmentLocationNoteZh(String realDepartmentLocationNoteZh) { this.realDepartmentLocationNoteZh = realDepartmentLocationNoteZh; }
+    public String getRealDepartmentLocationNoteEn() { return realDepartmentLocationNoteEn; }
+    public void setRealDepartmentLocationNoteEn(String realDepartmentLocationNoteEn) { this.realDepartmentLocationNoteEn = realDepartmentLocationNoteEn; }
+    public String getRealDepartmentSourceUrl() { return realDepartmentSourceUrl; }
+    public void setRealDepartmentSourceUrl(String realDepartmentSourceUrl) { this.realDepartmentSourceUrl = realDepartmentSourceUrl; }
+    public LocalDate getRealDepartmentVerifiedAt() { return realDepartmentVerifiedAt; }
+    public void setRealDepartmentVerifiedAt(LocalDate realDepartmentVerifiedAt) { this.realDepartmentVerifiedAt = realDepartmentVerifiedAt; }
 }

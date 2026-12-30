@@ -12,5 +12,7 @@ public record RegistrationVO(Long id, String registrationNo, Long patientId, Str
                        // P1-B附加：取号/签到为独立事实；noShow为已结算事实；hasReplacementOffer用于不记爽约的展示说明。
                        String pickupAt, String pickupChannel, String checkinAt, String checkinChannel, boolean noShow, boolean hasReplacementOffer,
                        // 关联的真实医院参考（教学模拟挂号归属）
-                       Long realHospitalId, Long realDepartmentId, String realHospitalNameZh, String realHospitalNameEn) {
+                       Long realHospitalId, Long realDepartmentId, String realHospitalNameZh, String realHospitalNameEn,
+                       // 关联真实医院公开科室的具体位置（历史未关联医院的挂号为 null）
+                       RegistrationLocationVO location) {
 }
