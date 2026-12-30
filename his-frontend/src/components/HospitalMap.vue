@@ -130,6 +130,8 @@ function markerElement(h: Hospital, selected: boolean, nearest: boolean): HTMLEl
 
 function userElement(): HTMLElement {
   const wrap = document.createElement('div')
+  wrap.dataset.testid = 'map-user-marker'
+  wrap.setAttribute('aria-label', t('portal.hospital.you'))
   wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;'
   const dot = document.createElement('span')
   dot.textContent = '●'
@@ -164,7 +166,7 @@ function renderAmapOverlay(fit: boolean): void {
     const userMarker = new amap.Marker({
       position: [props.userLocation.lng, props.userLocation.lat],
       content: userElement(),
-      zIndex: 120,
+      zIndex: 140,
       anchor: 'center'
     })
     map.add(userMarker)
@@ -267,8 +269,8 @@ onBeforeUnmount(() => {
       <div class="fallback-road road-v road-3" aria-hidden="true"></div>
       <div class="fallback-road road-v road-4" aria-hidden="true"></div>
       <div class="fallback-ring" aria-hidden="true"></div>
-      <span class="map-label label-north">成都 · 北</span>
-      <span class="map-label label-city">成都市区</span>
+      <span class="map-label label-north">龙泉驿 · 北</span>
+      <span class="map-label label-city">龙泉驿区</span>
 
       <button
         v-for="h in hospitals"

@@ -22,12 +22,17 @@ try {
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
   await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' })
+  // 首页 = 离你最近的医院（未授权定位时按默认顺序展示 6 家医院）；点击医院才进入该院预约挂号页
+  await page.locator('[data-testid="nearby-hospitals-page"]').waitFor({ state: 'visible', timeout: 12000 })
+  await page.locator('[data-testid^="nearby-hospital-card-"]').first().waitFor({ state: 'visible', timeout: 12000 })
+  assert((await page.locator('[data-testid^="nearby-hospital-card-"]').count()) === 6, 'nearby home should list 6 Longquanyi hospitals')
+  await page.locator('[data-testid="nearby-hospital-card-1"]').click()
+  await page.waitForURL((u) => new URL(u).pathname === '/booking/1', { timeout: 8000 })
   const explorer = page.locator('[data-testid="registration-explorer"]')
   await explorer.waitFor({ state: 'visible', timeout: 12000 })
   const deptCards = explorer.locator('[data-testid="registration-departments"] .department-card')
   await deptCards.first().waitFor({ state: 'visible', timeout: 12000 })
-  assert((await page.locator('button[data-testid^="booking-hospital-"]').count()) === 6, 'home should list 6 Longquanyi hospitals')
-  assert((await page.locator('[data-testid="explorer-hospital-name"]').innerText()).includes('成都市龙泉驿区第一人民医院'), 'default hospital should be LQ1')
+  assert((await page.locator('[data-testid="explorer-hospital-name"]').innerText()).includes('成都市龙泉驿区第一人民医院'), 'booking/1 should show LQ1')
   assert((await deptCards.count()) === 25, 'LQ1 should list 25 bookable simulated departments')
   const chips = explorer.locator('[data-testid="department-category-chips"] .category-chip')
   const chipTexts = (await chips.allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim())
@@ -37,18 +42,21 @@ try {
   }
   const homeText = await explorer.innerText()
   assert(!homeText.includes('教学模拟内科门诊（一）') && !homeText.includes('高新区') && !homeText.includes('城东院区'), 'legacy fictional demo departments must not appear')
-  ok('游客首页按 6 家龙泉驿区医院选择；默认区一医院加载 25 个公开科室对应的教学模拟科室，内科/外科/妇产科/儿科/专科/中医分类计数正确，无旧虚构科室')
+  ok('游客首页先看到 6 家龙泉驿区医院；点击区一医院后进入 /booking/1，加载 25 个公开科室对应的教学模拟科室，内科/外科/妇产科/儿科/专科/中医分类计数正确，无旧虚构科室')
 
-  // 默认选中神经内科；今日仅上午余 20，次日仅下午余 20；医生为教学模拟医生
+  // 默认选中神经内科；每天一个时段余 20（相邻两天上午/下午交替）；医生为教学模拟医生
   const activeDept = explorer.locator('[data-testid="registration-departments"] .department-card.active')
   assert((await activeDept.innerText()).includes('神经内科'), 'default department should be 神经内科: ' + (await activeDept.innerText()))
   const dateCards = explorer.locator('[data-testid="registration-date-strip"] .date-card')
   await dateCards.first().waitFor({ state: 'visible', timeout: 8000 })
   assert((await dateCards.count()) === 7, 'date strip should show 7 days')
-  const day0 = await dateCards.nth(0).innerText()
-  const day1 = await dateCards.nth(1).innerText()
-  assert(day0.includes('有号') && day0.includes('上午 余20') && day0.includes('下午 无号'), 'day0 should be AM only 20: ' + day0.replace(/\s+/g, ' '))
-  assert(day1.includes('有号') && day1.includes('上午 无号') && day1.includes('下午 余20'), 'day1 should be PM only 20: ' + day1.replace(/\s+/g, ' '))
+  const day0 = (await dateCards.nth(0).innerText()).replace(/\s+/g, ' ')
+  const day1 = (await dateCards.nth(1).innerText()).replace(/\s+/g, ' ')
+  const am0 = day0.includes('上午 余20') && day0.includes('下午 无号')
+  const pm0 = day0.includes('上午 无号') && day0.includes('下午 余20')
+  const am1 = day1.includes('上午 余20') && day1.includes('下午 无号')
+  const pm1 = day1.includes('上午 无号') && day1.includes('下午 余20')
+  assert(day0.includes('有号') && day1.includes('有号') && (am0 || pm0) && (am1 || pm1) && am0 !== am1, 'day0/day1 should alternate between AM-only 20 and PM-only 20: ' + day0 + ' || ' + day1)
   const doctorHead = explorer.locator('[data-testid="registration-doctors"] .doctor-card-head').first()
   await doctorHead.waitFor({ state: 'visible', timeout: 6000 })
   assert((await doctorHead.innerText()).includes('教学医生001') && (await doctorHead.innerText()).includes('教学模拟医师'), 'doctor should be clearly labelled teaching simulation')
@@ -58,7 +66,7 @@ try {
   const detailsText = await details.innerText()
   assert(detailsText.includes('上午') && detailsText.includes('¥15.00') && detailsText.includes('已约满') === false, 'slot details should show AM available ¥15: ' + detailsText.replace(/\s+/g, ' ').slice(0, 160))
   assert((await details.locator('button[data-testid^="book-"]').count()) === 1, 'exactly one bookable AM slot should be shown')
-  ok('默认神经内科：近 14 天按相对日期生成号源（今日上午余 20、次日仅下午余 20），医生明确标注“教学模拟医师”，展开后仅可预约有号时段')
+  ok('默认神经内科：近 14 天均有教学模拟号源（每天一个时段余 20，相邻两日上午/下午交替），医生明确标注“教学模拟医师”，展开后仅可预约有号时段')
 
   // 类别筛选
   await explorer.locator('[data-testid="dept-category-外科"]').click()
@@ -98,15 +106,20 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('[data-testid="registration-date-strip"] .date-card').length === 7)
   ok('第 2 周 7 天均有教学模拟号源；点击“刷新号源”后所选科室与日期仍正常展示')
 
-  // 切换医院：长江医院 24 个科室，默认呼吸内科；今日上午余 20
-  await page.locator('[data-testid="booking-hospital-6"]').click()
+  // 返回附近医院首页 → 点击成都长江医院 → /booking/6（24 个科室，默认呼吸内科）
+  await page.locator('[data-testid="booking-back-home"]').click()
+  await page.waitForURL((u) => new URL(u).pathname === '/', { timeout: 8000 })
+  await page.locator('[data-testid^="nearby-hospital-card-"]').first().waitFor({ state: 'visible', timeout: 10000 })
+  await page.locator('[data-testid="nearby-hospital-card-6"]').click()
+  await page.waitForURL((u) => new URL(u).pathname === '/booking/6', { timeout: 8000 })
   await page.waitForFunction(() => (document.querySelector('[data-testid="explorer-dept-count"]')?.textContent || '').includes('24'))
   await page.waitForFunction(() => document.querySelectorAll('[data-testid="registration-departments"] .department-card').length === 24)
   assert((await page.locator('[data-testid="explorer-hospital-name"]').innerText()).includes('成都长江医院'), 'hospital switch to LQ6 failed')
   assert((await page.locator('[data-testid="registration-departments"] .department-card.active').innerText()).includes('呼吸内科'), 'LQ6 default department should be 呼吸内科')
   assert((await explorer.locator('[data-testid="hospital-booking-context"]').innerText()).includes('教学模拟号源 · 非医院真实出诊'), 'hospital context should mark simulation')
-  assert((await dateCards.nth(0).innerText()).includes('上午 余20'), 'LQ6 呼吸内科 day0 should have AM 20')
-  ok('切换成都长江医院：加载 24 个公开科室并默认选中呼吸内科，号源区标注“教学模拟号源 · 非医院真实出诊”')
+  const lq6day0 = (await dateCards.nth(0).innerText()).replace(/\s+/g, ' ')
+  assert(lq6day0.includes('余20') && (lq6day0.includes('上午 余20') || lq6day0.includes('下午 余20')), 'LQ6 呼吸内科 day0 should have 20 slots: ' + lq6day0)
+  ok('返回附近医院首页并点击成都长江医院进入 /booking/6：加载 24 个公开科室并默认选中呼吸内科，号源区标注“教学模拟号源 · 非医院真实出诊”')
 
   // 游客点击预约 → 引导登录
   await doctorHead.click()
@@ -114,7 +127,8 @@ try {
   await bookBtn.waitFor({ state: 'visible', timeout: 5000 })
   await bookBtn.click()
   await page.waitForURL((u) => new URL(u).pathname === '/login', { timeout: 8000 })
-  ok('游客点击“预约”会被引导到登录页，未登录不能提交预约')
+  assert(decodeURIComponent(page.url()).includes('redirect=/booking/6'), 'guest login redirect should return to /booking/6: ' + page.url())
+  ok('游客点击“预约”会被引导到登录页并携带 redirect=/booking/6，未登录不能提交预约；登录后将回到该医院预约页')
 
   assert(errors.length === 0, 'browser errors: ' + errors.join(' | '))
   ok('全流程无未捕获页面异常或 console.error')

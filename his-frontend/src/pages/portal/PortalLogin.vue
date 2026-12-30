@@ -28,7 +28,7 @@ const ID_CARD_PATTERN = /^(?:\d{15}|\d{17}[\dXx])$/
 const OTHER_DOCUMENT_PATTERN = /^[A-Za-z0-9-]{3,40}$/
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 // 公众端可安全回跳的站内路径（排除 /login 与 /staff 员工端，避免公众登录/注册后被员工端守卫弹回员工登录页）
-const PUBLIC_REDIRECT_PATHS = ['/', '/my-registrations', '/my-visits', '/my-settlements', '/notifications', '/replacement-offers', '/patients', '/account', '/preferences']
+const PUBLIC_REDIRECT_PATHS = ['/', '/booking', '/real-hospitals', '/my-registrations', '/my-visits', '/my-settlements', '/notifications', '/replacement-offers', '/patients', '/account', '/preferences']
 
 function queryString(value: unknown): string {
   if (typeof value === 'string') return value

@@ -92,18 +92,18 @@ function openGuide(d: RealHospitalDepartment): void {
   guideVisible.value = true
 }
 
-/** 进入首页预约挂号：记住所选医院，按该医院公开科室加载教学模拟号源。 */
+/** 进入该医院的预约挂号页：记住所选医院，按该医院公开科室加载教学模拟号源。 */
 function bookHospital(): void {
   if (!hospital.value) return
   setSelectedBookingHospitalId(hospital.value.id)
-  router.push({ path: '/', query: { hospital: String(hospital.value.id) } })
+  router.push(`/booking/${hospital.value.id}`)
 }
 
-/** 进入首页预约挂号并预选该科室；医生/排班/号源均为教学模拟。 */
+/** 进入该医院的预约挂号页并预选该科室；医生/排班/号源均为教学模拟。 */
 function bookDepartment(d: RealHospitalDepartment): void {
   if (!hospital.value || !d.bookingDepartmentId) return
   setSelectedBookingHospitalId(hospital.value.id)
-  router.push({ path: '/', query: { hospital: String(hospital.value.id), realDepartment: String(d.id) } })
+  router.push({ path: `/booking/${hospital.value.id}`, query: { realDepartment: String(d.id) } })
 }
 
 const guideSteps = computed<string[]>(() => {

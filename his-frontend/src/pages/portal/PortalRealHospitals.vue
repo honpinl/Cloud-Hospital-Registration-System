@@ -108,10 +108,10 @@ function openHospital(h: Hospital | RealHospital): void {
   router.push(`/real-hospitals/${h.id}`)
 }
 
-/** 记住所选医院并跳到首页预约挂号（按该医院公开科室加载教学模拟号源）。 */
+/** 记住所选医院并进入该医院的预约挂号页（按该医院公开科室加载教学模拟号源）。 */
 function bookHospital(h: RealHospital): void {
   setSelectedBookingHospitalId(h.id)
-  router.push({ path: '/', query: { hospital: String(h.id) } })
+  router.push(`/booking/${h.id}`)
 }
 
 onMounted(async () => {

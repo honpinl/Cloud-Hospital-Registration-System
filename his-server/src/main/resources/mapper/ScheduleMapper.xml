@@ -63,4 +63,20 @@
     <update id="updateEnabled">
         UPDATE schedule SET enabled = #{enabled}, updated_at = NOW() WHERE id = #{id}
     </update>
+    <insert id="ensureRollingScheduleForOffset">
+        INSERT INTO schedule(doctor_id, department_id, work_date, period, total_slots, remaining_slots,
+                             registration_fee, enabled, created_at, updated_at)
+        SELECT doc.id, doc.department_id, DATE_ADD(CURDATE(), INTERVAL #{offset} DAY),
+               CASE WHEN MOD(DATEDIFF(DATE_ADD(CURDATE(), INTERVAL #{offset} DAY), '2026-12-29'), 2) = 0
+                    THEN 'AM' ELSE 'PM' END,
+               20, 20,
+               COALESCE((SELECT s2.registration_fee FROM schedule s2 WHERE s2.doctor_id = doc.id
+                          ORDER BY s2.id DESC LIMIT 1), 15.00),
+               1, NOW(), NOW()
+        FROM staff_account doc
+        JOIN department dep ON doc.department_id = dep.id
+        WHERE doc.role_id = 3 AND doc.enabled = 1 AND dep.enabled = 1 AND dep.real_hospital_id IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM schedule s
+                           WHERE s.doctor_id = doc.id AND s.work_date = DATE_ADD(CURDATE(), INTERVAL #{offset} DAY))
+    </insert>
 </mapper>

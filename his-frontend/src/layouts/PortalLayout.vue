@@ -71,7 +71,7 @@ async function logout() {
 }
 
 function isActive(path: string) {
-  if (path === '/') return route.path === '/'
+  if (path === '/') return route.path === '/' || route.path.startsWith('/booking/')
   return route.path.startsWith(path)
 }
 </script>
