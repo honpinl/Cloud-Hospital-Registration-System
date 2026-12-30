@@ -31,4 +31,17 @@ class AiRateLimiterTest {
             assertThat(unlimited.tryAcquire("k")).isTrue();
         }
     }
+
+    @Test
+    void expiredClientBucketsAreCleanedUpToBoundMemory() throws Exception {
+        AiRateLimiter limiter = new AiRateLimiter(2, 30L);
+        assertThat(limiter.tryAcquire("old-client")).isTrue();
+        Thread.sleep(50L);
+        // 连续 256 次请求触发周期清理；旧客户端桶应被移除，不会无限累积。
+        for (int i = 0; i < 256; i++) {
+            assertThat(limiter.tryAcquire("client-" + i)).isTrue();
+        }
+        assertThat(limiter.trackedClientCount()).isLessThanOrEqualTo(256);
+        assertThat(limiter.tryAcquire("old-client")).isTrue();
+    }
 }

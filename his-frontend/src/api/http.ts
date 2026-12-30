@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { useAuthStore } from '../stores/auth'
 
 const http = axios.create({ baseURL: '/api', timeout: 30000 })
 
@@ -28,12 +29,20 @@ http.interceptors.response.use(
     if (body && typeof body.status === 'number' && body.status !== 200) {
       if (body.status === 401) {
         const url = response.config.url || ''
-        if (url.startsWith('/staff')) {
-          sessionStorage.removeItem('his.staff.token')
-          sessionStorage.removeItem('his.staff.user')
-        } else {
-          sessionStorage.removeItem('his.public.token')
-          sessionStorage.removeItem('his.public.account')
+        try {
+          // 同步清理 Pinia 登录态，避免仅清 sessionStorage 导致界面仍显示已登录、路由守卫继续放行。
+          const auth = useAuthStore()
+          if (url.startsWith('/staff')) auth.clearStaff()
+          else auth.clearPublic()
+        } catch {
+          // Pinia 尚未激活时的兜底（如极早期启动请求）
+          if (url.startsWith('/staff')) {
+            sessionStorage.removeItem('his.staff.token')
+            sessionStorage.removeItem('his.staff.user')
+          } else {
+            sessionStorage.removeItem('his.public.token')
+            sessionStorage.removeItem('his.public.account')
+          }
         }
       }
       return Promise.reject(new Error(body.msg || 'Error'))

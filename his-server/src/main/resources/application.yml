@@ -34,8 +34,9 @@ app:
     max-question-length: 300
     top-k: 3
     max-answer-length: 2000
-    trust-forwarded-for: false
-    allow-insecure-loopback: false
+    # 部署在反向代理后时，由可信代理覆盖 X-Forwarded-For 并将此项设为 true；直连部署保持 false 防止伪造。
+    trust-forwarded-for: ${APP_AI_TRUST_FORWARDED_FOR:false}
+    allow-insecure-loopback: ${APP_AI_ALLOW_INSECURE_LOOPBACK:false}
 
 logging:
   level:

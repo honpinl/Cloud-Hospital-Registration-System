@@ -241,20 +241,20 @@ onMounted(async () => {
         </div>
       </header>
 
-      <section class="p1b-home-rules" aria-label="就医规则说明">
+      <section class="p1b-home-rules" :aria-label="t('portal.credit.title')">
         <div v-if="auth.isPublic" class="home-credit-bar" data-testid="home-credit-summary">
-          <strong>我的就医信誉</strong>
-          <span v-for="c in credits" :key="c.patientId" :class="['credit-pill', { restricted: c.restricted }]">{{ c.patientName }} <b>{{ c.score }}</b>/100{{ c.restricted ? ' · 线上预约受限' : ' · 正常' }}</span>
-          <span class="credit-explain">按实际就诊人分别计算；完成就诊可恢复。</span>
-          <RuleInfoButton kind="credit" label="信誉规则" test-id="rule-credit-home" />
-          <router-link to="/account" class="credit-link">查看个人信誉与流水 →</router-link>
+          <strong>{{ t('portal.credit.title') }}</strong>
+          <span v-for="c in credits" :key="c.patientId" :class="['credit-pill', { restricted: c.restricted }]">{{ c.patientName }} <b>{{ c.score }}</b>/100{{ c.restricted ? ` · ${t('portal.credit.restrictedShort')}` : ` · ${t('portal.credit.normalShort')}` }}</span>
+          <span class="credit-explain">{{ t('portal.credit.noteShort') }}</span>
+          <RuleInfoButton kind="credit" :label="t('portal.credit.ruleLabelShort')" test-id="rule-credit-home" />
+          <router-link to="/account" class="credit-link">{{ t('portal.credit.link') }}</router-link>
         </div>
         <div class="rule-buttons">
-          <span>就医规则（点击查看）</span>
-          <RuleInfoButton kind="duplicate" label="重复挂号" test-id="rule-duplicate-home" />
-          <RuleInfoButton kind="attendance" label="取号签到" test-id="rule-attendance-home" />
-          <RuleInfoButton kind="credit" label="爽约信誉" test-id="rule-credit-public-home" />
-          <RuleInfoButton kind="replacement" label="替诊安排" test-id="rule-replacement-home" />
+          <span>{{ t('portal.booking.rules.title') }}</span>
+          <RuleInfoButton kind="duplicate" :label="t('portal.booking.rules.duplicate')" test-id="rule-duplicate-home" />
+          <RuleInfoButton kind="attendance" :label="t('portal.booking.rules.attendance')" test-id="rule-attendance-home" />
+          <RuleInfoButton kind="credit" :label="t('portal.booking.rules.credit')" test-id="rule-credit-public-home" />
+          <RuleInfoButton kind="replacement" :label="t('portal.booking.rules.replacement')" test-id="rule-replacement-home" />
         </div>
       </section>
 
@@ -274,8 +274,8 @@ onMounted(async () => {
     <el-dialog v-model="bookDialogVisible" :title="bookedResult ? t('portal.home.bookSuccess') : t('portal.home.bookTitle')" width="560px">
       <template v-if="!bookedResult">
         <div class="book-info">
-          <div><strong>{{ t('portal.booking.hospitalLabel') }}：</strong>{{ currentSchedule?.realHospitalNameZh || hospitalName }} <span class="sim-tag">{{ t('portal.booking.simulatedOnly') }}</span></div>
-          <div><strong>{{ currentSchedule?.departmentNameZh }}</strong> · {{ currentSchedule?.doctorNameZh }}</div>
+          <div><strong>{{ t('portal.booking.hospitalLabel') }}：</strong>{{ locale === 'en-US' ? (currentSchedule?.realHospitalNameEn || currentSchedule?.realHospitalNameZh || hospitalName) : (currentSchedule?.realHospitalNameZh || hospitalName) }} <span class="sim-tag">{{ t('portal.booking.simulatedOnly') }}</span></div>
+          <div><strong>{{ locale === 'en-US' ? (currentSchedule?.departmentNameEn || currentSchedule?.departmentNameZh) : currentSchedule?.departmentNameZh }}</strong> · {{ locale === 'en-US' ? (currentSchedule?.doctorNameEn || currentSchedule?.doctorNameZh) : currentSchedule?.doctorNameZh }}</div>
           <div>{{ currentSchedule?.workDate }} {{ t(`period.${currentSchedule?.period}`) }}</div>
           <div>{{ t('portal.home.fee') }}：
             <span class="amount">{{ Number(currentSchedule?.registrationFee) > 0 ? `¥${Number(currentSchedule?.registrationFee).toFixed(2)}` : t('portal.home.free') }}</span>
@@ -297,7 +297,7 @@ onMounted(async () => {
       <template v-else>
         <div class="success-box">
           <div><strong>{{ t('portal.home.bookSuccess') }}</strong></div>
-          <div v-if="bookedResult.realHospitalNameZh">{{ t('portal.booking.hospitalLabel') }}：{{ bookedResult.realHospitalNameZh }} <span class="sim-tag">{{ t('portal.booking.simulatedOnly') }}</span></div>
+          <div v-if="bookedResult.realHospitalNameZh">{{ t('portal.booking.hospitalLabel') }}：{{ locale === 'en-US' ? (bookedResult.realHospitalNameEn || bookedResult.realHospitalNameZh) : bookedResult.realHospitalNameZh }} <span class="sim-tag">{{ t('portal.booking.simulatedOnly') }}</span></div>
           <div>{{ t('portal.reg.registrationNo') }}：{{ bookedResult.registrationNo }}</div>
           <div>{{ t('portal.reg.queueNo') }}：{{ bookedResult.queueNo }}</div>
           <div>{{ t('portal.reg.status') }}：{{ t(`enum.registrationStatus.${bookedResult.status}`) }}</div>
@@ -319,19 +319,19 @@ onMounted(async () => {
         </template>
       </template>
     </el-dialog>
-    <el-dialog v-model="duplicateVisible" title="同日重复挂号提示（P1-B教学候选）" width="620px" data-testid="duplicate-warning-dialog">
-      <div class="rule-box">同一实际就诊人同一天已有有效挂号。请核对下列记录；继续预约可能造成重复就诊/占用号源，并按教学规则影响爽约信誉。规则为待确认候选：当前仅提示，确认后仍允许提交。</div>
+    <el-dialog v-model="duplicateVisible" :title="t('portal.booking.duplicate.title')" width="620px" data-testid="duplicate-warning-dialog">
+      <div class="rule-box">{{ t('portal.booking.duplicate.notice') }}</div>
       <el-table :data="duplicateWarnings" size="small" data-testid="duplicate-warning-table">
-        <el-table-column prop="registrationNo" label="挂号单号" min-width="140" />
-        <el-table-column prop="patientName" label="实际就诊人" min-width="85" />
-        <el-table-column prop="departmentNameZh" label="科室" min-width="100" />
-        <el-table-column prop="doctorNameZh" label="医生" min-width="80" />
-        <el-table-column label="日期/时段" min-width="120"><template #default="{ row }">{{ row.workDate }} {{ row.period }}</template></el-table-column>
-        <el-table-column prop="status" label="状态" min-width="125" />
+        <el-table-column prop="registrationNo" :label="t('portal.booking.duplicate.registrationNo')" min-width="140" />
+        <el-table-column prop="patientName" :label="t('portal.booking.duplicate.patient')" min-width="85" />
+        <el-table-column prop="departmentNameZh" :label="t('portal.booking.duplicate.department')" min-width="100" />
+        <el-table-column prop="doctorNameZh" :label="t('portal.booking.duplicate.doctor')" min-width="80" />
+        <el-table-column :label="t('portal.booking.duplicate.datePeriod')" min-width="120"><template #default="{ row }">{{ row.workDate }} {{ t(`period.${row.period}`) }}</template></el-table-column>
+        <el-table-column prop="status" :label="t('portal.booking.duplicate.status')" min-width="125"><template #default="{ row }">{{ t(`enum.registrationStatus.${row.status}`) }}</template></el-table-column>
       </el-table>
       <template #footer>
-        <el-button @click="duplicateVisible = false">返回修改</el-button>
-        <el-button type="warning" :loading="booking" data-testid="duplicate-confirm-continue" @click="confirmDuplicateBooking">已知晓，仍继续预约</el-button>
+        <el-button @click="duplicateVisible = false">{{ t('portal.booking.duplicate.back') }}</el-button>
+        <el-button type="warning" :loading="booking" data-testid="duplicate-confirm-continue" @click="confirmDuplicateBooking">{{ t('portal.booking.duplicate.continue') }}</el-button>
       </template>
     </el-dialog>
   </section>

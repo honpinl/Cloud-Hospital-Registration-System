@@ -107,7 +107,7 @@ async function doAttendance(row: any, action: 'PICKUP' | 'CHECKIN') {
   attendanceBusy.value = `${row.id}-${action}`
   try {
     const res: any = await recordMyAttendance(row.id, action)
-    ElMessage.success(res.msg || (action === 'PICKUP' ? '取号已记录' : '签到已记录'))
+    ElMessage.success(res.msg || t(action === 'PICKUP' ? 'portal.reg.pickupRecorded' : 'portal.reg.checkinRecorded'))
     await load()
   } catch (e: any) { ElMessage.error(e.message || t('common.failed')) } finally { attendanceBusy.value = '' }
 }
@@ -147,17 +147,17 @@ onMounted(async () => { await loadP1bPolicy(); await load() })
     </div>
     <div v-if="showRule" class="rule-box">{{ t('portal.reg.cancelRule') }}</div>
     <div class="rule-buttons" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0;color:var(--color-text-2);font-size:.88em">
-      <span>相关规则（点击查看）</span>
-      <RuleInfoButton kind="attendance" label="取号与签到" test-id="rule-attendance-registrations" />
-      <RuleInfoButton kind="credit" label="爽约与信誉" test-id="rule-credit-registrations" />
-      <RuleInfoButton kind="duplicate" label="重复挂号提示" test-id="rule-duplicate-registrations" />
-      <RuleInfoButton kind="replacement" label="替诊规则" test-id="rule-replacement-registrations" />
+      <span>{{ t('portal.reg.relatedRules') }}</span>
+      <RuleInfoButton kind="attendance" :label="t('portal.reg.ruleAttendance')" test-id="rule-attendance-registrations" />
+      <RuleInfoButton kind="credit" :label="t('portal.reg.ruleCredit')" test-id="rule-credit-registrations" />
+      <RuleInfoButton kind="duplicate" :label="t('portal.reg.ruleDuplicate')" test-id="rule-duplicate-registrations" />
+      <RuleInfoButton kind="replacement" :label="t('portal.reg.ruleReplacement')" test-id="rule-replacement-registrations" />
     </div>
     <div v-if="credits.length" class="credit-summary" data-testid="my-credit-summary" style="display:flex;flex-wrap:wrap;gap:10px;margin:10px 0">
       <el-tag v-for="c in credits" :key="c.patientId" :type="c.restricted ? 'danger' : 'success'" effect="plain">
-        {{ c.patientName }} · 信誉 {{ c.score }}/100{{ c.restricted ? ` · 线上预约受限至 ${c.restrictedUntil}` : '' }}（教学规则）
+        {{ c.patientName }} · {{ t('portal.reg.creditLabel', { score: c.score }) }}{{ c.restricted ? ` · ${t('portal.credit.restrictedUntil', { until: c.restrictedUntil })}` : '' }} · {{ t('portal.credit.ruleTag') }}
       </el-tag>
-      <span v-if="credits.some((c:any) => c.restricted)" style="color:var(--color-warn);font-size:.85em">信誉低于限制阈值：仅限制公众线上预约，可到窗口办理；完成就诊可恢复。规则为教学待确认默认。</span>
+      <span v-if="credits.some((c:any) => c.restricted)" style="color:var(--color-warn);font-size:.85em">{{ t('portal.credit.restrictedHint') }}</span>
     </div>
 
     <div v-if="!loading && list.length === 0" class="hint">{{ t('portal.reg.empty') }}</div>
@@ -219,16 +219,16 @@ onMounted(async () => { await loadP1bPolicy(); await load() })
           <el-button link type="primary" @click="openGuide(row)">{{ t('guide.open') }}</el-button>
         </template>
       </el-table-column>
-      <el-table-column label="到院取号 / 签到（P1-B）" min-width="235">
+      <el-table-column :label="t('portal.reg.attendanceColumn')" min-width="235">
         <template #default="{ row }">
           <div v-if="row.status === 'WAIT_CONSULTATION'" class="attendance-cell">
-            <el-tag v-if="row.pickupAt" type="success" size="small" effect="plain">已取号 {{ String(row.pickupAt).slice(11, 16) }}</el-tag>
-            <el-button v-else-if="row.workDate === todayKey" size="small" :loading="attendanceBusy === `${row.id}-PICKUP`" data-testid="my-attendance-pickup" @click="doAttendance(row, 'PICKUP')">到院取号</el-button>
-            <el-tag v-if="row.checkinAt" type="success" size="small" effect="plain">已签到 {{ String(row.checkinAt).slice(11, 16) }}</el-tag>
-            <el-button v-else-if="row.workDate === todayKey" size="small" type="primary" plain :loading="attendanceBusy === `${row.id}-CHECKIN`" data-testid="my-attendance-checkin" @click="doAttendance(row, 'CHECKIN')">就诊签到</el-button>
-            <small v-if="row.workDate !== todayKey">仅就诊当天可操作</small>
+            <el-tag v-if="row.pickupAt" type="success" size="small" effect="plain">{{ t('portal.reg.pickedUpAt', { time: String(row.pickupAt).slice(11, 16) }) }}</el-tag>
+            <el-button v-else-if="row.workDate === todayKey" size="small" :loading="attendanceBusy === `${row.id}-PICKUP`" data-testid="my-attendance-pickup" @click="doAttendance(row, 'PICKUP')">{{ t('portal.reg.pickupAction') }}</el-button>
+            <el-tag v-if="row.checkinAt" type="success" size="small" effect="plain">{{ t('portal.reg.checkedInAt', { time: String(row.checkinAt).slice(11, 16) }) }}</el-tag>
+            <el-button v-else-if="row.workDate === todayKey" size="small" type="primary" plain :loading="attendanceBusy === `${row.id}-CHECKIN`" data-testid="my-attendance-checkin" @click="doAttendance(row, 'CHECKIN')">{{ t('portal.reg.checkinAction') }}</el-button>
+            <small v-if="row.workDate !== todayKey">{{ t('portal.reg.attendanceTodayOnly') }}</small>
           </div>
-          <span v-else class="hint">{{ row.noShow ? '已认定爽约' : '到院确认/缴费后可取号签到' }}</span>
+          <span v-else class="hint">{{ row.noShow ? t('portal.reg.noShowMarked') : t('portal.reg.attendanceHint') }}</span>
         </template>
       </el-table-column>
       <el-table-column :label="t('portal.reg.cancel')" min-width="220">

@@ -15,7 +15,7 @@ const responses = reactive<Record<number, string>>({})
 const dialogOpen = ref(false)
 const form = reactive({ id: null as number | null, registrationId: 0, label: '', title: '', summaryText: '', adviceText: '', followupNote: '' })
 const msg = (e: unknown) => e instanceof Error ? e.message : '操作失败'
-const rxStatus: Record<string, string> = { PENDING: '待药师审方', APPROVED: '审方通过', RETURNED: '已退回' }
+const rxStatus: Record<string, string> = { PENDING: '待药师审方', APPROVED: '审方通过', RETURNED: '已退回', CANCELLED: '审方已关闭（处方作废）' }
 const sumStatus: Record<string, string> = { DRAFT: '草稿', PUBLISHED: '已发布', SUPERSEDED: '已被新版替代' }
 const latestReviews = computed(() => {
   const byRx = new Map<number, PrescriptionReview>()
@@ -80,7 +80,8 @@ onMounted(load)
         <article v-for="r in latestReviews" :key="r.prescriptionId" class="rx-card" :class="r.status.toLowerCase()" :data-testid="`rx-review-${r.prescriptionId}`">
           <header><span class="pill">{{ rxStatus[r.status] }}</span><strong>{{ r.patientName }} · {{ r.prescriptionNo }} · v{{ r.versionNo }}</strong><small>¥{{ Number(r.totalAmount).toFixed(2) }}</small></header>
           <p class="drug-line">{{ r.items.map(i => `${i.drugName}×${i.quantity}`).join('、') }}</p>
-          <p v-if="r.reviewComment" class="comment">药师意见：{{ r.reviewComment }}</p>
+          <p v-if="r.status !== 'PENDING' && r.reviewComment" class="comment">药师审方意见：{{ r.reviewComment }}</p>
+          <p v-if="r.doctorResponse" class="comment">我的回应：{{ r.doctorResponse }}</p>
           <div v-if="r.status === 'RETURNED'" class="resubmit-box">
             <label :for="`rx-response-${r.prescriptionId}`">医生回应（必填；新版本将重新进入审方队列）</label>
             <textarea :id="`rx-response-${r.prescriptionId}`" v-model="responses[r.prescriptionId]" maxlength="500" :data-testid="`rx-response-${r.prescriptionId}`" placeholder="请说明已核对的问题或后续处理（教学模拟）"></textarea>

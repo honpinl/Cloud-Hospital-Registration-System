@@ -49,7 +49,9 @@ async function load() {
 }
 
 function ledgerLabel(type: string) {
-  return { NO_SHOW_DEDUCTION: '爽约扣分', VISIT_RECOVERY: '完成就诊恢复' }[type] || type
+  if (type === 'NO_SHOW_DEDUCTION') return t('portal.credit.noShowEvent')
+  if (type === 'VISIT_RECOVERY') return t('portal.credit.recoveryEvent')
+  return type
 }
 
 async function loadPriority() {
@@ -187,7 +189,7 @@ onMounted(() => { void load(); void loadPriority() })
     <section v-loading="priorityLoading" class="priority-section" data-testid="priority-section">
       <header class="priority-heading">
         <div>
-          <span class="priority-kicker">P2 · FR-23 · 教学模拟</span>
+          <span class="priority-kicker">{{ t('portal.account.priorityKicker') }}</span>
           <h2>{{ t('portal.priority.title') }}</h2>
         </div>
         <span class="auto-badge">{{ t('portal.priority.autoBadge') }}</span>
@@ -272,33 +274,33 @@ onMounted(() => { void load(); void loadPriority() })
 
     <section v-loading="creditsLoading" class="credit-section" data-testid="account-credit-section">
       <div class="credit-heading">
-        <h2 class="section-title">我的就医信誉</h2>
-        <RuleInfoButton kind="credit" label="爽约与信誉规则" test-id="rule-credit-account" />
-        <RuleInfoButton kind="attendance" label="取号签到规则" test-id="rule-attendance-account" />
+        <h2 class="section-title">{{ t('portal.credit.title') }}</h2>
+        <RuleInfoButton kind="credit" :label="t('portal.credit.ruleLabel')" test-id="rule-credit-account" />
+        <RuleInfoButton kind="attendance" :label="t('portal.reg.ruleAttendance')" test-id="rule-attendance-account" />
       </div>
-      <p class="credit-note">按实际就诊人分别计算。当前规则数值来自后端生效配置，为待确认教学候选口径；仅登录本人可见。</p>
-      <div v-if="credits.length === 0" class="credit-empty">暂无信誉记录。</div>
+      <p class="credit-note">{{ t('portal.credit.noteFull') }}</p>
+      <div v-if="credits.length === 0" class="credit-empty">{{ t('portal.credit.empty') }}</div>
       <div v-for="c in credits" :key="c.patientId" class="credit-card" :class="{ restricted: c.restricted }" :data-testid="`credit-card-${c.patientId}`">
         <div class="credit-row">
           <strong class="credit-person">{{ c.patientName }}</strong>
           <span class="credit-score">{{ c.score }}<small>/100</small></span>
-          <el-tag :type="c.restricted ? 'danger' : 'success'" effect="plain">{{ c.restricted ? '公众线上预约受限' : '信誉正常' }}</el-tag>
-          <span class="credit-meta">初始 {{ c.initialScore }} · 限制阈值 {{ c.restrictThreshold }} · 历史爽约 {{ c.noShowCount }} 次 · 完成就诊恢复 {{ c.recoveryCount }} 次</span>
+          <el-tag :type="c.restricted ? 'danger' : 'success'" effect="plain">{{ c.restricted ? t('portal.credit.restrictedTag') : t('portal.credit.normalTag') }}</el-tag>
+          <span class="credit-meta">{{ t('portal.credit.meta', { initial: c.initialScore, threshold: c.restrictThreshold, noShow: c.noShowCount, recovery: c.recoveryCount }) }}</span>
         </div>
         <div class="credit-bar"><i :style="{ width: `${Math.max(0, Math.min(100, c.score))}%` }"></i></div>
-        <div v-if="c.restricted" class="credit-warning">线上预约限制至 {{ c.restrictedUntil }}；仍可到窗口办理，完成就诊可逐步恢复信誉，限制期届满也会解除。</div>
+        <div v-if="c.restricted" class="credit-warning">{{ t('portal.credit.restrictedWarning', { until: c.restrictedUntil }) }}</div>
         <details v-if="c.ledger?.length" class="credit-ledger">
-          <summary>查看信誉变动记录（{{ c.ledger.length }}条）</summary>
+          <summary>{{ t('portal.credit.ledgerSummary', { count: c.ledger.length }) }}</summary>
           <el-table :data="c.ledger" size="small" style="margin-top:8px">
-            <el-table-column label="时间" min-width="150"><template #default="{ row }">{{ row.occurredAt }}</template></el-table-column>
-            <el-table-column label="类型" min-width="120"><template #default="{ row }">{{ ledgerLabel(row.eventType) }}</template></el-table-column>
-            <el-table-column label="关联挂号单" min-width="150"><template #default="{ row }">{{ row.registrationNo || '-' }}</template></el-table-column>
-            <el-table-column label="变动" width="70"><template #default="{ row }">{{ row.delta > 0 ? '+' + row.delta : row.delta }}</template></el-table-column>
-            <el-table-column prop="scoreAfter" label="变动后" width="70" />
-            <el-table-column prop="note" label="说明" min-width="230" />
+            <el-table-column :label="t('portal.credit.ledgerTime')" min-width="150"><template #default="{ row }">{{ row.occurredAt }}</template></el-table-column>
+            <el-table-column :label="t('portal.credit.ledgerType')" min-width="120"><template #default="{ row }">{{ ledgerLabel(row.eventType) }}</template></el-table-column>
+            <el-table-column :label="t('portal.credit.ledgerRegistration')" min-width="150"><template #default="{ row }">{{ row.registrationNo || '-' }}</template></el-table-column>
+            <el-table-column :label="t('portal.credit.ledgerDelta')" width="70"><template #default="{ row }">{{ row.delta > 0 ? '+' + row.delta : row.delta }}</template></el-table-column>
+            <el-table-column prop="scoreAfter" :label="t('portal.credit.ledgerScoreAfter')" width="70" />
+            <el-table-column prop="note" :label="t('portal.credit.ledgerNote')" min-width="230" />
           </el-table>
         </details>
-        <div v-else class="credit-empty-ledger">还没有爽约扣分或就诊恢复记录。</div>
+        <div v-else class="credit-empty-ledger">{{ t('portal.credit.ledgerEmpty') }}</div>
       </div>
     </section>
 

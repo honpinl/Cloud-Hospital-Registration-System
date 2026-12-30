@@ -44,6 +44,7 @@ public class PrescriptionReviewAppService {
     private static final String PENDING = "PENDING";
     private static final String APPROVED = "APPROVED";
     private static final String RETURNED = "RETURNED";
+    private static final String CANCELLED = "CANCELLED";
 
     private final PrescriptionReviewMapper reviewMapper;
     private final PrescriptionMapper prescriptionMapper;
@@ -69,7 +70,7 @@ public class PrescriptionReviewAppService {
     public List<PrescriptionReviewVO> list(String status) {
         requirePharmacist();
         String normalized = status == null || status.isBlank() || "ALL".equalsIgnoreCase(status) ? null : status.trim().toUpperCase(Locale.ROOT);
-        if (normalized != null && !List.of(PENDING, APPROVED, RETURNED).contains(normalized)) {
+        if (normalized != null && !List.of(PENDING, APPROVED, RETURNED, CANCELLED).contains(normalized)) {
             throw BusinessException.badRequest("review.status.invalid");
         }
         return reviewMapper.listAll(normalized).stream().map(r -> toVO(r, true)).toList();
@@ -143,7 +144,8 @@ public class PrescriptionReviewAppService {
         next.setStatus(PENDING);
         next.setSubmittedBy(doctor.getId());
         next.setSubmittedAt(LocalDateTime.now());
-        next.setReviewComment(response);
+        // 医生回应独立保存到 doctor_response，不占用药师审方意见 review_comment。
+        next.setDoctorResponse(response);
         reviewMapper.insert(next);
         return toVO(next, true);
     }
@@ -236,7 +238,8 @@ public class PrescriptionReviewAppService {
                 p.getPatientId(), p.getPatientName(), age, p.getPatientGender(), p.getDoctorId(), p.getDoctorName(),
                 p.getTotalAmount(), prescription == null ? p.getStatus() : prescription.getStatus().name(),
                 PENDING.equals(r.getStatus()) ? MedicationTeachingCatalog.RULE_VERSION : r.getRuleVersion(), hits, items,
-                DateFormats.format(r.getSubmittedAt()), reviewerName, DateFormats.format(r.getReviewedAt()), r.getReviewComment());
+                DateFormats.format(r.getSubmittedAt()), reviewerName, DateFormats.format(r.getReviewedAt()), r.getReviewComment(),
+                r.getDoctorResponse());
     }
     private String staffName(Long id) {
         var account = staffAccountMapper.selectById(id);

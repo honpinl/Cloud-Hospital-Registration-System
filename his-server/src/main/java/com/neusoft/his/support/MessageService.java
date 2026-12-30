@@ -375,6 +375,7 @@ public class MessageService {
         add("p1b.replacement.exists", "该挂号单已有替诊告知，不能重复发起", "A replacement offer already exists for this registration");
         add("p1b.replacement.scheduleUnavailable", "所选替诊排班已停诊、日期已过或号源不足", "The proposed replacement schedule is disabled, past or has no slots");
         add("p1b.replacement.notHigherLevel", "替诊医生的等级必须严格高于原预约医生", "The replacement doctor's level must be strictly higher than the original doctor");
+        add("p1b.replacement.crossHospital", "替诊排班必须与原挂号属于同一家医院且科室、医生处于启用状态", "The replacement schedule must belong to the same hospital as the original registration, with enabled department and doctor");
         add("p1b.replacement.notOwned", "只能处理本账号名下患者的替诊告知", "You may only handle replacement offers for patients owned by your account");
         add("p1b.replacement.alreadyResponded", "该替诊告知已经选择，不能重复接受或拒绝", "This replacement offer already has a response");
         add("p1b.replacement.followUpRequired", "请填人工跟进处理记录后再关闭", "Enter a manual follow-up note before closing");
@@ -420,7 +421,7 @@ public class MessageService {
         add("priority.autoApproved", "模拟申请已提交并立即自动通过，已设为当前优待类型", "Simulated application submitted and immediately auto-approved as the current priority type");
         add("priority.withdrawn", "当前优待类型已撤回，历史记录保留", "Current priority type withdrawn; history is retained");
         add("prescription.review.notApproved", "该处方尚未通过药师审方，不能收费或发药", "This prescription has not been approved by a pharmacist and cannot be paid or dispensed");
-        add("review.status.invalid", "审方状态筛选仅支持PENDING/APPROVED/RETURNED", "Review status must be PENDING, APPROVED or RETURNED");
+        add("review.status.invalid", "审方状态筛选仅支持PENDING/APPROVED/RETURNED/CANCELLED", "Review status must be PENDING, APPROVED, RETURNED or CANCELLED");
         add("review.notFound", "未找到可查看的审方记录", "Prescription review not found");
         add("review.decision.invalid", "审方决定只能是APPROVE或RETURN", "Review decision must be APPROVE or RETURN");
         add("review.comment.tooLong", "审方意见最多500字", "Review comment must not exceed 500 characters");

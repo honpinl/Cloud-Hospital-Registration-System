@@ -366,7 +366,7 @@ async function submitCatalog(): Promise<void> {
   const price = Number(catalogDialog.unitPrice)
   const code = catalogDialog.drugCode.trim()
   if ((!isEdit && !code) || !nameZh || !spec || !unit || !Number.isFinite(price) || price < 0) {
-    ElMessage.warning(t('pharmacy.catalog.requiredInvalid'))
+    ElMessage.warning(t('pharmacy.catalogRequiredInvalid'))
     return
   }
   const command: DrugCatalogCommand = {
@@ -399,7 +399,7 @@ async function toggleDrugEnabled(drug: DrugVO): Promise<void> {
   try {
     await ElMessageBox.confirm(
       t(drug.enabled ? 'pharmacy.catalog.disableConfirm' : 'pharmacy.catalog.enableConfirm', { code: drug.drugCode, name: drug.nameZh }),
-      t('pharmacy.catalog.toggleTitle'),
+      t('pharmacy.catalogToggleTitle'),
       { type: 'warning', confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel') }
     )
   } catch {

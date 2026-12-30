@@ -14,7 +14,7 @@ INSERT INTO staff_role (id, role_code, name_zh, name_en, menu_codes) VALUES
 (6, 'TREATMENT_DOCTOR', '处置医生', 'Treatment Doctor', 'tech.workbench,reports.center'),
 (7, 'PHARMACIST', '药房管理员', 'Pharmacist', 'pharmacy.workbench,pharmacist.review');
 
--- 基线已包含 001~010（006真实医院预约、007 A1报告审核、008 P2优待模拟、009 A2药师审方指导/B1患者版小结、010 官网楼层索引位置补充）；003教学模拟院区已在005移除。增量迁移记录见 db/migrations/
+-- 基线已包含 001~011（006真实医院预约、007 A1报告审核、008 P2优待模拟、009 A2药师审方指导/B1患者版小结、010 官网楼层索引位置补充、011 替诊等级梯队/A2审方作废关闭与医生回应字段）；003教学模拟院区已在005移除。增量迁移记录见 db/migrations/
 INSERT INTO schema_migration (version, description) VALUES
 ('001_dashboard_menu', 'ROOT dashboard menu'),
 ('002_schedule_ops', 'ROOT schedule operations unique slot key'),
@@ -25,7 +25,8 @@ INSERT INTO schema_migration (version, description) VALUES
 ('007_report_review', 'A1 structured report review/release/alert'),
 ('008_priority_policy', 'P2 teaching priority policy: self-declared application immediately auto-approved'),
 ('009_medication_review_summary', 'A2 pharmacist prescription review/guidance and B1 doctor-published patient visit summary'),
-('010_hospital_floor_locations', 'Add official floor-index locations for Longquanyi hospital departments (LQ1/LQ2/LQ4)');
+('010_hospital_floor_locations', 'Add official floor-index locations for Longquanyi hospital departments (LQ1/LQ2/LQ4)'),
+('011_fix_replacement_and_review_flow', 'Doctor level hierarchy for same-hospital replacement; A2 review CANCELLED status and separate doctor_response column');
 
 -- 科室
 -- 教学演示科室分类树：最多4级；只有叶子映射到实际可挂号科室；无科室的空节点显示暂未排班。
@@ -3007,4 +3008,22 @@ INSERT INTO schedule (id, doctor_id, department_id, work_date, period, total_slo
 (2088, 242, 242, DATE_ADD(CURDATE(), INTERVAL 13 DAY), 'PM', 20, 20, 20.00, 1);
 
 INSERT INTO doctor_profile (staff_id, level_code, level_rank)
-SELECT id, 'ATTENDING', 2 FROM staff_account WHERE role_id = 3 AND id > 100;
+SELECT x.id,
+       CASE
+           WHEN x.rn = x.cnt THEN 'CHIEF'
+           WHEN x.rn >= 2 AND x.rn <= GREATEST(4, FLOOR(x.cnt * 0.25) + 1) THEN 'ASSOCIATE_CHIEF'
+           ELSE 'ATTENDING'
+       END,
+       CASE
+           WHEN x.rn = x.cnt THEN 4
+           WHEN x.rn >= 2 AND x.rn <= GREATEST(4, FLOOR(x.cnt * 0.25) + 1) THEN 3
+           ELSE 2
+       END
+FROM (
+    SELECT a.id,
+           ROW_NUMBER() OVER (PARTITION BY d.real_hospital_id ORDER BY a.id) AS rn,
+           COUNT(*) OVER (PARTITION BY d.real_hospital_id) AS cnt
+    FROM staff_account a
+    JOIN department d ON d.id = a.department_id
+    WHERE a.role_id = 3 AND a.enabled = 1 AND a.id > 100 AND d.real_hospital_id IS NOT NULL
+) x;

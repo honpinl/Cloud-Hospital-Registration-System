@@ -14,6 +14,7 @@ public class PrescriptionReview {
     private Long reviewerId;
     private LocalDateTime reviewedAt;
     private String reviewComment;
+    private String doctorResponse;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -37,4 +38,6 @@ public class PrescriptionReview {
     public void setReviewedAt(LocalDateTime reviewedAt) { this.reviewedAt = reviewedAt; }
     public String getReviewComment() { return reviewComment; }
     public void setReviewComment(String reviewComment) { this.reviewComment = reviewComment; }
+    public String getDoctorResponse() { return doctorResponse; }
+    public void setDoctorResponse(String doctorResponse) { this.doctorResponse = doctorResponse; }
 }

@@ -41,3 +41,4 @@ update-db.bat --no-pause
 | `008_priority_policy` | P2 FR-23教学模拟：`patient_priority_application`（自述类型、提交即自动通过、每人唯一当前类型）与 `patient_priority_event` 只追加审计；不新增员工角色/菜单，不联动收费或挂号 |
 | `009_medication_review_summary` | A2药师审方与用药指导：`prescription_review`版本、`prescription_guidance`通过快照；B1 `patient_visit_summary`草稿/发布/修订版本；追加药师审方、医生诊后发布菜单，沿用原角色 |
 | `010_hospital_floor_locations` | 依据医院官网公开楼层索引图片，为龙泉驿区第一人民医院（31 个科室）、《住院部电梯楼层索引》、区中医医院（33 个科室）《门急诊医技楼索引/住院楼索引》、四川省第三人民医院（24 个科室）《门诊楼层分布索引》补充官方公开位置；未列出科室保持官网未公开；区妇幼、省医东院、长江医院不变 |
+| `011_fix_replacement_and_review_flow` | 修复 P1-B 替诊：为 142 位真实医院教学医生按医院建立主任/副主任/主治等级梯队，使同医院严格更高等级替诊候选可用（候选/发起同时限制同医院启用科室与启用医生）；修复 A2 审方：`prescription_review` 新增 `doctor_response` 独立保存医生回应、新增 `CANCELLED` 终态，医生作废未缴费处方时同步关闭待审记录并迁移历史数据 |

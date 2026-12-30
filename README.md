@@ -222,6 +222,14 @@ shixun/
 - **前端**：`PortalMyRegistrations.vue` 新增“就诊位置”列（已公开：`楼栋 · 楼层` + `科室/区域`；未公开：`官网未公开固定位置`；历史挂号：`历史教学挂号（无医院位置）`）与“查看位置”弹窗：展示预约医院/科室、楼栋/楼层/区域、位置说明、位置来源链接、采集日期、医院地址/电话，提供“高德地图导航到院”与“查看医院公开信息”（`/real-hospitals/:id`）；未公开时给出明确提示与医院地址/电话/导航，不显示编造楼层。
 - **验证**：E2E `node e2e/real-hospitals.mjs` 16/16（新增已公开位置的长江医院呼吸内科与未公开位置的妇幼保健院两条链路检查）；`node e2e/registration-explorer.mjs` 8/8；Maven 102/102；临时新库导入 `schema.sql + data.sql` 通过（6 家 / 222 官方科室 / 116 公开位置 / 142 可预约科室 / 142 医生 / 1988 排班）；本地已有库应用 010 成功并保留用户挂号记录。
 
+### 4.14 高/中优先级缺陷修复（迁移 011）
+
+- **P1-B 替诊候选修复**：迁移 `011_fix_replacement_and_review_flow.sql` 为龙泉驿区 142 位真实医院教学医生按医院建立等级梯队（每院 1 位主任医师、约 1/4 副主任医师、其余主治医师；首位/默认医生保持主治，确保默认与热门科室有更高等级候选）。`eligibleSchedules` 与 `createReplacement` 增加同医院约束：仅同医院、启用科室、启用医生、未来余号且等级严格更高的排班可作候选；跨院发起返回 400 `p1b.replacement.crossHospital`。`data.sql` 基线同步。
+- **A2 审方流转修复**：`prescription_review` 新增 `doctor_response` 列与 `CANCELLED` 状态（`schema.sql`/迁移 011 同步）。医生重提处方时医生回应写入 `doctor_response`，不再占用/覆盖药师 `review_comment`；药师待审卡片显示医生回应，医生端把药师意见和“我的回应”分开显示；医生作废未缴费处方时同一事务把 PENDING 审方记录置为 `CANCELLED`，药师待审队列不再残留无法处理的僵尸记录，审方中心增加“已作废”筛选并展示关闭状态；迁移中同步修复历史 PENDING 回应与已作废处方的残留待审记录。
+- **i18n 修复**：补充 `portal.reg.status`（中英）；修正药房目录两个 key 使用错误（改用已有 `pharmacy.catalogRequiredInvalid` / `pharmacy.catalogToggleTitle`）；`PortalAccount.vue`、`PortalBooking.vue`、`PortalMyRegistrations.vue`、`PortalReplacementOffers.vue` 中 P1-B 硬编码中文全部改为 vue-i18n 词条（中英各 1358+ 键、键集合一致）。
+- **登录态与限流加固**：前端 `src/api/http.ts` 在响应 `status=401` 时同步清理 Pinia `useAuthStore()`，避免仅清 sessionStorage 导致界面仍显示已登录；`AuthSessionService` 令牌设置 24 小时过期并周期清理过期会话；`AiRateLimiter` 每 256 次请求或窗口到期清理过期客户端桶防止内存无界增长；`app.ai.trust-forwarded-for` / `allow-insecure-loopback` 支持 `APP_AI_TRUST_FORWARDED_FOR` / `APP_AI_ALLOW_INSECURE_LOOPBACK` 环境变量（反向代理部署时由可信代理覆盖 X-Forwarded-For 后开启）。
+- **验证**：Maven **103/103**（新增 `AiRateLimiterTest.expiredClientBucketsAreCleanedUpToBoundMemory`）；前端 `npm run build` 通过；临时新库导入 `schema.sql + data.sql` 成功且 `schema_migration` 含 001~011；接口实测：同院替诊候选 98 条、跨院发起被 400 拒绝、接受后换到同院更高等级医生/排班且原价保留；未缴费处方作废后药房待审清单不再含该记录并进入 CANCELLED 列表；药师退回→医生重提 `doctorResponse` 独立保存、药师通过后 `reviewComment` 与 `doctorResponse` 均保留；本地已有库备份后应用 011 成功。
+
 ## 5. 测试与验收证据
 
 > **口径说明（2026-12-29）**：下表保留P0/P1-A阶段及团队成员交付时的历史实测记录，不能把其中“67项/25张表/仅两种支付”等旧数字当作当前状态。**当前P1-B（含PR评审整改）**为33张表、Maven单测**71/71**、整改后前端构建**1823模块**；P1-B API32/32、替诊并发2/2、规则信誉UI9/9、挂号导航9/9、UX搜索解释5/5、收费模糊搜索7/7、目录7/7、深色字号5/5、P1全链16/16、主题4/4、支付3/3、药房7步、冒烟ALL PASSED；本轮全角色走查另实测药房流程7步、AI+检验流程通过。详见`../../11_搜索与滚动体验候选/README.md`、`../../12_搜索命中解释候选/README.md`及`../../05_范天辰_工作区/05_交付与验收/系统功能走查-20261229/走查报告.md`。RC1–RC5均为待验收候选，未重打旧zip。

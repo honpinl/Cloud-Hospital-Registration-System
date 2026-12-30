@@ -4,10 +4,10 @@
     <insert id="insert" parameterType="com.neusoft.his.domain.PrescriptionReview" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO prescription_review (
             prescription_id, version_no, status, rule_version, rule_hits_json,
-            submitted_by, submitted_at, reviewer_id, reviewed_at, review_comment
+            submitted_by, submitted_at, reviewer_id, reviewed_at, review_comment, doctor_response
         ) VALUES (
             #{prescriptionId}, #{versionNo}, #{status}, #{ruleVersion}, #{ruleHitsJson},
-            #{submittedBy}, #{submittedAt}, #{reviewerId}, #{reviewedAt}, #{reviewComment}
+            #{submittedBy}, #{submittedAt}, #{reviewerId}, #{reviewedAt}, #{reviewComment}, #{doctorResponse}
         )
     </insert>
     <select id="selectById" resultType="com.neusoft.his.domain.PrescriptionReview">

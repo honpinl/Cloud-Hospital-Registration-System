@@ -9,7 +9,7 @@ public record PrescriptionReviewVO(
         Long patientId, String patientName, Integer patientAge, String patientGender,
         Long doctorId, String doctorName, BigDecimal totalAmount, String prescriptionStatus,
         String ruleVersion, List<RuleHitVO> ruleHits, List<ItemVO> items,
-        String submittedAt, String reviewerName, String reviewedAt, String reviewComment
+        String submittedAt, String reviewerName, String reviewedAt, String reviewComment, String doctorResponse
 ) {
     public record RuleHitVO(String ruleId, String level, String messageZh, String messageEn) {}
     public record ItemVO(Long id, String drugName, String specification, Integer quantity,

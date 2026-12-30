@@ -134,6 +134,8 @@ public class PrescriptionAppService {
         LocalDateTime now = LocalDateTime.now();
         prescription.voidUnpaid(doctor.getId(), now);
         prescriptionMapper.update(prescription);
+        // A2：作废未缴费处方时同步关闭待审记录，避免药师工作台残留无法处理的 PENDING。
+        prescriptionMapper.cancelPendingReviews(prescription.getId());
         String reason = trimToNull(command.reason());
         businessLogService.log(BusinessObjectType.PRESCRIPTION, prescription.getId(), "VOID_UNPAID",
                 fromStatus, prescription.getStatus().name(), OperatorType.STAFF, doctor.getId(),

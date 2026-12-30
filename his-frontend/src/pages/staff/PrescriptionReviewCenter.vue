@@ -6,9 +6,9 @@ import { decidePrescriptionReview, listPrescriptionReviews, type PrescriptionRev
 const rows = ref<PrescriptionReview[]>([])
 const loading = ref(false)
 const busy = ref<number | null>(null)
-const filter = ref<'ALL' | 'PENDING' | 'APPROVED' | 'RETURNED'>('PENDING')
+const filter = ref<'ALL' | 'PENDING' | 'APPROVED' | 'RETURNED' | 'CANCELLED'>('PENDING')
 const comments = reactive<Record<number, string>>({})
-const statusText: Record<string, string> = { PENDING: '待审方', APPROVED: '已通过', RETURNED: '已退回' }
+const statusText: Record<string, string> = { PENDING: '待审方', APPROVED: '已通过', RETURNED: '已退回', CANCELLED: '已作废' }
 const count = (s: string) => rows.value.filter(r => r.status === s).length
 const visible = computed(() => rows.value.filter(r => filter.value === 'ALL' || r.status === filter.value))
 const message = (e: unknown) => e instanceof Error ? e.message : '操作失败'
@@ -39,7 +39,7 @@ onMounted(load)
     </header>
     <div class="notice">仅显示教学提示，不构成真实用药决策。未通过的新处方禁止收费发药；历史演示种子没有审方记录按兼容处理。审方通过即确认当前处方并生成患者用药指导快照。</div>
     <div class="filters">
-      <button v-for="key in (['PENDING','APPROVED','RETURNED','ALL'] as const)" :key="key" type="button" :class="{ active: filter === key }" :data-testid="`review-filter-${key}`" @click="filter = key">
+      <button v-for="key in (['PENDING','APPROVED','RETURNED','CANCELLED','ALL'] as const)" :key="key" type="button" :class="{ active: filter === key }" :data-testid="`review-filter-${key}`" @click="filter = key">
         {{ key === 'ALL' ? '全部' : statusText[key] }} <b>{{ key === 'ALL' ? rows.length : count(key) }}</b>
       </button>
     </div>
@@ -62,6 +62,7 @@ onMounted(load)
           <p class="rule-bound">规则仅覆盖重复有效成分及年龄提示，不检查真实过敏、肝肾功能、妊娠/哺乳或全部相互作用，不会自动计算剂量。</p>
         </div>
         <div v-if="row.status === 'PENDING'" class="action-box">
+          <p v-if="row.doctorResponse" class="doctor-response" data-testid="review-doctor-response"><b>医生回应（重提）：</b>{{ row.doctorResponse }}</p>
           <label :for="`review-comment-${row.id}`">审方意见（退回必填；通过可选；最多500字）</label>
           <textarea :id="`review-comment-${row.id}`" v-model="comments[row.id]" maxlength="500" :data-testid="`review-comment-${row.id}`" placeholder="填写核对结果、需医生回应的问题或退回原因（教学模拟）"></textarea>
           <div class="actions">
@@ -70,8 +71,15 @@ onMounted(load)
           </div>
         </div>
         <div v-else class="decision">
-          <strong>{{ statusText[row.status] }} · {{ row.reviewerName || '药师' }} · {{ row.reviewedAt || '—' }}</strong>
-          <p v-if="row.reviewComment">{{ row.reviewComment }}</p>
+          <template v-if="row.status === 'CANCELLED'">
+            <strong>已作废 · 处方作废后待审记录已关闭</strong>
+            <p v-if="row.doctorResponse"><b>医生回应：</b>{{ row.doctorResponse }}</p>
+          </template>
+          <template v-else>
+            <strong>{{ statusText[row.status] }} · {{ row.reviewerName || '药师' }} · {{ row.reviewedAt || '—' }}</strong>
+            <p v-if="row.doctorResponse"><b>医生回应：</b>{{ row.doctorResponse }}</p>
+            <p v-if="row.reviewComment"><b>药师意见：</b>{{ row.reviewComment }}</p>
+          </template>
         </div>
       </article>
     </div>

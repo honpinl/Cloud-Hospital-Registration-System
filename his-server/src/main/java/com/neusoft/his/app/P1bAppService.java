@@ -320,8 +320,16 @@ public class P1bAppService {
         Registration r = registrationMapper.selectById(registrationId);
         if (r == null) throw BusinessException.badRequest("registration.notFound");
         DoctorLevelVO original = doctorLevel(r.getDoctorId());
-        return jdbc.query("SELECT s.id,s.work_date,s.period,s.remaining_slots,s.registration_fee,a.id,a.name_zh,dp.level_code,dp.level_rank,d.name_zh FROM schedule s JOIN staff_account a ON a.id=s.doctor_id JOIN doctor_profile dp ON dp.staff_id=a.id JOIN department d ON d.id=s.department_id WHERE s.enabled=1 AND s.remaining_slots>0 AND s.work_date>=CURDATE() AND dp.level_rank>? AND s.doctor_id<>? ORDER BY s.work_date,s.period,s.id",
-                (rs, n) -> new EligibleReplacementVO(rs.getLong(1), rs.getDate(2).toLocalDate().toString(), rs.getString(3), rs.getInt(4), rs.getBigDecimal(5), levelVO(rs.getLong(6), rs.getString(7), rs.getString(8), rs.getInt(9)), rs.getString(10)), original.levelRank(), r.getDoctorId());
+        Long hospitalId = firstLong(jdbc.query("SELECT real_hospital_id FROM department WHERE id=?",
+                (rs, n) -> (Long) rs.getObject(1), r.getDepartmentId()));
+        if (hospitalId == null) return List.of();
+        // 仅同医院、启用科室、启用医生、严格更高等级且有未来余号的排班可作替诊候选。
+        return jdbc.query("SELECT s.id,s.work_date,s.period,s.remaining_slots,s.registration_fee,a.id,a.name_zh,dp.level_code,dp.level_rank,d.name_zh FROM schedule s JOIN staff_account a ON a.id=s.doctor_id JOIN doctor_profile dp ON dp.staff_id=a.id JOIN department d ON d.id=s.department_id WHERE s.enabled=1 AND a.enabled=1 AND a.role_id=3 AND d.enabled=1 AND d.real_hospital_id=? AND s.remaining_slots>0 AND s.work_date>=CURDATE() AND dp.level_rank>? AND s.doctor_id<>? ORDER BY s.work_date,s.period,s.id",
+                (rs, n) -> new EligibleReplacementVO(rs.getLong(1), rs.getDate(2).toLocalDate().toString(), rs.getString(3), rs.getInt(4), rs.getBigDecimal(5), levelVO(rs.getLong(6), rs.getString(7), rs.getString(8), rs.getInt(9)), rs.getString(10)), hospitalId, original.levelRank(), r.getDoctorId());
+    }
+
+    private static Long firstLong(List<Long> values) {
+        return values == null || values.isEmpty() ? null : values.get(0);
     }
 
     @Transactional
@@ -345,6 +353,13 @@ public class P1bAppService {
         DoctorLevelVO original = doctorLevel(r.getDoctorId());
         DoctorLevelVO target = doctorLevel(proposed.getDoctorId());
         if (target.levelRank() <= original.levelRank()) throw BusinessException.badRequest("p1b.replacement.notHigherLevel");
+        Long originalHospitalId = firstLong(jdbc.query("SELECT real_hospital_id FROM department WHERE id=?",
+                (rs, n) -> (Long) rs.getObject(1), r.getDepartmentId()));
+        Long proposedHospitalId = firstLong(jdbc.query("SELECT d.real_hospital_id FROM schedule s JOIN department d ON d.id=s.department_id JOIN staff_account a ON a.id=s.doctor_id WHERE s.id=? AND d.enabled=1 AND a.enabled=1 AND a.role_id=3",
+                (rs, n) -> (Long) rs.getObject(1), proposed.getId()));
+        if (originalHospitalId == null || proposedHospitalId == null || !originalHospitalId.equals(proposedHospitalId)) {
+            throw BusinessException.badRequest("p1b.replacement.crossHospital");
+        }
         LocalDateTime now = LocalDateTime.now();
         String no = noGenerator.nextReplacementOfferNo();
         KeyHolder key = new GeneratedKeyHolder();

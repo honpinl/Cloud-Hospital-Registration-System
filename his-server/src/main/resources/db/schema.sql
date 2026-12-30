@@ -854,6 +854,7 @@ CREATE TABLE prescription_review (
     reviewer_id        BIGINT       NULL,
     reviewed_at        DATETIME     NULL,
     review_comment     VARCHAR(500) NULL,
+    doctor_response    VARCHAR(500) NULL,
     pending_key        BIGINT GENERATED ALWAYS AS (CASE WHEN status = 'PENDING' THEN prescription_id ELSE NULL END) STORED,
     PRIMARY KEY (id),
     UNIQUE KEY uk_prescription_review_version (prescription_id, version_no),
@@ -862,9 +863,9 @@ CREATE TABLE prescription_review (
     CONSTRAINT fk_rx_review_prescription FOREIGN KEY (prescription_id) REFERENCES prescription (id),
     CONSTRAINT fk_rx_review_submitter FOREIGN KEY (submitted_by) REFERENCES staff_account (id),
     CONSTRAINT fk_rx_review_reviewer FOREIGN KEY (reviewer_id) REFERENCES staff_account (id),
-    CONSTRAINT chk_rx_review_status CHECK (status IN ('PENDING','APPROVED','RETURNED')),
+    CONSTRAINT chk_rx_review_status CHECK (status IN ('PENDING','APPROVED','RETURNED','CANCELLED')),
     CONSTRAINT chk_rx_review_version CHECK (version_no > 0)
-) ENGINE = InnoDB COMMENT = 'A2药师审方版本：待审/通过/退回，未通过禁止收费发药';
+) ENGINE = InnoDB COMMENT = 'A2药师审方版本：待审/通过/退回/作废关闭，未通过禁止收费发药';
 
 CREATE TABLE prescription_guidance (
     id                BIGINT       NOT NULL AUTO_INCREMENT,

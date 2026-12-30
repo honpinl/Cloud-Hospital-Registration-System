@@ -23,6 +23,10 @@
         SELECT status FROM prescription_review WHERE prescription_id = #{prescriptionId}
         ORDER BY version_no DESC LIMIT 1
     </select>
+    <update id="cancelPendingReviews">
+        UPDATE prescription_review SET status = 'CANCELLED'
+        WHERE prescription_id = #{prescriptionId} AND status = 'PENDING'
+    </update>
     <select id="listByRegistrationId" resultType="com.neusoft.his.domain.Prescription">
         SELECT * FROM prescription WHERE registration_id = #{registrationId} ORDER BY created_at ASC, id ASC
     </select>

@@ -16,6 +16,8 @@ public interface PrescriptionMapper {
                             @Param("submittedAt") java.time.LocalDateTime submittedAt);
     /** A2收费/发药门禁：NULL=历史无审方记录；非APPROVED必须拒绝。 */
     String selectLatestReviewStatus(@Param("prescriptionId") Long prescriptionId);
+    /** A2：医生作废未缴费处方时，同步关闭尚未审方的待审记录（PENDING→CANCELLED），避免药房队列残留僵尸待审。 */
+    int cancelPendingReviews(@Param("prescriptionId") Long prescriptionId);
     /** 范天辰医生域：按挂号单列出本人诊次的正式处方。 */
     List<Prescription> listByRegistrationId(@Param("registrationId") Long registrationId);
     int update(Prescription prescription);
