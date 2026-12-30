@@ -8,6 +8,7 @@ import com.neusoft.his.common.enums.OperatorType;
 import com.neusoft.his.domain.Patient;
 import com.neusoft.his.domain.PatientAccount;
 import com.neusoft.his.domain.UserPreference;
+import com.neusoft.his.dto.ForgotPasswordCommand;
 import com.neusoft.his.dto.PublicLoginCommand;
 import com.neusoft.his.dto.PublicRegisterCommand;
 import com.neusoft.his.mapper.PatientAccountMapper;
@@ -213,5 +214,54 @@ class PatientAccountAppServiceTest {
         assertEquals("auth.public.invalidCredentials", ex.getMessageKey());
         verify(accountMapper, never()).updateLastLogin(any(), any());
         verify(sessionService, never()).issue(any(), any());
+    }
+
+    @Test
+    void forgotPasswordResetsPasswordWithoutVerificationAndRevokesSessions() {
+        PatientAccount account = new PatientAccount();
+        account.setId(7L);
+        account.setLoginName("public01");
+        account.setStatus("ENABLED");
+        account.setPasswordHash(PasswordHasher.hash("OldPass@123"));
+        when(accountMapper.selectByLoginName("public01")).thenReturn(account);
+
+        service.resetPassword(new ForgotPasswordCommand(" public01 ", "NewPass@456"));
+
+        ArgumentCaptor<String> hashCaptor = ArgumentCaptor.forClass(String.class);
+        verify(accountMapper).updatePassword(eq(7L), hashCaptor.capture());
+        assertFalse("NewPass@456".equals(hashCaptor.getValue()));
+        assertTrue(PasswordHasher.matches("NewPass@456", hashCaptor.getValue()));
+        verify(sessionService).revokeAccountSessions(7L, AuthPrincipal.CHANNEL_PUBLIC);
+    }
+
+    @Test
+    void forgotPasswordRejectsUnknownDisabledAndInvalidPasswords() {
+        when(accountMapper.selectByLoginName("nobody")).thenReturn(null);
+        when(accountMapper.selectByName("nobody")).thenReturn(List.of());
+        BusinessException notFound = assertThrows(BusinessException.class,
+                () -> service.resetPassword(new ForgotPasswordCommand("nobody", "NewPass@456")));
+        assertEquals("account.notFound", notFound.getMessageKey());
+        assertEquals(400, notFound.getStatus());
+
+        PatientAccount disabled = new PatientAccount();
+        disabled.setId(8L);
+        disabled.setLoginName("disabled01");
+        disabled.setStatus("DISABLED");
+        when(accountMapper.selectByLoginName("disabled01")).thenReturn(disabled);
+        BusinessException disabledEx = assertThrows(BusinessException.class,
+                () -> service.resetPassword(new ForgotPasswordCommand("disabled01", "NewPass@456")));
+        assertEquals("auth.account.disabled", disabledEx.getMessageKey());
+
+        BusinessException shortEx = assertThrows(BusinessException.class,
+                () -> service.resetPassword(new ForgotPasswordCommand("public01", "12345")));
+        assertEquals("account.password.tooShort", shortEx.getMessageKey());
+        BusinessException longEx = assertThrows(BusinessException.class,
+                () -> service.resetPassword(new ForgotPasswordCommand("public01", "a".repeat(65))));
+        assertEquals("account.password.tooLong", longEx.getMessageKey());
+        BusinessException blankEx = assertThrows(BusinessException.class,
+                () -> service.resetPassword(new ForgotPasswordCommand("  ", "NewPass@456")));
+        assertEquals("account.notFound", blankEx.getMessageKey());
+        verify(accountMapper, never()).updatePassword(any(), any());
+        verify(sessionService, never()).revokeAccountSessions(any(), any());
     }
 }

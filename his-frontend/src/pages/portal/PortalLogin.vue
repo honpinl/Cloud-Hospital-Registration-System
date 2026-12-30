@@ -3,7 +3,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { publicLogin, publicRegister, staffLogin } from '../../api/auth'
+import { publicForgotPassword, publicLogin, publicRegister, staffForgotPassword, staffLogin } from '../../api/auth'
 import { useAuthStore, defaultStaffPath } from '../../stores/auth'
 import { usePreferenceStore } from '../../stores/preference'
 
@@ -14,11 +14,13 @@ const auth = useAuthStore()
 const pref = usePreferenceStore()
 
 const mode = ref<'public' | 'staff'>(route.query.mode === 'staff' ? 'staff' : 'public')
-const authView = ref<'login' | 'register'>('login')
+const authView = ref<'login' | 'register' | 'forgot'>('login')
 const loading = ref(false)
 const registering = ref(false)
+const resetting = ref(false)
 const error = ref('')
 const form = reactive({ loginName: '', password: '' })
+const forgotForm = reactive({ loginName: '', newPassword: '', confirmPassword: '' })
 const registerForm = reactive({
   name: '', documentType: 'ID_CARD', documentNo: '', phone: '', gender: '', birthDate: '', email: '', password: '', confirmPassword: ''
 })
@@ -98,6 +100,56 @@ function showLogin() {
   error.value = ''
   registerForm.password = ''
   registerForm.confirmPassword = ''
+  forgotForm.newPassword = ''
+  forgotForm.confirmPassword = ''
+}
+
+function showForgot() {
+  authView.value = 'forgot'
+  error.value = ''
+  forgotForm.loginName = form.loginName.trim()
+  forgotForm.newPassword = ''
+  forgotForm.confirmPassword = ''
+}
+
+/** 忘记密码（教学演示）：无需短信/邮箱验证，凭登录名直接设置新密码。 */
+async function submitForgot() {
+  error.value = ''
+  const loginName = forgotForm.loginName.trim()
+  if (!loginName) {
+    error.value = t('portal.login.loginNameRequired')
+    return
+  }
+  if (forgotForm.newPassword.length < 6) {
+    error.value = t('portal.login.passwordTooShort')
+    return
+  }
+  if (forgotForm.newPassword.length > 64) {
+    error.value = t('portal.login.passwordTooLong')
+    return
+  }
+  if (forgotForm.newPassword !== forgotForm.confirmPassword) {
+    error.value = t('portal.login.passwordMismatch')
+    return
+  }
+  resetting.value = true
+  try {
+    if (mode.value === 'public') {
+      await publicForgotPassword({ loginName, newPassword: forgotForm.newPassword })
+    } else {
+      await staffForgotPassword({ loginName, newPassword: forgotForm.newPassword })
+    }
+    form.loginName = loginName
+    form.password = ''
+    forgotForm.newPassword = ''
+    forgotForm.confirmPassword = ''
+    authView.value = 'login'
+    ElMessage.success(t('portal.login.resetSuccess'))
+  } catch (e: any) {
+    error.value = e.message || t('common.failed')
+  } finally {
+    resetting.value = false
+  }
 }
 
 async function submitRegister() {
@@ -278,8 +330,8 @@ function guestBrowse() {
       </section>
 
       <section class="login-card">
-        <h2>{{ mode === 'public' && authView === 'register' ? t('portal.login.register') : (mode === 'public' ? t('login.publicTitle') : t('login.staffTitle')) }}</h2>
-        <p class="login-sub">{{ mode === 'public' && authView === 'register' ? t('portal.login.registerSub') : (mode === 'public' ? t('login.publicSub') : t('login.staffSub')) }}</p>
+        <h2>{{ authView === 'forgot' ? t('portal.login.forgotTitle') : (mode === 'public' && authView === 'register' ? t('portal.login.register') : (mode === 'public' ? t('login.publicTitle') : t('login.staffTitle'))) }}</h2>
+        <p class="login-sub">{{ authView === 'forgot' ? t('portal.login.forgotSub') : (mode === 'public' && authView === 'register' ? t('portal.login.registerSub') : (mode === 'public' ? t('login.publicSub') : t('login.staffSub'))) }}</p>
 
         <div class="login-tabs" role="tablist">
           <button type="button" :class="{ active: mode === 'public' }" @click="switchMode('public')">
@@ -290,7 +342,56 @@ function guestBrowse() {
           </button>
         </div>
 
-        <template v-if="mode === 'public' && authView === 'register'">
+        <template v-if="authView === 'forgot'">
+          <form class="login-form forgot-form" autocomplete="off" data-testid="forgot-form" @submit.prevent="submitForgot">
+            <p class="forgot-hint">{{ t('portal.login.resetHint') }}</p>
+            <div class="field">
+              <label for="forgot-username">{{ mode === 'public' ? t('login.usernamePublic') : t('login.usernameStaff') }}</label>
+              <input
+                id="forgot-username"
+                v-model="forgotForm.loginName"
+                class="input"
+                name="forgot-username"
+                autocomplete="username"
+                :placeholder="mode === 'public' ? t('login.usernamePlaceholderPublic') : t('login.usernamePlaceholderStaff')"
+              />
+            </div>
+            <div class="field">
+              <label for="forgot-password">{{ t('portal.login.newPassword') }}</label>
+              <input
+                id="forgot-password"
+                v-model="forgotForm.newPassword"
+                class="input"
+                name="forgot-password"
+                type="password"
+                autocomplete="new-password"
+                maxlength="64"
+                :placeholder="t('portal.login.passwordNewPlaceholder')"
+              />
+            </div>
+            <div class="field">
+              <label for="forgot-confirm">{{ t('portal.login.confirmPassword') }}</label>
+              <input
+                id="forgot-confirm"
+                v-model="forgotForm.confirmPassword"
+                class="input"
+                name="forgot-confirm"
+                type="password"
+                autocomplete="new-password"
+                maxlength="64"
+                :placeholder="t('portal.login.confirmPasswordPlaceholder')"
+              />
+            </div>
+            <div class="login-error" role="alert" data-testid="forgot-error">{{ error }}</div>
+            <button id="forgot-submit" class="submit-btn" type="submit" :disabled="resetting">
+              {{ resetting ? t('common.loading') : t('portal.login.resetBtn') }} →
+            </button>
+          </form>
+          <button type="button" class="guest-browse" data-testid="back-to-login-from-forgot" @click="showLogin">{{ t('portal.login.backToLogin') }} →</button>
+          <div class="login-foot">{{ t('portal.login.resetTip') }}</div>
+        </template>
+
+        <template v-else-if="mode === 'public' && authView === 'register'">
           <form class="login-form register-form" autocomplete="off" data-testid="register-form" @submit.prevent="submitRegister">
             <div class="field">
               <label for="register-name">{{ t('portal.login.nameAccount') }}</label>
@@ -435,6 +536,9 @@ function guestBrowse() {
                 :placeholder="t('login.passwordPlaceholder')"
                 @keyup.enter="submit"
               />
+            </div>
+            <div class="login-forgot-row">
+              <button type="button" class="forgot-link" data-testid="open-forgot" @click="showForgot">{{ t('portal.login.forgotPassword') }}</button>
             </div>
             <div class="login-error" role="alert">{{ error }}</div>
             <button id="login-submit" class="submit-btn" type="submit" :disabled="loading">
@@ -794,6 +898,34 @@ function guestBrowse() {
   text-align: left;
   cursor: pointer;
   font-family: inherit;
+}
+
+.login-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: -2px 0 6px;
+}
+
+.forgot-link {
+  border: 0;
+  background: transparent;
+  color: #0b736e;
+  font-weight: 700;
+  text-decoration: underline;
+  padding: 2px 0;
+  font-size: 0.84em;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.forgot-hint {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff7e8;
+  color: #8a5a12;
+  font-size: 0.84em;
+  line-height: 1.6;
 }
 
 .quick-box {

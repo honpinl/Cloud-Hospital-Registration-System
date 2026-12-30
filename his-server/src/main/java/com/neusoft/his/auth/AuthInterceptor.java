@@ -51,7 +51,7 @@ public class AuthInterceptor implements HandlerInterceptor {
         String path = request.getRequestURI();
         try {
             if (path.startsWith("/api/staff/")) {
-                if (path.equals("/api/staff/auth/login")) {
+                if (path.equals("/api/staff/auth/login") || path.equals("/api/staff/auth/forgot-password")) {
                     return true;
                 }
                 authenticateStaff(request, handlerMethod, path);

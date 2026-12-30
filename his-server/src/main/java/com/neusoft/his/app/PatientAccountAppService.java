@@ -11,6 +11,7 @@ import com.neusoft.his.domain.Patient;
 import com.neusoft.his.domain.PatientAccount;
 import com.neusoft.his.domain.UserPreference;
 import com.neusoft.his.dto.ChangePasswordCommand;
+import com.neusoft.his.dto.ForgotPasswordCommand;
 import com.neusoft.his.dto.PublicLoginCommand;
 import com.neusoft.his.dto.PublicRegisterCommand;
 import com.neusoft.his.dto.UpdatePreferenceCommand;
@@ -253,6 +254,40 @@ public class PatientAccountAppService {
             throw BusinessException.badRequest("account.password.tooShort");
         }
         accountMapper.updatePassword(account.getId(), PasswordHasher.hash(command.newPassword()));
+    }
+
+    /**
+     * 忘记密码（教学演示）：无需短信/邮箱验证，凭登录名直接设置新密码。
+     * 仅启用状态的公众账号可重置；成功后该账号已有登录令牌全部失效。
+     */
+    @Transactional
+    public void resetPassword(ForgotPasswordCommand command) {
+        if (command == null || isBlank(command.loginName())) {
+            throw BusinessException.badRequest("account.notFound");
+        }
+        if (command.newPassword() == null || command.newPassword().length() < 6) {
+            throw BusinessException.badRequest("account.password.tooShort");
+        }
+        if (command.newPassword().length() > 64) {
+            throw BusinessException.badRequest("account.password.tooLong");
+        }
+        String loginName = command.loginName().trim();
+        PatientAccount account = accountMapper.selectByLoginName(loginName);
+        if (account == null) {
+            // 与登录保持一致：历史上以真实姓名作为登录名的账号也允许按姓名匹配（仅唯一时）
+            List<PatientAccount> byName = accountMapper.selectByName(loginName);
+            if (byName != null && byName.size() == 1) {
+                account = byName.get(0);
+            }
+        }
+        if (account == null) {
+            throw BusinessException.badRequest("account.notFound");
+        }
+        if (!AccountStatus.ENABLED.name().equals(account.getStatus())) {
+            throw BusinessException.badRequest("auth.account.disabled");
+        }
+        accountMapper.updatePassword(account.getId(), PasswordHasher.hash(command.newPassword()));
+        sessionService.revokeAccountSessions(account.getId(), AuthPrincipal.CHANNEL_PUBLIC);
     }
 
     public PreferenceVO getPreference() {

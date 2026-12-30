@@ -43,6 +43,7 @@ public class MessageService {
         add("account.email.tooLong", "电子邮箱不能超过100个字符", "Email must be at most 100 characters");
         add("account.notFound", "账号不存在", "Account not found");
         add("account.oldPassword.invalid", "原密码不正确", "Current password is incorrect");
+        add("account.password.reset", "密码已重置，请使用新密码登录", "Password has been reset. Please sign in with your new password");
 
         add("hospital.location.invalid", "定位坐标无效，请重新获取位置", "Invalid location coordinates; please try locating again");
         add("realHospital.notFound", "真实医院参考记录不存在或已停用", "Real hospital reference not found or disabled");
