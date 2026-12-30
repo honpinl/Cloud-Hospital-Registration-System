@@ -435,6 +435,10 @@ public class SettlementAppService {
             if (prescription.getStatus() != PrescriptionStatus.WAIT_PAY) {
                 throw BusinessException.badRequest("prescription.pay.invalidStatus", prescription.getStatus());
             }
+            String reviewStatus = prescriptionMapper.selectLatestReviewStatus(prescription.getId());
+            if (reviewStatus != null && !"APPROVED".equals(reviewStatus)) {
+                throw BusinessException.badRequest("prescription.review.notApproved");
+            }
             if (prescription.getTotalAmount().compareTo(settlement.getReceivableAmount()) != 0) {
                 throw BusinessException.badRequest("settlement.source.amountMismatch");
             }

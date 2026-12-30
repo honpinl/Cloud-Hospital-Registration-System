@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.PrescriptionReviewMapper">
+    <insert id="insert" parameterType="com.neusoft.his.domain.PrescriptionReview" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO prescription_review (
+            prescription_id, version_no, status, rule_version, rule_hits_json,
+            submitted_by, submitted_at, reviewer_id, reviewed_at, review_comment
+        ) VALUES (
+            #{prescriptionId}, #{versionNo}, #{status}, #{ruleVersion}, #{ruleHitsJson},
+            #{submittedBy}, #{submittedAt}, #{reviewerId}, #{reviewedAt}, #{reviewComment}
+        )
+    </insert>
+    <select id="selectById" resultType="com.neusoft.his.domain.PrescriptionReview">
+        SELECT * FROM prescription_review WHERE id = #{id}
+    </select>
+    <select id="selectByIdForUpdate" resultType="com.neusoft.his.domain.PrescriptionReview">
+        SELECT * FROM prescription_review WHERE id = #{id} FOR UPDATE
+    </select>
+    <select id="selectLatestByPrescriptionId" resultType="com.neusoft.his.domain.PrescriptionReview">
+        SELECT * FROM prescription_review WHERE prescription_id = #{prescriptionId}
+        ORDER BY version_no DESC LIMIT 1
+    </select>
+    <select id="listAll" resultType="com.neusoft.his.domain.PrescriptionReview">
+        SELECT r.* FROM prescription_review r
+        <if test="status != null and status != ''">WHERE r.status = #{status}</if>
+        ORDER BY CASE WHEN r.status = 'PENDING' THEN 0 ELSE 1 END, r.submitted_at ASC, r.id ASC
+    </select>
+    <select id="selectMaxVersion" resultType="java.lang.Integer">
+        SELECT COALESCE(MAX(version_no), 0) FROM prescription_review WHERE prescription_id = #{prescriptionId}
+    </select>
+    <update id="decide" parameterType="com.neusoft.his.domain.PrescriptionReview">
+        UPDATE prescription_review SET status = #{status}, rule_version = #{ruleVersion},
+            rule_hits_json = #{ruleHitsJson}, reviewer_id = #{reviewerId}, reviewed_at = #{reviewedAt},
+            review_comment = #{reviewComment}
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+    <insert id="insertGuidance" parameterType="com.neusoft.his.domain.PrescriptionGuidance" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO prescription_guidance (prescription_id, review_id, template_version, guidance_json, published_at)
+        VALUES (#{prescriptionId}, #{reviewId}, #{templateVersion}, #{guidanceJson}, #{publishedAt})
+    </insert>
+    <select id="selectGuidanceByPrescriptionId" resultType="com.neusoft.his.domain.PrescriptionGuidance">
+        SELECT * FROM prescription_guidance WHERE prescription_id = #{prescriptionId}
+    </select>
+</mapper>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.his.mapper.PatientVisitSummaryMapper">
+    <insert id="insert" parameterType="com.neusoft.his.domain.PatientVisitSummary" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO patient_visit_summary (
+            registration_id, version_no, status, title, summary_text, advice_text, followup_note,
+            created_by, created_at, updated_at, published_by, published_at
+        ) VALUES (
+            #{registrationId}, #{versionNo}, #{status}, #{title}, #{summaryText}, #{adviceText}, #{followupNote},
+            #{createdBy}, #{createdAt}, #{updatedAt}, #{publishedBy}, #{publishedAt}
+        )
+    </insert>
+    <select id="selectById" resultType="com.neusoft.his.domain.PatientVisitSummary">
+        SELECT * FROM patient_visit_summary WHERE id = #{id}
+    </select>
+    <select id="selectByIdForUpdate" resultType="com.neusoft.his.domain.PatientVisitSummary">
+        SELECT * FROM patient_visit_summary WHERE id = #{id} FOR UPDATE
+    </select>
+    <select id="selectPublishedByRegistrationId" resultType="com.neusoft.his.domain.PatientVisitSummary">
+        SELECT * FROM patient_visit_summary WHERE registration_id = #{registrationId} AND status = 'PUBLISHED'
+    </select>
+    <select id="selectDraftByRegistrationId" resultType="com.neusoft.his.domain.PatientVisitSummary">
+        SELECT * FROM patient_visit_summary WHERE registration_id = #{registrationId} AND status = 'DRAFT'
+    </select>
+    <select id="selectMaxVersion" resultType="java.lang.Integer">
+        SELECT COALESCE(MAX(version_no), 0) FROM patient_visit_summary WHERE registration_id = #{registrationId}
+    </select>
+    <select id="listByRegistrationId" resultType="com.neusoft.his.domain.PatientVisitSummary">
+        SELECT * FROM patient_visit_summary WHERE registration_id = #{registrationId} ORDER BY version_no DESC
+    </select>
+    <update id="updateDraft" parameterType="com.neusoft.his.domain.PatientVisitSummary">
+        UPDATE patient_visit_summary SET title = #{title}, summary_text = #{summaryText}, advice_text = #{adviceText},
+            followup_note = #{followupNote}, updated_at = #{updatedAt}
+        WHERE id = #{id} AND status = 'DRAFT'
+    </update>
+    <update id="supersedePublished">
+        UPDATE patient_visit_summary SET status = 'SUPERSEDED'
+        WHERE registration_id = #{registrationId} AND status = 'PUBLISHED' AND id != #{exceptId}
+    </update>
+    <update id="publish" parameterType="com.neusoft.his.domain.PatientVisitSummary">
+        UPDATE patient_visit_summary SET status = 'PUBLISHED', published_by = #{publishedBy},
+            published_at = #{publishedAt}, updated_at = #{updatedAt}
+        WHERE id = #{id} AND status = 'DRAFT'
+    </update>
+</mapper>

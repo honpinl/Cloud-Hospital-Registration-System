@@ -8,20 +8,23 @@ USE his_cloud;
 INSERT INTO staff_role (id, role_code, name_zh, name_en, menu_codes) VALUES
 (1, 'ROOT', '系统管理员', 'System Administrator', 'admin.staff,admin.roles,admin.logs,admin.dashboard,admin.schedules,admin.tech-items'),
 (2, 'REGISTRATION_CASHIER', '挂号收费员', 'Registration Cashier', 'cashier.schedules,cashier.patients,cashier.registration,cashier.settlements,cashier.refunds,cashier.receipts,cashier.replacements'),
-(3, 'OUTPATIENT_DOCTOR', '门诊医生', 'Outpatient Doctor', 'doctor.workbench'),
-(4, 'CHECK_DOCTOR', '检查医生', 'Examination Doctor', 'tech.workbench'),
-(5, 'LAB_DOCTOR', '检验医生', 'Laboratory Doctor', 'tech.workbench'),
-(6, 'TREATMENT_DOCTOR', '处置医生', 'Treatment Doctor', 'tech.workbench'),
-(7, 'PHARMACIST', '药房管理员', 'Pharmacist', 'pharmacy.workbench');
+(3, 'OUTPATIENT_DOCTOR', '门诊医生', 'Outpatient Doctor', 'doctor.workbench,doctor.summaries,reports.center'),
+(4, 'CHECK_DOCTOR', '检查医生', 'Examination Doctor', 'tech.workbench,reports.center'),
+(5, 'LAB_DOCTOR', '检验医生', 'Laboratory Doctor', 'tech.workbench,reports.center'),
+(6, 'TREATMENT_DOCTOR', '处置医生', 'Treatment Doctor', 'tech.workbench,reports.center'),
+(7, 'PHARMACIST', '药房管理员', 'Pharmacist', 'pharmacy.workbench,pharmacist.review');
 
--- 基线已包含 001~006 的种子与结构（003 教学模拟院区已在 005 移除；006 锁定龙泉驿区真实医院并关联教学模拟挂号）；增量迁移记录见 db/migrations/
+-- 基线已包含 001~009（006真实医院预约、007 A1报告审核、008 P2优待模拟、009 A2药师审方指导/B1患者版小结）；003教学模拟院区已在005移除。增量迁移记录见 db/migrations/
 INSERT INTO schema_migration (version, description) VALUES
 ('001_dashboard_menu', 'ROOT dashboard menu'),
 ('002_schedule_ops', 'ROOT schedule operations unique slot key'),
 ('003_hospital_campus', 'Chengdu hospital campuses, announcements and department ownership'),
 ('004_real_hospital_directory', 'Chengdu real hospital reference directory (pilot 6 hospitals)'),
 ('005_remove_demo_hospitals', 'Remove fictional Dongruan Cloud Hospital campuses; keep simulated booking data and real hospital reference'),
-('006_longquanyi_hospitals_booking', 'Lock hospitals to Longquanyi District (Grade II-B and above) and link simulated booking to real hospital departments');
+('006_longquanyi_hospitals_booking', 'Lock hospitals to Longquanyi District (Grade II-B and above) and link simulated booking to real hospital departments'),
+('007_report_review', 'A1 structured report review/release/alert'),
+('008_priority_policy', 'P2 teaching priority policy: self-declared application immediately auto-approved'),
+('009_medication_review_summary', 'A2 pharmacist prescription review/guidance and B1 doctor-published patient visit summary');
 
 -- 科室
 -- 教学演示科室分类树：最多4级；只有叶子映射到实际可挂号科室；无科室的空节点显示暂未排班。

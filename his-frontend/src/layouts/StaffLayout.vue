@@ -26,8 +26,11 @@ const menuPathMap: Record<string, string> = {
   'cashier.receipts': '/staff/cashier/receipts',
   'cashier.replacements': '/staff/cashier/replacements',
   'doctor.workbench': '/staff/doctor/workbench',
+  'doctor.summaries': '/staff/doctor/summaries',
+  'reports.center': '/staff/reports',
   'tech.workbench': '/staff/tech/workbench',
-  'pharmacy.workbench': '/staff/pharmacy/workbench'
+  'pharmacy.workbench': '/staff/pharmacy/workbench',
+  'pharmacist.review': '/staff/pharmacy/reviews'
 }
 
 const menuIconMap: Record<string, string> = {
@@ -45,8 +48,11 @@ const menuIconMap: Record<string, string> = {
   'cashier.receipts': '据',
   'cashier.replacements': '替',
   'doctor.workbench': '医',
+  'doctor.summaries': '结',
+  'reports.center': '报',
   'tech.workbench': '技',
-  'pharmacy.workbench': '药'
+  'pharmacy.workbench': '药',
+  'pharmacist.review': '审'
 }
 
 const menuItems = computed(() =>

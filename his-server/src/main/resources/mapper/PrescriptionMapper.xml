@@ -15,6 +15,14 @@
         (#{prescriptionNo}, #{registrationId}, #{doctorId}, #{status}, #{totalAmount},
          #{selectedPaymentMethod}, #{selectedBy}, #{selectedAt}, #{dispensedAt}, #{createdAt}, #{updatedAt})
     </insert>
+    <insert id="insertPendingReview">
+        INSERT INTO prescription_review (prescription_id, version_no, status, submitted_by, submitted_at)
+        VALUES (#{prescriptionId}, 1, 'PENDING', #{doctorId}, #{submittedAt})
+    </insert>
+    <select id="selectLatestReviewStatus" resultType="java.lang.String">
+        SELECT status FROM prescription_review WHERE prescription_id = #{prescriptionId}
+        ORDER BY version_no DESC LIMIT 1
+    </select>
     <select id="listByRegistrationId" resultType="com.neusoft.his.domain.Prescription">
         SELECT * FROM prescription WHERE registration_id = #{registrationId} ORDER BY created_at ASC, id ASC
     </select>

@@ -41,6 +41,39 @@ export interface AftercareVisitDetail {
   doctorAdvice: string | null
   medications: AftercareMedication[]
   examinations: AftercareExamination[]
+  releasedReports: AftercareReleasedReport[]
+  medicationGuidances: AftercareMedicationGuidance[]
+  publishedSummary: AftercarePublishedSummary | null
+}
+
+export interface AftercareReleasedReport {
+  reportId: number
+  orderNo: string | null
+  techType: string | null
+  reportTitle: string
+  versionNo: number
+  findings: string
+  conclusion: string
+  rows: Array<{ itemName: string; resultText: string; unit: string | null; referenceRange: string | null; abnormalFlag: string }>
+  critical: boolean
+  publishedAt: string | null
+}
+
+export interface AftercareMedicationGuidance {
+  generalNoteZh: string
+  generalNoteEn: string
+  templateVersion: string
+  items: Array<{ drugName: string; specification: string; usageMethod: string; dosage: string; frequency: string; days: number | null; noteZh: string; noteEn: string }>
+}
+
+export interface AftercarePublishedSummary {
+  summaryId: number
+  versionNo: number
+  title: string
+  summaryText: string
+  adviceText: string
+  followupNote: string | null
+  publishedAt: string | null
 }
 
 /** P1-D0：只读，不包含任何写操作。归属由公众token+服务端实际就诊人关系决定。 */

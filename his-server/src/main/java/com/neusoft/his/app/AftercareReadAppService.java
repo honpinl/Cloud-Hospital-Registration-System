@@ -4,6 +4,7 @@ import com.neusoft.his.auth.AuthContext;
 import com.neusoft.his.auth.AuthPrincipal;
 import com.neusoft.his.common.BusinessException;
 import com.neusoft.his.common.enums.PrescriptionStatus;
+import com.neusoft.his.common.enums.ReportStatus;
 import com.neusoft.his.common.enums.RegistrationStatus;
 import com.neusoft.his.common.enums.TechOrderStatus;
 import com.neusoft.his.domain.MedicalRecord;
@@ -11,7 +12,10 @@ import com.neusoft.his.domain.Patient;
 import com.neusoft.his.domain.Prescription;
 import com.neusoft.his.domain.PrescriptionItem;
 import com.neusoft.his.domain.Registration;
+import com.neusoft.his.domain.PatientVisitSummary;
 import com.neusoft.his.domain.TechOrderItem;
+import com.neusoft.his.domain.TechOrder;
+import com.neusoft.his.domain.TechReport;
 import com.neusoft.his.mapper.MedicalRecordMapper;
 import com.neusoft.his.mapper.PatientMapper;
 import com.neusoft.his.mapper.PrescriptionItemMapper;
@@ -19,14 +23,22 @@ import com.neusoft.his.mapper.PrescriptionMapper;
 import com.neusoft.his.mapper.RegistrationMapper;
 import com.neusoft.his.mapper.TechOrderItemMapper;
 import com.neusoft.his.mapper.TechOrderMapper;
+import com.neusoft.his.mapper.PatientVisitSummaryMapper;
+import com.neusoft.his.mapper.TechReportMapper;
 import com.neusoft.his.support.DateFormats;
 import com.neusoft.his.vo.AftercareExaminationVO;
 import com.neusoft.his.vo.AftercareMedicationVO;
+import com.neusoft.his.vo.AftercareMedicationGuidanceVO;
+import com.neusoft.his.vo.AftercarePublishedSummaryVO;
+import com.neusoft.his.vo.AftercareReleasedReportVO;
 import com.neusoft.his.vo.AftercareVisitDetailVO;
 import com.neusoft.his.vo.AftercareVisitSummaryVO;
+import com.neusoft.his.vo.ReportRowVO;
 import com.neusoft.his.vo.TechOrderVO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,11 +58,18 @@ public class AftercareReadAppService {
     private final PrescriptionItemMapper prescriptionItemMapper;
     private final TechOrderMapper techOrderMapper;
     private final TechOrderItemMapper techOrderItemMapper;
+    private final PrescriptionReviewAppService prescriptionReviewAppService;
+    private final PatientVisitSummaryMapper visitSummaryMapper;
+    private final TechReportMapper techReportMapper;
+    private final ObjectMapper objectMapper;
 
     public AftercareReadAppService(RegistrationMapper registrationMapper, PatientMapper patientMapper,
                                    MedicalRecordMapper medicalRecordMapper, PrescriptionMapper prescriptionMapper,
                                    PrescriptionItemMapper prescriptionItemMapper, TechOrderMapper techOrderMapper,
-                                   TechOrderItemMapper techOrderItemMapper) {
+                                   TechOrderItemMapper techOrderItemMapper,
+                                   PrescriptionReviewAppService prescriptionReviewAppService,
+                                   PatientVisitSummaryMapper visitSummaryMapper,
+                                   TechReportMapper techReportMapper, ObjectMapper objectMapper) {
         this.registrationMapper = registrationMapper;
         this.patientMapper = patientMapper;
         this.medicalRecordMapper = medicalRecordMapper;
@@ -58,6 +77,10 @@ public class AftercareReadAppService {
         this.prescriptionItemMapper = prescriptionItemMapper;
         this.techOrderMapper = techOrderMapper;
         this.techOrderItemMapper = techOrderItemMapper;
+        this.prescriptionReviewAppService = prescriptionReviewAppService;
+        this.visitSummaryMapper = visitSummaryMapper;
+        this.techReportMapper = techReportMapper;
+        this.objectMapper = objectMapper;
     }
 
     /** 仅当前登录公众账号名下的实际就诊人，且仅COMPLETED诊次；排序沿用注册列表的创建时间倒序。 */
@@ -89,11 +112,14 @@ public class AftercareReadAppService {
 
         MedicalRecord record = medicalRecordMapper.selectByRegistrationId(registration.getId());
         List<AftercareMedicationVO> medications = new ArrayList<>();
+        List<AftercareMedicationGuidanceVO> medicationGuidances = new ArrayList<>();
         for (Prescription prescription : prescriptionMapper.listByRegistrationId(registration.getId())) {
             // 只有已发药处方可展示；未缴费/待发药/作废/已退/已退药均不在患者用药清单里。
             if (prescription.getStatus() != PrescriptionStatus.DISPENSED) {
                 continue;
             }
+            AftercareMedicationGuidanceVO guidance = prescriptionReviewAppService.readGuidance(prescription);
+            if (guidance != null) medicationGuidances.add(guidance);
             for (PrescriptionItem item : prescriptionItemMapper.listByPrescriptionId(prescription.getId())) {
                 medications.add(new AftercareMedicationVO(item.getDrugNameSnapshot(), item.getSpecSnapshot(),
                         item.getQuantity(), item.getUsageMethod(), item.getDosage(), item.getFrequency(), item.getDays()));
@@ -112,13 +138,47 @@ public class AftercareReadAppService {
                     order.getCompletedAt()));
         }
 
+        // A1：只返回已发布报告；草稿/待审/退回/被替代、内部审核意见及旧结果原文均不返回。
+        List<AftercareReleasedReportVO> releasedReports = new ArrayList<>();
+        for (TechOrder order : completedOrdersFor(registration.getId())) {
+            for (TechReport report : techReportMapper.listByOrderId(order.getId())) {
+                if (report.getStatus() != ReportStatus.PUBLISHED) continue;
+                List<ReportRowVO> rows;
+                try {
+                    List<com.neusoft.his.dto.ReportRowCommand> raw = objectMapper.readValue(report.getStructuredJson(),
+                            new TypeReference<List<com.neusoft.his.dto.ReportRowCommand>>() {});
+                    rows = raw.stream().map(x -> new ReportRowVO(x.itemName(), x.resultText(), x.unit(),
+                            x.referenceRange(), x.abnormalFlag())).toList();
+                } catch (Exception e) {
+                    throw new IllegalStateException("Cannot read structured report rows", e);
+                }
+                releasedReports.add(new AftercareReleasedReportVO(report.getId(), order.getOrderNo(),
+                        order.getTechType().name(), report.getReportTitle(), report.getVersionNo(),
+                        report.getFindings(), report.getConclusion(), rows,
+                        rows.stream().anyMatch(x -> "CRITICAL".equals(x.abnormalFlag())),
+                        DateFormats.format(report.getPublishedAt())));
+            }
+        }
+
+        PatientVisitSummary summary = visitSummaryMapper.selectPublishedByRegistrationId(registration.getId());
+        AftercarePublishedSummaryVO publishedSummary = summary == null ? null : new AftercarePublishedSummaryVO(
+                summary.getId(), summary.getVersionNo(), summary.getTitle(), summary.getSummaryText(), summary.getAdviceText(),
+                summary.getFollowupNote(), DateFormats.format(summary.getPublishedAt()));
         return new AftercareVisitDetailVO(registration.getId(), registration.getRegistrationNo(),
                 DateFormats.format(registration.getScheduleWorkDate()), registration.getSchedulePeriod(),
                 registration.getDepartmentNameZh(), registration.getDepartmentNameEn(),
                 registration.getDoctorNameZh(), registration.getDoctorNameEn(),
                 record == null ? null : record.getFinalDiagnosis(),
                 record == null ? null : record.getDoctorAdvice(),
-                List.copyOf(medications), List.copyOf(examinations));
+                List.copyOf(medications), List.copyOf(examinations), List.copyOf(releasedReports),
+                List.copyOf(medicationGuidances), publishedSummary);
+    }
+
+    private List<TechOrder> completedOrdersFor(Long registrationId) {
+        return techOrderMapper.listByRegistrationId(registrationId).stream()
+                .map(v -> techOrderMapper.selectById(v.getId()))
+                .filter(o -> o != null && o.getStatus() == TechOrderStatus.COMPLETED)
+                .toList();
     }
 
     private AftercareVisitSummaryVO toSummary(Registration registration) {
